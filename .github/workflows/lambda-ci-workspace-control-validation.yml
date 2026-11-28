@@ -105,6 +105,19 @@ jobs:
             exit 32
           fi
 
+      - name: Retire legacy persistent Codex auth before candidate execution
+        env:
+          PROJECT_HOME: "/srv/workspace-ci/workspace-control/home"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          legacy_codex_home="$PROJECT_HOME/.codex-reasoning-economy"
+          if [[ -e "$legacy_codex_home" || -L "$legacy_codex_home" ]]; then
+            rm -rf -- "$legacy_codex_home"
+          fi
+          [[ ! -e "$legacy_codex_home" ]]
+          [[ ! -L "$legacy_codex_home" ]]
+
       - name: Checkout exact candidate SHA
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -165,6 +178,7 @@ jobs:
               "forbidden_paths_inaccessible": True,
               "docker_access": False,
               "nvidia_visible": False,
+              "legacy_persistent_codex_auth_retired_before_candidate": True,
           }
           pathlib.Path(os.environ["RECEIPT_PATH"]).write_text(
               json.dumps(payload, indent=2, sort_keys=True) + "\n",

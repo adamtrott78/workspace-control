@@ -47,7 +47,7 @@ STATE_ROOT = (
 TX_ROOT = STATE_ROOT / "transactions"
 AUTHORITY_ROOT = STATE_ROOT / "authority-consumption"
 OLD_BLOB = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_BLOB
-NEW_BLOB = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB
+NEW_BLOB = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB
 WORKFLOW_PATH = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH
 ACTIVE_RECORD_STATES = {"RESERVED", "PREPARING", "ACCEPTED", "RUNNING"}
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
@@ -365,7 +365,7 @@ def build_refreshed_policy(current: dict[str, Any]) -> dict[str, Any]:
         validation.get("path")
         != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
         or validation.get("blob_sha")
-        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
     ):
         raise RefreshError("control-validation predecessor drift")
     if (

@@ -19,7 +19,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "lambda-ci-workspace-control-codex-b
 
 ROUTE_ID = "codex-bootstrap"
 CLASS_ID = "workspace-control-control-small-v1"
-WORKFLOW_BLOB = "683d2aa85ec455f853ef2a99dd07d8fe5242cc65"
+WORKFLOW_BLOB = "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc"
 
 
 class WorkspaceCodexBootstrapAdditiveRouteTests(unittest.TestCase):
@@ -73,7 +73,7 @@ class WorkspaceCodexBootstrapAdditiveRouteTests(unittest.TestCase):
 
         existing = self.project["routes"]["control-validation"]
         self.assertEqual(existing["activation_state"], "ACTIVE")
-        self.assertEqual(existing["trusted_workflow"]["blob_sha"], "7e361db3a8ead667c047e9dc3fe12908c10eb96a")
+        self.assertEqual(existing["trusted_workflow"]["blob_sha"], "ec04237b005491945fc06fe5afb051e12bcd425e")
 
     def test_compiler_places_both_routes_on_same_cpu_only_controller(self) -> None:
         controller = self.compiled["controller_projections"][CLASS_ID]

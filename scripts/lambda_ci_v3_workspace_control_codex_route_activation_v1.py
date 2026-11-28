@@ -396,7 +396,7 @@ def build_candidate_policy(
         or current.get("path")
         != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
         or current.get("blob_sha")
-        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
     ):
         raise RouteActivationError(
             "current Workspace Control workflow binding drift"
@@ -435,10 +435,19 @@ def build_candidate_policy(
         raise RouteActivationError(
             "compiled Codex route workflow identities invalid"
         )
-    if by_route["control-validation"] != current:
+    compiled_validation = by_route["control-validation"]
+    if (
+        compiled_validation.get("path")
+        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
+        or compiled_validation.get("blob_sha")
+        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+    ):
         raise RouteActivationError(
-            "compiled Codex route changed control-validation binding"
+            "compiled control-validation trusted-workflow binding invalid"
         )
+    # Historical route activation must preserve the already-installed validation
+    # predecessor even if the source manifest has since advanced.
+    by_route["control-validation"] = copy.deepcopy(current)
     codex = by_route["codex-bootstrap"]
     if (
         codex.get("path") != candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH

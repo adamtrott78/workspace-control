@@ -43,6 +43,9 @@ class WorkspaceControlCodexWorkflowRefreshV2Tests(unittest.TestCase):
             for row in value["trusted_workflows"]
         }
         by_route["codex-bootstrap"]["blob_sha"] = refresh.OLD_BLOB
+        by_route["control-validation"]["blob_sha"] = (
+            reconciler.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
+        )
         value["controller_policy_sha256"] = refresh.policy_digest(value)
         return value
 
@@ -60,7 +63,7 @@ class WorkspaceControlCodexWorkflowRefreshV2Tests(unittest.TestCase):
             refresh.OLD_BLOB,
         )
         self.assertEqual(
-            reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
+            reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB,
             refresh.NEW_BLOB,
         )
 
