@@ -19,7 +19,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "lambda-ci-workspace-control-codex-b
 
 ROUTE_ID = "codex-bootstrap"
 CLASS_ID = "workspace-control-control-small-v1"
-WORKFLOW_BLOB = "6460de8c2a18e4bde778baed7cc64499788d83a7"
+WORKFLOW_BLOB = "45cb0230d6fefc199500ceccbc12acca8cfc3094"
 
 
 class WorkspaceCodexBootstrapAdditiveRouteTests(unittest.TestCase):

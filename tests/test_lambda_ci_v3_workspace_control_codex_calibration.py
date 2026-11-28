@@ -266,6 +266,117 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
                 ):
                     calibration.parse_strict_calibration_trace(trace)
 
+    def test_account_usage_and_exec_child_environments_strip_ambient_credentials(self):
+        captured_environments = []
+
+        class FakeSession:
+            def __init__(
+                self,
+                *,
+                command,
+                environment,
+                allowed_methods,
+                timeout_sec=8.0,
+            ):
+                captured_environments.append(dict(environment))
+                self.allowed_methods = allowed_methods
+
+            def request(self, method, params=None):
+                if method == "account/read":
+                    return {
+                        "result": {
+                            "account": {"type": "chatgpt", "planType": "plus"},
+                            "requiresOpenaiAuth": True,
+                        }
+                    }
+                if method == "account/rateLimits/read":
+                    return {
+                        "result": {
+                            "ordinaryUsageAllowed": True,
+                            "rateLimits": None,
+                            "rateLimitsByLimitId": None,
+                        }
+                    }
+                if method == "account/usage/read":
+                    return {
+                        "result": {
+                            "summary": {
+                                "lifetimeTokens": 1,
+                                "peakDailyTokens": 1,
+                                "longestRunningTurnSec": 1,
+                                "currentStreakDays": 1,
+                                "longestStreakDays": 1,
+                            },
+                            "dailyUsageBuckets": [],
+                        }
+                    }
+                raise AssertionError(method)
+
+            def close(self):
+                return None
+
+        ambient = {
+            "CODEX_HOME": "/trusted/codex-home",
+            "OPENAI_API_KEY": "must-not-propagate",
+            "CODEX_ACCESS_TOKEN": "must-not-propagate",
+            "CODEX_API_KEY": "must-not-propagate",
+            "PYTHONPATH": "/candidate",
+            "PYTHONHOME": "/candidate-python",
+            "SAFE": "yes",
+        }
+        with mock.patch.object(calibration, "AppServerSession", FakeSession):
+            calibration.read_authorized_account(
+                codex_bin="/trusted/codex",
+                environment=ambient,
+            )
+            calibration.read_usage_snapshot(
+                codex_bin="/trusted/codex",
+                environment=ambient,
+            )
+
+        self.assertEqual(len(captured_environments), 2)
+        for child_env in captured_environments:
+            self.assertNotIn("OPENAI_API_KEY", child_env)
+            self.assertNotIn("CODEX_ACCESS_TOKEN", child_env)
+            self.assertNotIn("CODEX_API_KEY", child_env)
+            self.assertNotIn("PYTHONPATH", child_env)
+            self.assertNotIn("PYTHONHOME", child_env)
+            self.assertEqual(child_env["CODEX_HOME"], "/trusted/codex-home")
+            self.assertEqual(child_env["SAFE"], "yes")
+
+    def test_main_rejects_ambient_codex_credentials_before_runtime_use(self):
+        argv = [
+            "calibration",
+            "--expected-sha",
+            "a" * 40,
+            "--trusted-workflow-sha",
+            "b" * 40,
+            "--trusted-helper-blob",
+            "c" * 40,
+            "--pr-number",
+            "723",
+            "--actor",
+            "review-test",
+            "--receipt-path",
+            "/tmp/unused-receipt.json",
+        ]
+        for credential_name in (
+            "OPENAI_API_KEY",
+            "CODEX_ACCESS_TOKEN",
+            "CODEX_API_KEY",
+        ):
+            with self.subTest(credential_name=credential_name):
+                with mock.patch.object(sys, "argv", argv), mock.patch.dict(
+                    calibration.os.environ,
+                    {credential_name: "ambient-credential"},
+                    clear=True,
+                ):
+                    with self.assertRaisesRegex(
+                        calibration.CalibrationError,
+                        credential_name + "_must_be_absent",
+                    ):
+                        calibration.main()
+
     def test_native_exec_runner_removes_model_visible_tool_surfaces(self):
         with tempfile.TemporaryDirectory() as temp:
             temp_root = Path(temp)

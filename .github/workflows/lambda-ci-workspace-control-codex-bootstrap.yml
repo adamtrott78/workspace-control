@@ -659,7 +659,6 @@ jobs:
           [[ ! -v OPENAI_API_KEY ]]
           [[ ! -v CODEX_ACCESS_TOKEN ]]
           [[ ! -v CODEX_API_KEY ]]
-          [[ ! -v CODEX_API_KEY ]]
           [[ ! -v PYTHONPATH ]]
           [[ ! -v PYTHONHOME ]]
           cd "$RUNNER_TEMP"
