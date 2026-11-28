@@ -46,6 +46,9 @@ class WorkspaceControlCodexRouteActivationTests(unittest.TestCase):
             for row in value["trusted_workflows"]
             if row["route_id"] == "control-validation"
         ]
+        value["trusted_workflows"][0]["blob_sha"] = (
+            activation.candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
+        )
         value["controller_policy_sha256"] = activation._controller_policy_digest(
             value
         )

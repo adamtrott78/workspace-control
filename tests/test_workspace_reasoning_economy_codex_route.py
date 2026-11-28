@@ -73,7 +73,7 @@ class WorkspaceCodexBootstrapAdditiveRouteTests(unittest.TestCase):
 
         existing = self.project["routes"]["control-validation"]
         self.assertEqual(existing["activation_state"], "ACTIVE")
-        self.assertEqual(existing["trusted_workflow"]["blob_sha"], "7e361db3a8ead667c047e9dc3fe12908c10eb96a")
+        self.assertEqual(existing["trusted_workflow"]["blob_sha"], "ec04237b005491945fc06fe5afb051e12bcd425e")
 
     def test_compiler_places_both_routes_on_same_cpu_only_controller(self) -> None:
         controller = self.compiled["controller_projections"][CLASS_ID]

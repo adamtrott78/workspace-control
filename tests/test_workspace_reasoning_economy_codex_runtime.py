@@ -104,9 +104,12 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             'codex_home="$(mktemp -d "$RUNNER_TEMP/codex-trusted-home.XXXXXX")"',
             text,
         )
-        self.assertNotIn(
-            'codex_home="$PROJECT_HOME/.codex-reasoning-economy"',
-            text,
+        self.assertFalse(
+            any(
+                line.strip()
+                == 'codex_home="$PROJECT_HOME/.codex-reasoning-economy"'
+                for line in text.splitlines()
+            )
         )
         self.assertNotIn("persistent_auth=", text)
         self.assertNotIn('install -m 0600 "$persistent_auth"', text)

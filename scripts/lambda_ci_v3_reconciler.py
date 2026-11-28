@@ -126,10 +126,10 @@ WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_ACTIVE_RECEIPT = (
 WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH = (
     ".github/workflows/lambda-ci-workspace-control-validation.yml"
 )
-WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB = (
+WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB = (
     "7e361db3a8ead667c047e9dc3fe12908c10eb96a"
 )
-WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB = (
+WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB = (
     "ec04237b005491945fc06fe5afb051e12bcd425e"
 )
 WORKSPACE_CONTROL_CODEX_CONTROLLER_DESTINATION = str(
@@ -564,7 +564,7 @@ def _workspace_control_codex_route_override(
         "control_validation_workflow_path":
             WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH,
         "control_validation_workflow_blob_sha":
-            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB,
         "previous_controller_policy_file_sha256": previous_controller_file,
         "previous_overlay_file_sha256": predecessor_overlay_sha256,
     }
@@ -792,9 +792,9 @@ def _workspace_control_codex_workflow_refresh_v3(
         "previous_workflow_blob_sha": prior_v2.get("workflow_blob_sha"),
         "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
         "previous_validation_workflow_blob_sha":
-            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB,
         "validation_workflow_blob_sha":
-            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB,
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
         "previous_controller_policy_sha256": prior_v2.get(
             "controller_policy_sha256"
         ),
@@ -958,10 +958,10 @@ def _verify_workspace_control_codex_route_effective_state(
     validation = by_route["control-validation"]
     codex = by_route["codex-bootstrap"]
     expected_validation_blob = (
-        WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB
+        WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
         if effective.get("mode")
         == "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3"
-        else WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        else WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
     )
     if (
         validation.get("path") != WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH

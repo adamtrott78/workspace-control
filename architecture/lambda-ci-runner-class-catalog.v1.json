@@ -634,7 +634,7 @@
           "trusted_workflow": {
             "path": ".github/workflows/lambda-ci-workspace-control-validation.yml",
             "default_branch": "main",
-            "blob_sha": "7e361db3a8ead667c047e9dc3fe12908c10eb96a",
+            "blob_sha": "ec04237b005491945fc06fe5afb051e12bcd425e",
             "job_key": "control-validation",
             "allowed_events": [
               "issue_comment"

@@ -364,7 +364,7 @@ def build_refreshed_policy(current: dict[str, Any]) -> dict[str, Any]:
         validation.get("path")
         != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
         or validation.get("blob_sha")
-        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
     ):
         raise RefreshError("control-validation predecessor drift")
     if (

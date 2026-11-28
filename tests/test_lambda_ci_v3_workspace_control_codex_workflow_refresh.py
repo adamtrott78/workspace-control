@@ -69,6 +69,9 @@ class WorkspaceControlCodexWorkflowRefreshTests(unittest.TestCase):
             for row in value["trusted_workflows"]
         }
         by_route["codex-bootstrap"]["blob_sha"] = refresh.OLD_BLOB
+        by_route["control-validation"]["blob_sha"] = (
+            reconciler.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
+        )
         value["controller_policy_sha256"] = refresh.policy_digest(value)
         return value
 
