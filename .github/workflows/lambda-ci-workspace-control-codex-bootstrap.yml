@@ -119,6 +119,19 @@ jobs:
             exit 32
           fi
 
+      - name: Retire legacy persistent Codex credential state
+        env:
+          PROJECT_HOME: "/srv/workspace-ci/workspace-control/home"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          legacy_codex_home="$PROJECT_HOME/.codex-reasoning-economy"
+          if [[ -e "$legacy_codex_home" || -L "$legacy_codex_home" ]]; then
+            rm -rf -- "$legacy_codex_home"
+          fi
+          [[ ! -e "$legacy_codex_home" ]]
+          [[ ! -L "$legacy_codex_home" ]]
+
       - name: Checkout trusted calibration source
         if: steps.gate.outputs.mode == 'calibrate'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -148,7 +161,7 @@ jobs:
           runtime_root="$PROJECT_HOME/.local/share/workspace-reasoning-economy/codex"
           install_dir="$runtime_root/$CODEX_VERSION"
           bin_dir="$PROJECT_HOME/.local/bin"
-          codex_home="$PROJECT_HOME/.codex-reasoning-economy"
+          codex_home="$(mktemp -d "$RUNNER_TEMP/codex-bootstrap-home.XXXXXX")"
           archive="$RUNNER_TEMP/codex-$CODEX_VERSION.tar.gz"
 
           install -d -m 0700 "$runtime_root" "$install_dir" "$bin_dir" "$codex_home"
@@ -192,8 +205,8 @@ jobs:
           if "$CODEX_BIN" login status 2>&1 | grep -Fq "Logged in using ChatGPT"; then
             echo "Codex ChatGPT login already present."
           else
-            echo "No ChatGPT login found. Starting one-time device authorization."
-            echo "Complete the device authorization shown below; no token or auth file should be copied."
+            echo "No job-scoped ChatGPT login found. Starting device authorization."
+            echo "Complete the device authorization shown below; credential material remains job-scoped."
             "$CODEX_BIN" login --device-auth
           fi
 
@@ -206,7 +219,7 @@ jobs:
           chmod 0600 "$CODEX_HOME/auth.json"
 
 
-      - name: Bind fresh checksum-pinned Codex runtime to persistent ChatGPT auth
+      - name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth
         if: steps.gate.outputs.mode == 'preflight' || steps.gate.outputs.mode == 'calibrate'
         env:
           CODEX_VERSION: "0.155.1"
@@ -220,23 +233,10 @@ jobs:
           unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           cd "$RUNNER_TEMP"
 
-          persistent_codex_home="$PROJECT_HOME/.codex-reasoning-economy"
-          persistent_auth="$persistent_codex_home/auth.json"
-          [[ -d "$persistent_codex_home" && ! -L "$persistent_codex_home" ]] || {
-            echo "Persistent Workspace Control Codex auth directory is invalid" >&2
+          legacy_codex_home="$PROJECT_HOME/.codex-reasoning-economy"
+          [[ ! -e "$legacy_codex_home" && ! -L "$legacy_codex_home" ]] || {
+            echo "Legacy persistent Codex credential state still present" >&2
             exit 41
-          }
-          [[ -f "$persistent_auth" && ! -L "$persistent_auth" ]] || {
-            echo "Persistent Workspace Control Codex auth file is invalid" >&2
-            exit 42
-          }
-          [[ "$(stat -c '%a' "$persistent_auth")" == "600" ]] || {
-            echo "Persistent Workspace Control Codex auth file mode drift" >&2
-            exit 43
-          }
-          [[ "$(stat -c '%u' "$persistent_auth")" == "$(id -u)" ]] || {
-            echo "Persistent Workspace Control Codex auth file ownership drift" >&2
-            exit 44
           }
 
           archive="$RUNNER_TEMP/codex-$CODEX_VERSION-trusted.tar.gz"
@@ -255,7 +255,7 @@ jobs:
 
           codex_home="$(mktemp -d "$RUNNER_TEMP/codex-trusted-home.XXXXXX")"
           chmod 0700 "$codex_home"
-          install -m 0600 "$persistent_auth" "$codex_home/auth.json"
+          [[ ! -e "$codex_home/auth.json" ]]
           cat > "$codex_home/config.toml" <<'CFG'
           forced_login_method = "chatgpt"
           cli_auth_credentials_store = "file"
@@ -310,8 +310,12 @@ jobs:
             echo "Unexpected Codex version: $actual_version" >&2
             exit 46
           }
+          CODEX_HOME="$codex_home" "$codex_bin" login --device-auth
           status="$(CODEX_HOME="$codex_home" "$codex_bin" login status 2>&1)"
           printf '%s\n' "$status" | grep -Fq "Logged in using ChatGPT"
+          [[ -f "$codex_home/auth.json" && ! -L "$codex_home/auth.json" ]]
+          [[ "$(stat -c '%a' "$codex_home/auth.json")" == "600" ]]
+          [[ "$(stat -c '%u' "$codex_home/auth.json")" == "$(id -u)" ]]
           [[ ! -v OPENAI_API_KEY ]]
           [[ ! -v CODEX_ACCESS_TOKEN ]]
           [[ ! -v CODEX_API_KEY ]]
@@ -768,3 +772,21 @@ jobs:
         with:
           name: workspace-control-codex-bootstrap-receipt
           path: ${{ runner.temp }}/workspace-control-codex-bootstrap-receipt.json
+
+      - name: Destroy job-scoped Codex credential material
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ -n "${CODEX_HOME:-}" ]]; then
+            case "$CODEX_HOME" in
+              "$RUNNER_TEMP"/codex-bootstrap-home.*|"$RUNNER_TEMP"/codex-trusted-home.*) ;;
+              *)
+                echo "Refusing to remove unexpected CODEX_HOME: $CODEX_HOME" >&2
+                exit 70
+                ;;
+            esac
+            rm -rf -- "$CODEX_HOME"
+            [[ ! -e "$CODEX_HOME" ]]
+            [[ ! -L "$CODEX_HOME" ]]
+          fi

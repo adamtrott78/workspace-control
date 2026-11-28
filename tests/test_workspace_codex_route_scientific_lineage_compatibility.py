@@ -71,7 +71,7 @@ class CodexRouteScientificLineageCompatibilityTests(unittest.TestCase):
         )
         self.assertEqual(
             reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
-            "45cb0230d6fefc199500ceccbc12acca8cfc3094",
+            "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc",
         )
         self.assertTrue(
             hasattr(reconciler, "_workspace_control_codex_workflow_refresh")

@@ -6,10 +6,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "lambda-ci-workspace-control-codex-bootstrap.yml"
+VALIDATION_WORKFLOW = (
+    ROOT / ".github" / "workflows" / "lambda-ci-workspace-control-validation.yml"
+)
+RUNTIME = ROOT / "scripts" / "lambda_ci_runtime.py"
 
 
 def _workflow() -> str:
     return WORKFLOW.read_text(encoding="utf-8")
+
+
+def _validation_workflow() -> str:
+    return VALIDATION_WORKFLOW.read_text(encoding="utf-8")
+
+
+def _runtime() -> str:
+    return RUNTIME.read_text(encoding="utf-8")
 
 
 class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
@@ -63,7 +75,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         ):
             self.assertNotIn(gpu_enablement, text)
 
-    def test_codex_bootstrap_is_checksum_pinned_and_persists_only_in_project_home(self):
+    def test_codex_bootstrap_is_checksum_pinned_and_keeps_auth_job_scoped(self):
         text = _workflow()
 
         self.assertIn('CODEX_VERSION: "0.155.1"', text)
@@ -84,7 +96,20 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             text,
         )
         self.assertIn('bin_dir="$PROJECT_HOME/.local/bin"', text)
-        self.assertIn('codex_home="$PROJECT_HOME/.codex-reasoning-economy"', text)
+        self.assertIn(
+            'codex_home="$(mktemp -d "$RUNNER_TEMP/codex-bootstrap-home.XXXXXX")"',
+            text,
+        )
+        self.assertIn(
+            'codex_home="$(mktemp -d "$RUNNER_TEMP/codex-trusted-home.XXXXXX")"',
+            text,
+        )
+        self.assertNotIn(
+            'codex_home="$PROJECT_HOME/.codex-reasoning-economy"',
+            text,
+        )
+        self.assertNotIn("persistent_auth=", text)
+        self.assertNotIn('install -m 0600 "$persistent_auth"', text)
         self.assertIn('archive="$RUNNER_TEMP/codex-$CODEX_VERSION.tar.gz"', text)
         self.assertIn(
             'receipt="$RUNNER_TEMP/workspace-control-codex-bootstrap-receipt.json"',
@@ -211,7 +236,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertNotIn("- name: Checkout exact candidate SHA", text)
         self.assertNotIn("ref: ${{ steps.gate.outputs.expected_sha }}", text)
         self.assertIn(
-            "- name: Bind fresh checksum-pinned Codex runtime to persistent ChatGPT auth",
+            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth",
             text,
         )
         self.assertIn(
@@ -227,8 +252,13 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             'codex_home="$(mktemp -d "$RUNNER_TEMP/codex-trusted-home.XXXXXX")"',
             text,
         )
+        self.assertNotIn("persistent_auth", text)
         self.assertIn(
-            'install -m 0600 "$persistent_auth" "$codex_home/auth.json"',
+            'CODEX_HOME="$codex_home" "$codex_bin" login --device-auth',
+            text,
+        )
+        self.assertIn(
+            "- name: Destroy job-scoped Codex credential material",
             text,
         )
         self.assertNotIn(
@@ -291,7 +321,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertGreater(install_guard, install_index)
 
         preflight_index = text.index(
-            "- name: Bind fresh checksum-pinned Codex runtime to persistent ChatGPT auth"
+            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth"
         )
         preflight_guard = text.index(
             "if: steps.gate.outputs.mode == 'preflight' || steps.gate.outputs.mode == 'calibrate'",
@@ -355,7 +385,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         )
         self.assertIn('/usr/bin/python3 -I "$helper"', text)
         self.assertIn(
-            "- name: Bind fresh checksum-pinned Codex runtime to persistent ChatGPT auth",
+            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth",
             text,
         )
         self.assertIn('shell_tool = false', text)
@@ -381,6 +411,51 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertNotIn("scored_replicate_plan_v1", text)
         self.assertNotIn("matrix-v1/", text)
 
+
+    def test_candidate_validation_retires_legacy_auth_before_candidate_checkout(self):
+        text = _validation_workflow()
+        retire = text.index(
+            "- name: Retire legacy persistent Codex auth before candidate execution"
+        )
+        checkout = text.index("- name: Checkout exact candidate SHA")
+        validate = text.index("- name: Run bounded repository validation")
+        self.assertLess(retire, checkout)
+        self.assertLess(checkout, validate)
+        self.assertIn(
+            'legacy_codex_home="$PROJECT_HOME/.codex-reasoning-economy"',
+            text,
+        )
+        self.assertIn('rm -rf -- "$legacy_codex_home"', text)
+        self.assertIn('[[ ! -e "$legacy_codex_home" ]]', text)
+        self.assertIn(
+            '"legacy_persistent_codex_auth_retired_before_candidate": True',
+            text,
+        )
+
+    def test_job_scoped_auth_is_destroyed_with_runner_process_and_staging_cleanup(self):
+        workflow = _workflow()
+        runtime = _runtime()
+        self.assertIn(
+            "- name: Destroy job-scoped Codex credential material",
+            workflow,
+        )
+        self.assertIn('rm -rf -- "$CODEX_HOME"', workflow)
+        self.assertIn('"$RUNNER_TEMP"/codex-trusted-home.*', workflow)
+        self.assertIn('"$RUNNER_TEMP"/codex-bootstrap-home.*', workflow)
+        self.assertIn('"KillMode=control-group"', runtime)
+        self.assertIn("cleanup_project_uid_processes(uid)", runtime)
+        self.assertIn(
+            "staging_workspace_destroyed = remove_tree_and_verify(staging_dir)",
+            runtime,
+        )
+        self.assertIn(
+            'cleanup_failures.append("project UID processes remain or could not be verified")',
+            runtime,
+        )
+        self.assertIn(
+            'cleanup_failures.append("staging workspace removal failed")',
+            runtime,
+        )
 
     def test_codex_calibration_gates_inference_on_exact_bound_zero_tool_probe(self):
         text = _workflow()

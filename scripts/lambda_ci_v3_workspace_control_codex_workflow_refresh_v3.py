@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""One-shot third refresh of only the live Workspace Control Codex workflow blob.
+"""One-shot third refresh of the live Workspace Control trusted workflow set.
 
 This helper is repository candidate code only until separately reviewed root
 authority exists. It preserves the already-live control-small route, root
-policy, overlay, capacity, GPU authority, and control-validation binding.
+policy, overlay, capacity, and GPU authority while atomically refreshing the
+Codex and control-validation workflow blobs needed for credential isolation.
 """
 
 from __future__ import annotations
@@ -48,6 +49,10 @@ TX_ROOT = STATE_ROOT / "transactions"
 AUTHORITY_ROOT = STATE_ROOT / "authority-consumption"
 OLD_BLOB = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB
 NEW_BLOB = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB
+VALIDATION_OLD_BLOB = candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+VALIDATION_NEW_BLOB = (
+    candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB
+)
 WORKFLOW_PATH = candidate.WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH
 ACTIVE_RECORD_STATES = {"RESERVED", "PREPARING", "ACCEPTED", "RUNNING"}
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
@@ -364,8 +369,7 @@ def build_refreshed_policy(current: dict[str, Any]) -> dict[str, Any]:
     if (
         validation.get("path")
         != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
-        or validation.get("blob_sha")
-        != candidate.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        or validation.get("blob_sha") != VALIDATION_OLD_BLOB
     ):
         raise RefreshError("control-validation predecessor drift")
     if (
@@ -383,6 +387,7 @@ def build_refreshed_policy(current: dict[str, Any]) -> dict[str, Any]:
         row["route_id"]: row for row in refreshed["trusted_workflows"]
     }
     refreshed_by_route["codex-bootstrap"]["blob_sha"] = NEW_BLOB
+    refreshed_by_route["control-validation"]["blob_sha"] = VALIDATION_NEW_BLOB
     refreshed["controller_policy_sha256"] = policy_digest(refreshed)
 
     changed = {
@@ -792,6 +797,8 @@ def main() -> int:
         "previous_refresh_receipt_sha256": sha(prior_refresh_raw),
         "previous_workflow_blob_sha": OLD_BLOB,
         "workflow_blob_sha": NEW_BLOB,
+        "previous_validation_workflow_blob_sha": VALIDATION_OLD_BLOB,
+        "validation_workflow_blob_sha": VALIDATION_NEW_BLOB,
         "previous_controller_policy_sha256":
             current_policy["controller_policy_sha256"],
         "controller_policy_sha256":
@@ -817,6 +824,8 @@ def main() -> int:
         "workflow_path": WORKFLOW_PATH,
         "previous_workflow_blob_sha": OLD_BLOB,
         "workflow_blob_sha": NEW_BLOB,
+        "previous_validation_workflow_blob_sha": VALIDATION_OLD_BLOB,
+        "validation_workflow_blob_sha": VALIDATION_NEW_BLOB,
         "previous_controller_policy_sha256":
             current_policy["controller_policy_sha256"],
         "controller_policy_sha256":
@@ -846,6 +855,8 @@ def main() -> int:
         "previous_refresh_receipt_sha256": sha(prior_refresh_raw),
         "previous_workflow_blob_sha": OLD_BLOB,
         "workflow_blob_sha": NEW_BLOB,
+        "previous_validation_workflow_blob_sha": VALIDATION_OLD_BLOB,
+        "validation_workflow_blob_sha": VALIDATION_NEW_BLOB,
         "target_controller_before": target_before,
         "existing_controller_snapshot": others_before,
         "previous_controller_policy_file_sha256": sha(current_policy_raw),

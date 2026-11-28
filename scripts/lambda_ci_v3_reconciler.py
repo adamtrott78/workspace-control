@@ -100,7 +100,7 @@ WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB = (
     "683d2aa85ec455f853ef2a99dd07d8fe5242cc65"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB = (
-    "45cb0230d6fefc199500ceccbc12acca8cfc3094"
+    "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_ACTIVE_RECEIPT = (
     V3_RUNTIME_STATE_ROOT
@@ -128,6 +128,9 @@ WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH = (
 )
 WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB = (
     "7e361db3a8ead667c047e9dc3fe12908c10eb96a"
+)
+WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB = (
+    "ec04237b005491945fc06fe5afb051e12bcd425e"
 )
 WORKSPACE_CONTROL_CODEX_CONTROLLER_DESTINATION = str(
     V3_CONFIG_ROOT
@@ -788,6 +791,10 @@ def _workspace_control_codex_workflow_refresh_v3(
         "workflow_path": WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH,
         "previous_workflow_blob_sha": prior_v2.get("workflow_blob_sha"),
         "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
+        "previous_validation_workflow_blob_sha":
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+        "validation_workflow_blob_sha":
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB,
         "previous_controller_policy_sha256": prior_v2.get(
             "controller_policy_sha256"
         ),
@@ -803,6 +810,13 @@ def _workspace_control_codex_workflow_refresh_v3(
     if refresh["previous_workflow_blob_sha"] == refresh["workflow_blob_sha"]:
         raise ReconcileError(
             "Workspace Control Codex workflow refresh v3 did not change blob"
+        )
+    if (
+        refresh["previous_validation_workflow_blob_sha"]
+        == refresh["validation_workflow_blob_sha"]
+    ):
+        raise ReconcileError(
+            "Workspace Control validation workflow refresh v3 did not change blob"
         )
     _require_source_head(
         refresh.get("source_head"),
@@ -943,10 +957,15 @@ def _verify_workspace_control_codex_route_effective_state(
         )
     validation = by_route["control-validation"]
     codex = by_route["codex-bootstrap"]
+    expected_validation_blob = (
+        WORKSPACE_CONTROL_VALIDATION_WORKFLOW_REFRESH_V3_BLOB
+        if effective.get("mode")
+        == "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3"
+        else WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+    )
     if (
         validation.get("path") != WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
-        or validation.get("blob_sha")
-        != WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+        or validation.get("blob_sha") != expected_validation_blob
     ):
         raise ReconcileError(
             "Workspace Control validation workflow predecessor drift"

@@ -43,6 +43,7 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
             for row in value["trusted_workflows"]
         }
         by_route["codex-bootstrap"]["blob_sha"] = refresh.OLD_BLOB
+        by_route["control-validation"]["blob_sha"] = refresh.VALIDATION_OLD_BLOB
         value["controller_policy_sha256"] = refresh.policy_digest(value)
         return value
 
@@ -53,7 +54,15 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
         )
         self.assertEqual(
             refresh.NEW_BLOB,
-            "45cb0230d6fefc199500ceccbc12acca8cfc3094",
+            "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc",
+        )
+        self.assertEqual(
+            refresh.VALIDATION_OLD_BLOB,
+            "7e361db3a8ead667c047e9dc3fe12908c10eb96a",
+        )
+        self.assertEqual(
+            refresh.VALIDATION_NEW_BLOB,
+            "ec04237b005491945fc06fe5afb051e12bcd425e",
         )
         self.assertEqual(
             reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB,
@@ -64,7 +73,7 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
             refresh.NEW_BLOB,
         )
 
-    def test_v3_refresh_changes_only_codex_blob_and_policy_digest(self):
+    def test_v3_refresh_changes_only_trusted_workflow_blobs_and_policy_digest(self):
         before = self.predecessor_policy()
         after = refresh.build_refreshed_policy(before)
         before_routes = {
@@ -74,8 +83,12 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
             row["route_id"]: row for row in after["trusted_workflows"]
         }
         self.assertEqual(
-            before_routes["control-validation"],
-            after_routes["control-validation"],
+            before_routes["control-validation"]["blob_sha"],
+            refresh.VALIDATION_OLD_BLOB,
+        )
+        self.assertEqual(
+            after_routes["control-validation"]["blob_sha"],
+            refresh.VALIDATION_NEW_BLOB,
         )
         self.assertEqual(
             before_routes["codex-bootstrap"]["blob_sha"],
@@ -109,6 +122,8 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
             "REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V3",
             '"mode": "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3"',
             '"previous_refresh_receipt_sha256": sha(prior_refresh_raw)',
+            '"previous_validation_workflow_blob_sha": VALIDATION_OLD_BLOB',
+            '"validation_workflow_blob_sha": VALIDATION_NEW_BLOB',
             "PRIOR_REFRESH_ACTIVE.read_bytes() != prior_refresh_raw",
         ):
             self.assertIn(marker, HELPER)
