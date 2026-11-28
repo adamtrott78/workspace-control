@@ -142,7 +142,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           cd "$RUNNER_TEMP"
 
           runtime_root="$PROJECT_HOME/.local/share/workspace-reasoning-economy/codex"
@@ -185,7 +185,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           export CODEX_HOME
           cd "$RUNNER_TEMP"
 
@@ -200,6 +200,8 @@ jobs:
           status="$("$CODEX_BIN" login status 2>&1)"
           printf '%s\n' "$status" | grep -Fq "Logged in using ChatGPT"
           [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
           [[ -f "$CODEX_HOME/auth.json" ]]
           chmod 0600 "$CODEX_HOME/auth.json"
 
@@ -215,7 +217,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           cd "$RUNNER_TEMP"
 
           persistent_codex_home="$PROJECT_HOME/.codex-reasoning-economy"
@@ -311,6 +313,8 @@ jobs:
           status="$(CODEX_HOME="$codex_home" "$codex_bin" login status 2>&1)"
           printf '%s\n' "$status" | grep -Fq "Logged in using ChatGPT"
           [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
           [[ ! -v PYTHONPATH ]]
           [[ ! -v PYTHONHOME ]]
 
@@ -329,7 +333,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           export CODEX_HOME
           cd "$RUNNER_TEMP"
 
@@ -349,8 +353,13 @@ jobs:
           import subprocess
           import threading
 
-          if "OPENAI_API_KEY" in os.environ:
-              raise SystemExit("OPENAI_API_KEY must be absent")
+          for credential_name in (
+              "OPENAI_API_KEY",
+              "CODEX_ACCESS_TOKEN",
+              "CODEX_API_KEY",
+          ):
+              if credential_name in os.environ:
+                  raise SystemExit(f"{credential_name} must be absent")
 
           command = [
               os.environ["CODEX_BIN"],
@@ -359,7 +368,12 @@ jobs:
               "stdio://",
           ]
           child_env = dict(os.environ)
-          child_env.pop("OPENAI_API_KEY", None)
+          for credential_name in (
+              "OPENAI_API_KEY",
+              "CODEX_ACCESS_TOKEN",
+              "CODEX_API_KEY",
+          ):
+              child_env.pop(credential_name, None)
           proc = subprocess.Popen(
               command,
               stdin=subprocess.PIPE,
@@ -614,12 +628,12 @@ jobs:
         if: steps.gate.outputs.mode == 'calibrate'
         env:
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "9076fc7598671b17546a6df60f7091d15e851bb4"
-          TRUSTED_PROBE_BLOB: "57df76db70a4e2d6d8ad68d298177db85750e0be"
+          TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"
+          TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"
         shell: bash
         run: |
           set -Eeuo pipefail
-          unset OPENAI_API_KEY CODEX_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           export CODEX_HOME
 
           trusted_repo="$GITHUB_WORKSPACE/.trusted-calibration"
@@ -643,6 +657,8 @@ jobs:
           }
           [[ -f "$helper" && -f "$probe" ]]
           [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
           [[ ! -v CODEX_API_KEY ]]
           [[ ! -v PYTHONPATH ]]
           [[ ! -v PYTHONHOME ]]
@@ -657,11 +673,11 @@ jobs:
           ACTOR: ${{ github.actor }}
           PROJECT_HOME: "/srv/workspace-ci/workspace-control/home"
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "9076fc7598671b17546a6df60f7091d15e851bb4"
+          TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"
         shell: bash
         run: |
           set -Eeuo pipefail
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           export CODEX_HOME
 
           trusted_repo="$GITHUB_WORKSPACE/.trusted-calibration"
@@ -678,6 +694,8 @@ jobs:
           }
           [[ -f "$helper" ]]
           [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
           [[ ! -v PYTHONPATH ]]
           [[ ! -v PYTHONHOME ]]
 
@@ -710,7 +728,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          unset OPENAI_API_KEY PYTHONPATH PYTHONHOME
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
           cd "$RUNNER_TEMP"
           actual_sha="$EXPECTED_SHA"
           [[ "$actual_sha" =~ ^[0-9a-f]{40}$ ]]

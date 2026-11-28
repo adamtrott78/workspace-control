@@ -53,7 +53,7 @@ class WorkspaceControlCodexWorkflowRefreshV3Tests(unittest.TestCase):
         )
         self.assertEqual(
             refresh.NEW_BLOB,
-            "afda3762847a467f8c240feb54099ad76e560719",
+            "6460de8c2a18e4bde778baed7cc64499788d83a7",
         )
         self.assertEqual(
             reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB,

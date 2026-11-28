@@ -395,9 +395,14 @@ class AppServerSession:
 
 def _child_environment(environment: Mapping[str, str]) -> dict[str, str]:
     child = dict(environment)
-    child.pop("OPENAI_API_KEY", None)
-    child.pop("PYTHONPATH", None)
-    child.pop("PYTHONHOME", None)
+    for key in (
+        "OPENAI_API_KEY",
+        "CODEX_ACCESS_TOKEN",
+        "CODEX_API_KEY",
+        "PYTHONPATH",
+        "PYTHONHOME",
+    ):
+        child.pop(key, None)
     return child
 
 
@@ -838,8 +843,13 @@ def main() -> int:
         or len(args.trusted_helper_blob) != 40
     ):
         raise CalibrationError("trusted_helper_blob_invalid")
-    if "OPENAI_API_KEY" in os.environ:
-        raise CalibrationError("OPENAI_API_KEY_must_be_absent")
+    for credential_name in (
+        "OPENAI_API_KEY",
+        "CODEX_ACCESS_TOKEN",
+        "CODEX_API_KEY",
+    ):
+        if credential_name in os.environ:
+            raise CalibrationError(f"{credential_name}_must_be_absent")
 
     codex_bin = os.environ["CODEX_BIN"]
     env = _child_environment(os.environ)

@@ -287,6 +287,8 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
                     environment={
                         "CODEX_HOME": "/trusted/codex-home",
                         "OPENAI_API_KEY": "must-not-propagate",
+                        "CODEX_ACCESS_TOKEN": "must-not-propagate",
+                        "CODEX_API_KEY": "must-not-propagate",
                         "PYTHONPATH": "/candidate",
                         "PYTHONHOME": "/candidate-python",
                     },
@@ -324,6 +326,8 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
 
             child_env = run.call_args_list[1].kwargs["env"]
             self.assertNotIn("OPENAI_API_KEY", child_env)
+            self.assertNotIn("CODEX_ACCESS_TOKEN", child_env)
+            self.assertNotIn("CODEX_API_KEY", child_env)
             self.assertNotIn("PYTHONPATH", child_env)
             self.assertNotIn("PYTHONHOME", child_env)
             self.assertEqual(child_env["CODEX_HOME"], "/trusted/codex-home")

@@ -34,7 +34,13 @@ def _child_environment(
     probe_home: Path,
 ) -> dict[str, str]:
     child = dict(environment)
-    for key in ("OPENAI_API_KEY", "CODEX_API_KEY", "PYTHONPATH", "PYTHONHOME"):
+    for key in (
+        "OPENAI_API_KEY",
+        "CODEX_ACCESS_TOKEN",
+        "CODEX_API_KEY",
+        "PYTHONPATH",
+        "PYTHONHOME",
+    ):
         child.pop(key, None)
     child["CODEX_HOME"] = str(probe_home)
     return child
@@ -382,8 +388,11 @@ def main() -> int:
         return _self_test()
     if not args.helper:
         raise ProbeError("trusted_helper_argument_required")
-    if "OPENAI_API_KEY" in os.environ or "CODEX_API_KEY" in os.environ:
-        raise ProbeError("api_key_environment_must_be_absent")
+    if any(
+        key in os.environ
+        for key in ("OPENAI_API_KEY", "CODEX_ACCESS_TOKEN", "CODEX_API_KEY")
+    ):
+        raise ProbeError("credential_environment_must_be_absent")
     run_probe(
         helper_path=Path(args.helper),
         codex_bin=os.environ["CODEX_BIN"],

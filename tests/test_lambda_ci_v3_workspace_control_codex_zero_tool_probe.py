@@ -56,6 +56,7 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         env = probe._child_environment(
             {
                 "OPENAI_API_KEY": "secret",
+                "CODEX_ACCESS_TOKEN": "secret",
                 "CODEX_API_KEY": "secret",
                 "PYTHONPATH": "/candidate",
                 "PYTHONHOME": "/candidate-python",
@@ -65,6 +66,7 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         )
 
         self.assertNotIn("OPENAI_API_KEY", env)
+        self.assertNotIn("CODEX_ACCESS_TOKEN", env)
         self.assertNotIn("CODEX_API_KEY", env)
         self.assertNotIn("PYTHONPATH", env)
         self.assertNotIn("PYTHONHOME", env)

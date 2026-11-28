@@ -95,25 +95,37 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertNotIn("$HOME/.codex", text)
         self.assertNotIn("/tmp/.codex", text)
 
-    def test_codex_bootstrap_forces_chatgpt_auth_and_strips_api_key(self):
+    def test_codex_bootstrap_forces_chatgpt_auth_and_strips_ambient_credentials(self):
         text = _workflow()
 
-        self.assertGreaterEqual(text.count("unset OPENAI_API_KEY"), 3)
-        for line in text.splitlines():
-            stripped = line.strip()
-            self.assertFalse(stripped.startswith("OPENAI_API_KEY="))
-            self.assertFalse(stripped.startswith("export OPENAI_API_KEY="))
+        credential_unset = (
+            "unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY "
+            "PYTHONPATH PYTHONHOME"
+        )
+        self.assertGreaterEqual(text.count(credential_unset), 6)
+        for credential_name in (
+            "OPENAI_API_KEY",
+            "CODEX_ACCESS_TOKEN",
+            "CODEX_API_KEY",
+        ):
+            for line in text.splitlines():
+                stripped = line.strip()
+                self.assertFalse(stripped.startswith(f"{credential_name}="))
+                self.assertFalse(stripped.startswith(f"export {credential_name}="))
+            self.assertIn(f"[[ ! -v {credential_name} ]]", text)
 
         self.assertIn('forced_login_method = "chatgpt"', text)
         self.assertIn('cli_auth_credentials_store = "file"', text)
         self.assertIn('"$CODEX_BIN" login --device-auth', text)
         self.assertGreaterEqual(text.count("Logged in using ChatGPT"), 2)
-        self.assertIn("[[ ! -v OPENAI_API_KEY ]]", text)
+        self.assertIn('child_env.pop(credential_name, None)', text)
 
         for forbidden_auth in (
             "login --with-api-key",
             "login --api-key",
             "OPENAI_API_KEY:",
+            "CODEX_ACCESS_TOKEN:",
+            "CODEX_API_KEY:",
             "api_key =",
         ):
             self.assertNotIn(forbidden_auth, text)
@@ -265,6 +277,9 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertIn("stderr=subprocess.DEVNULL", text)
         self.assertIn("/usr/bin/python3 -I - <<'PY'", text)
         self.assertIn('actual_sha="$EXPECTED_SHA"', text)
+        self.assertIn('"CODEX_ACCESS_TOKEN"', text)
+        self.assertIn('"CODEX_API_KEY"', text)
+        self.assertIn('child_env.pop(credential_name, None)', text)
 
         install_index = text.index(
             "- name: Install checksum-pinned Codex CLI in Workspace Control home"
@@ -319,7 +334,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.workflow_sha }}", text)
         self.assertIn("path: .trusted-calibration", text)
         self.assertIn(
-            'TRUSTED_HELPER_BLOB: "9076fc7598671b17546a6df60f7091d15e851bb4"',
+            'TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"',
             text,
         )
         self.assertIn(
@@ -335,7 +350,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             text,
         )
         self.assertIn(
-            "unset OPENAI_API_KEY PYTHONPATH PYTHONHOME",
+            "unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME",
             text,
         )
         self.assertIn('/usr/bin/python3 -I "$helper"', text)
@@ -378,7 +393,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         )
         self.assertLess(probe, calibration)
         self.assertIn(
-            'TRUSTED_PROBE_BLOB: "57df76db70a4e2d6d8ad68d298177db85750e0be"',
+            'TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"',
             text,
         )
         self.assertIn(
