@@ -525,7 +525,7 @@ def require_predecessor_unchanged(
     if ACTIVE_ROUTE.read_bytes() != active_route_raw:
         raise RefreshError("active Codex route receipt changed before mutation")
     if PRIOR_REFRESH_ACTIVE.read_bytes() != prior_refresh_raw:
-        raise RefreshError("Codex workflow refresh v2 receipt changed before mutation")
+        raise RefreshError("Codex workflow refresh v3 receipt changed before mutation")
     if TARGET_POLICY.read_bytes() != policy_raw:
         raise RefreshError("target controller policy changed before mutation")
     if INSTALLED_RECONCILER.read_bytes() != reconciler_raw:
