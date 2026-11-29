@@ -19,21 +19,19 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - Draft repair PR: #725
 - PR branch: `workspace-reasoning-economy-probe-repair-v1`
-- PR frozen head: `c48184e894fe1375e368e267662937543c4bb7d4`
-- No-auth validation: #662 / run `46296536357` (queued at checkpoint)
-- Scratch successor branch: `workspace-reasoning-economy-probe-repair-next-v1`
-- Scratch successor head: `57800f048e234e223375cb265bb998080bf08f2f`
+- Current PR head: `362536d0af6420f6835819f6a6b387b1370b1356`
+- Exact-head validation request comment: `7260799775`
 - Device authorization used by repair validation: none
-- Model inference used by repair validation: none
+- Real model inference used by repair validation: none
 
-## Proven findings so far
+## Proven findings
 
-- The original pinned-runtime app-server crash was caused by a hand-built `gpt-6-astra` model catalog missing both `base_instructions` and `model_messages.instructions_template`.
-- Adding a valid `base_instructions` source fixes that startup failure.
-- The subsequent no-auth run reached `initialize`, `thread/start`, and `turn/start`, but emitted no loopback model HTTP request within the probe timeout.
-- PR #725 head now captures bounded/redacted app-server turn lifecycle notifications to diagnose that remaining turn gate.
-- The scratch successor additionally binds and verifies `thread/start.modelProvider=zero_tool_probe`, mirrors Codex 0.155.1 upstream loopback thread setup with empty base/developer instructions, and trust-binds the repaired helper/probe blobs.
-- The scratch successor refactors live ordering to `prepare pinned runtime -> no-auth zero-tool probe -> device auth -> calibration`, with deterministic tests enforcing no device login before the probe.
+- The original app-server startup crash was caused by the custom `gpt-6-astra` catalog missing a valid instruction source; adding `base_instructions` fixed startup.
+- Validation #662 / run `46296536357` proved the effective thread already used `modelProvider=zero_tool_probe` and `model=gpt-6-astra`.
+- The no-auth turn reached `turn/started` and completed the user-message item but emitted no loopback model HTTP request within the bounded probe window.
+- Validation #662 exposed a regex-only diagnostic redaction defect for structured JSON `access_token`; the promoted head uses structural recursive redaction.
+- The promoted workflow order is `prepare pinned runtime -> credential-free zero-tool probe -> job-scoped ChatGPT device auth -> calibration`, with deterministic tests enforcing that no login occurs before the probe.
+- The repaired workflow trust-binds the exact helper/probe blobs.
 
 ## Repair mutation scope
 
@@ -48,17 +46,18 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 ## Recovery checkpoint
 
-- Identity: `workspace-control-pr725:c48184e894fe1375e368e267662937543c4bb7d4`
-- Draft repair PR #725 is intentionally frozen at c48184e894fe1375e368e267662937543c4bb7d4 while no-auth Workspace Control Validation #662 / run 46296536357 is queued.
-- That PR head includes the fixed Codex 0.155.1 model instruction source plus bounded/redacted stderr and JSON-RPC turn-event diagnostics.
-- Scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 currently advances through 34065d31e8d7d73ecf7144c099489408b73b375b without changing PR #725.
-- The scratch successor explicitly binds thread/start modelProvider=zero_tool_probe and verifies the returned effective provider/model.
-- The scratch successor refactors the calibration workflow to prepare pinned runtime -> credential-free zero-tool probe -> job-scoped ChatGPT device auth -> calibration, with tests enforcing that ordering.
-- No repair validation has used ChatGPT device authorization or model inference.
+- Identity: `workspace-control-pr725:362536d0af6420f6835819f6a6b387b1370b1356`
+- No-auth Workspace Control Validation #662 / run 46296536357 completed FAILURE on frozen head c48184e894fe1375e368e267662937543c4bb7d4.
+- Its pinned Codex 0.155.1 event trace proved the effective thread already used modelProvider=zero_tool_probe and model=gpt-6-astra, reached turn/started, and completed the user-message item without emitting a model HTTP request within the bounded probe window.
+- Validation #662 also exposed a diagnostic redaction defect: structured JSON access_token values were not redacted by the regex-only sanitizer.
+- The successor repaired structured event redaction, aligned thread/start with Codex 0.155.1 upstream loopback usage, and moved device authorization behind the credential-free zero-tool probe.
+- PR #725 was fast-forwarded under expected-SHA lease from c48184e894fe1375e368e267662937543c4bb7d4 to 362536d0af6420f6835819f6a6b387b1370b1356.
+- Exact-head no-auth validation was requested for 362536d0af6420f6835819f6a6b387b1370b1356 via PR #725 comment 7260799775.
+- No repair validation has used ChatGPT device authorization or real model inference.
 
 ## Next safe action
 
-Keep PR #725 frozen at c48184e894fe1375e368e267662937543c4bb7d4 until no-auth Validation #662 / run 46296536357 reaches a terminal result. Inspect its bounded/redacted rpc_events diagnostic. Reconcile that evidence with scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 head 57800f048e234e223375cb265bb998080bf08f2f, promoting only evidence-supported changes back to the PR branch. Continue validation with no credentials/no inference until the exact pinned-runtime zero-tool probe passes. Then validate the workflow ordering prepare -> probe -> auth -> calibration. Do not request device authorization, merge, activate trusted workflow, or run calibration yet.
+Observe the exact-head no-auth Workspace Control Validation requested by PR #725 comment 7260799775 for head 362536d0af6420f6835819f6a6b387b1370b1356. Do not advance the PR while its exact-head guard is pending. If repository validation fails, inspect only the demonstrated failure and continue the credential-free pinned Codex 0.155.1 loopback test cycle. If it passes, record the exact validation run and request a fresh independent authority-sensitive review of the exact head before any merge or trusted-workflow activation. Do not request device authorization or run calibration yet.
 
 ## Remaining work
 
