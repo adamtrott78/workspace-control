@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -154,6 +155,21 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
             self.assertIn("[orchestrator.skills]", config)
             self.assertIn("enabled = false", config)
 
+    def test_startup_diagnostic_is_bounded_and_redacts_credentials(self):
+        raw = (
+            "Authorization: Bearer secret-token\n"
+            "access_token=topsecret refresh_token=othersecret\n"
+            "key sk-abcdefghijklmnopqrstuvwxyz\n"
+        )
+        cleaned = probe._sanitize_startup_diagnostic(raw, limit=4096)
+        self.assertNotIn("secret-token", cleaned)
+        self.assertNotIn("topsecret", cleaned)
+        self.assertNotIn("othersecret", cleaned)
+        self.assertNotIn("sk-abcdefghijklmnopqrstuvwxyz", cleaned)
+        self.assertIn("<REDACTED>", cleaned)
+        self.assertNotIn("\n", cleaned)
+        self.assertIn("\\n", cleaned)
+
     @unittest.skipUnless(
         os.environ.get("CI") == "true" and os.environ.get("RUNNER_TEMP"),
         "pinned Codex runtime integration executes only in CI",
@@ -165,7 +181,8 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         archive = root / f"codex-{CODEX_VERSION}.tar.gz"
         if not archive.exists():
             with urllib.request.urlopen(CODEX_ARCHIVE_URL, timeout=120) as response:
-                archive.write_bytes(response.read())
+                with archive.open("wb") as destination:
+                    shutil.copyfileobj(response, destination)
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         self.assertEqual(digest, CODEX_ARCHIVE_SHA256)
 
@@ -178,7 +195,8 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
                 self.assertTrue(member.isfile())
                 source = tar.extractfile(member)
                 self.assertIsNotNone(source)
-                codex_bin.write_bytes(source.read())
+                with codex_bin.open("wb") as destination:
+                    shutil.copyfileobj(source, destination)
             codex_bin.chmod(0o555)
 
         completed = subprocess.run(
