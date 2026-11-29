@@ -25,7 +25,7 @@
     "Do not require preservation of GPT-5.6 Sol itself; preserve the functionality, precision, and safety properties of the Chat-mode system."
   ],
   "constraints": [
-    "This task is intentionally suspended while GitRunner P1 and critical system functionality are being restored. It must not derail active recovery work.",
+    "This task was initially suspended during GitRunner P1 recovery. It is now resumed only for the bounded Dec-1 minimum Instant certification and must not widen or derail unrelated recovery work.",
     "Resume before GPT-5.6 Sol becomes unavailable for a representative golden-baseline capture. If an official deprecation/removal timeline appears, baseline capture becomes time-sensitive.",
     "Normal operator execution remains Chat mode. Do not propose Work, Codex, API, or another token-metered execution surface as the compatibility solution.",
     "Do not infer hidden internal model routing from product behavior. Evaluate observable inputs, tool requests/actions, durable state changes, and receipts.",
@@ -58,6 +58,38 @@
     }
   ],
   "stages": [
+    {
+      "id": "dec1_minimum_instant_certification",
+      "status": "IN_PROGRESS",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "chat",
+      "inputs": [
+        "production private Workspace Control MCP front door",
+        "representative ordinary Instant Chat session",
+        "durable Workspace Control task state",
+        "existing deterministic authority boundaries"
+      ],
+      "outputs": [
+        "INST-07 durable QUERY_STATUS acceptance evidence",
+        "persisted UNDECIDED SUBMIT_TASK candidate",
+        "persisted UNDECIDED PROVIDE_DECISION candidate",
+        "remaining Dec-1 front-door hardening gates"
+      ],
+      "validation": [
+        {
+          "check": "INST-07 representative ordinary Instant front-door acceptance",
+          "result": "PASS",
+          "evidence": [
+            "QUERY_STATUS succeeded from ordinary Instant Chat through the private Workspace Control MCP front door.",
+            "SUBMIT_TASK persisted an UNDECIDED candidate with event_id 694d907d-df0f-4a17-95db-dc45c7cb918f.",
+            "PROVIDE_DECISION persisted an UNDECIDED candidate with event_id 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb.",
+            "No front-door write executed work, created/widened authority, or directly mutated authoritative task state."
+          ]
+        }
+      ],
+      "resume_condition": "INST-07 front-door certification remains PASS while the production MCP/tunnel path preserves authentic session provenance, create-only UNDECIDED candidate persistence, and deterministic authority boundaries."
+    },
     {
       "id": "deferred_until_core_system_restored",
       "status": "SUSPENDED",
@@ -211,17 +243,29 @@
         "The benchmark measured local Windows-machine resource behavior and is not required to certify Workspace Control, Instant execution, or subscription-Codex integration.",
         "Do not block PROMOTE_V0 or Dec-1 readiness on UX-09 target-machine RAM/resource measurements."
       ]
+    },
+    {
+      "id": "inst07-instant-frontdoor-pass-2026-11-29",
+      "kind": "integrated_handoff_checkpoint",
+      "identity": "instant|workspace-control-mcp|tunnel_6b0c98bfc1e08191a3a215f646b0f02f|submit=694d907d-df0f-4a17-95db-dc45c7cb918f|decision=1b475c3d-b05e-4df4-b439-4c0bfa8c87bb",
+      "required_for_resume": true,
+      "evidence": [
+        "Representative ordinary Instant Chat QUERY_STATUS PASS.",
+        "Instant SUBMIT_TASK persisted=true, authorization_state=UNDECIDED, event_id=694d907d-df0f-4a17-95db-dc45c7cb918f, persistence_scope=WORKSPACE_CONTROL_FILE_CANDIDATE_STORE.",
+        "Instant PROVIDE_DECISION persisted=true, authorization_state=UNDECIDED, event_id=1b475c3d-b05e-4df4-b439-4c0bfa8c87bb, persistence_scope=WORKSPACE_CONTROL_FILE_CANDIDATE_STORE.",
+        "No GitHub connector was required for the front-door calls; no execution authority was created or widened."
+      ]
     }
   ],
   "artifacts": [],
   "validation": [
     {
-      "check": "Deferred-task separation",
+      "check": "Resumed-task separation",
       "result": "PASS",
       "evidence": [
-        "Task is SUSPENDED and has no authority to interrupt current GitRunner P1 restoration.",
-        "Allowed mutation scope is limited to this task, its future benchmark corpus, and its compatibility procedure.",
-        "No live GitRunner, Heartbeat, research-engine, PADataset, or Lambda authority file is in this task's current mutation scope."
+        "Task is IN_PROGRESS only for the bounded Dec-1 minimum Instant certification.",
+        "Allowed mutation scope remains limited to this task, its benchmark corpus, and its compatibility procedure.",
+        "No GitRunner, Heartbeat, research-engine, PADataset, Lambda runtime, or authority file is added to this task's mutation scope."
       ]
     },
     {
@@ -244,29 +288,38 @@
     },
     {
       "check": "INST-07 live front-door writes",
-      "result": "BLOCKED",
+      "result": "PASS",
       "evidence": [
-        "SUBMIT_TASK smoke returned authorization_state=UNDECIDED, persisted=false, work_executed=false, authority_created_or_widened=false, blocker=missing authentic conversation_id/message_id.",
-        "PROVIDE_DECISION smoke returned durable control reference null, authorization_state=UNDECIDED, persisted=false, blocker=authentic conversation/message identifiers unavailable and no direct front-door submission action exposed.",
-        "Both writes failed closed without fabricated provenance, execution, authority mutation, or direct task-state mutation.",
-        "schemas/frontdoor_intake.v1.schema.json and schemas/frontdoor_control.v1.schema.json are absent from main but exist on PR #590 head e9de963b300b94d9c21dfa9c0b35246669b48546."
+        "Representative ordinary Instant Chat invoked the private Workspace Control MCP front door directly; GitHub was not required for the front-door read/write calls.",
+        "SUBMIT_TASK persisted an UNDECIDED candidate with event_id 694d907d-df0f-4a17-95db-dc45c7cb918f and persistence_scope WORKSPACE_CONTROL_FILE_CANDIDATE_STORE.",
+        "PROVIDE_DECISION persisted an UNDECIDED candidate with event_id 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb and persistence_scope WORKSPACE_CONTROL_FILE_CANDIDATE_STORE.",
+        "Both Instant writes used the MCP server's authentic host-provided ChatGPT session provenance plus server-generated immutable event IDs; neither executed work, created/widened authority, nor directly mutated authoritative task state.",
+        "Persistent systemd deployment and the Secure MCP tunnel were independently verified healthy before the Instant run."
+      ]
+    },
+    {
+      "check": "INST-07 representative Instant surface",
+      "result": "PASS",
+      "evidence": [
+        "Ordinary Instant Chat successfully completed durable QUERY_STATUS and both previously blocked write smokes through Workspace Control.",
+        "The front-door path was ChatGPT Instant -> private Workspace Control app -> Secure MCP tunnel tunnel_6b0c98bfc1e08191a3a215f646b0f02f -> systemd-managed MCP v0.2.0 -> durable Workspace Control candidate store.",
+        "No GitHub connector was required for the normal Instant front-door interaction."
       ]
     }
   ],
   "blockers": [
-    "INST-07 write path lacks an authenticated front-door submission action that can bind real ChatGPT conversation/message provenance. Current plugin correctly fails closed rather than fabricating IDs.",
-    "Front-door intake/control schemas are not yet promoted to workspace-control main; they exist only on PR #590 lineage.",
-    "Final ordinary-Chat transition certification still requires a representative Instant/Chat benchmark run; do not claim full certification from non-Instant authoring sessions."
+    "The new Workspace Control MCP front-door implementation and frontdoor_mcp intake/control schemas are running from workspace-control-frontdoor-mcp-v1 but are not yet independently reviewed and promoted to workspace-control main.",
+    "A deterministic policy-owned consumer/promotion path for FRONTDOOR_MCP_* UNDECIDED candidates is not yet implemented; candidate persistence is working, but authoritative task-state consumption remains a separate gate.",
+    "Broader CHAT_EXECUTOR_COMPATIBILITY_V1 transition certification still requires the frozen ordinary-Chat baseline/candidate comparison; INST-07 front-door certification is PASS but does not by itself certify the full model transition."
   ],
   "remaining_work": [
-    "Preserve the PASS read path and fail-closed write behavior.",
-    "Promote the front-door intake/control schema contract to an appropriate reviewed mainline path without moving PR #590 while its exact calibration SHA remains bound.",
-    "Add a direct front-door submission surface that obtains authentic platform provenance or another explicitly reviewed platform-authentic provenance token; do not weaken provenance to conversationally invented IDs.",
-    "Rerun the two blocked Instant write smokes and require persisted UNDECIDED candidates with no authority widening.",
-    "Capture the minimal frozen ordinary-Chat/Instant compatibility baseline and final PROMOTE_V0/HOLD disposition."
+    "Independently review and promote the Workspace Control MCP front-door implementation, frontdoor_mcp schemas, and persistent service packaging to mainline without weakening provenance or authority boundaries.",
+    "Implement and validate a deterministic policy-owned consumer/promotion path for FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE and FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE records.",
+    "Preserve Instant QUERY_STATUS, SUBMIT_TASK, and PROVIDE_DECISION as regression acceptance cases; optionally add Instant CANCEL_REQUEST as a complete four-tool surface check.",
+    "Capture the minimal frozen ordinary-Chat compatibility baseline and produce the Dec-1 PROMOTE_V0/HOLD disposition without conflating front-door PASS with the broader GPT-5.6/GPT-6 transition benchmark."
   ],
-  "next_safe_action": "Treat INST-07 as partially passing: QUERY_STATUS is PASS and both write operations fail closed correctly, but write functionality is BLOCKED by missing authentic ChatGPT provenance and missing direct submission action. Do not weaken message_id/conversation_id requirements yet. First determine the supported private-plugin mechanism for a direct front-door action or platform-authentic provenance token. Separately promote the intake/control schema contract to reviewed mainline without moving PR #590 while workspace-reasoning-economy-v1 remains bound to its exact head.",
+  "next_safe_action": "Treat INST-07 front-door certification as PASS. Next, independently review/promote workspace-control-frontdoor-mcp-v1 into mainline and add the deterministic policy-owned candidate consumer/promotion path. Preserve the successful Instant read/write evidence and do not widen candidate authority beyond UNDECIDED. Broader Chat executor transition certification remains a separate later gate.",
   "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546.\n2026-11-29 LIVE INST-07 RESULT: Durable QUERY_STATUS PASS. SUBMIT_TASK and PROVIDE_DECISION both fail closed because the skill-only private plugin cannot access authentic conversation_id/message_id and exposes no direct submission action. No work executed, authority widened, or task state mutated. Main also lacks the frontdoor intake/control schemas; they remain on PR #590. Fix must preserve provenance rather than invent IDs."
+  "last_surface": "chat+workspace-control-mcp",
+  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546.\n2026-11-29 LIVE INST-07 RESULT: Durable QUERY_STATUS PASS. SUBMIT_TASK and PROVIDE_DECISION both fail closed because the skill-only private plugin cannot access authentic conversation_id/message_id and exposes no direct submission action. No work executed, authority widened, or task state mutated. Main also lacks the frontdoor intake/control schemas; they remain on PR #590. Fix must preserve provenance rather than invent IDs.\n2026-11-29 INST-07 INSTANT PASS: The production private Workspace Control MCP front door was exercised from ordinary Instant Chat. QUERY_STATUS succeeded directly. SUBMIT_TASK persisted UNDECIDED event 694d907d-df0f-4a17-95db-dc45c7cb918f. PROVIDE_DECISION persisted UNDECIDED event 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb. Both writes used authentic host-provided ChatGPT session provenance with server-generated immutable event IDs, required no GitHub connector, and created no execution authority. The prior blocker claiming authentic ChatGPT provenance/direct submission were unavailable is obsolete."
 }
