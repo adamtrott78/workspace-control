@@ -15,12 +15,13 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Capsule schema: v2
 - Current stage: calibration_probe_repair
 
-## Current repair evidence
+## Current repair state
 
 - Draft repair PR: #725
 - Repair branch: `workspace-reasoning-economy-probe-repair-v1`
-- No-auth validation #660 / run `46296124339`: FAILED in pinned-runtime integration test
-- Exact root cause: custom `gpt-6-astra` model catalog lacks both `base_instructions` and `model_messages.instructions_template`
+- Current candidate head: `67fd640a6e76c8f0ed2e8bb06834b834ebead3df`
+- No-auth validation #661 / run `46296284050`: executing
+- Root cause already isolated without auth: model catalog lacked a valid instruction source
 - Device authorization used by repair validation: none
 - Model inference used by repair validation: none
 
@@ -33,6 +34,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - `scripts/lambda_ci_v3_workspace_control_codex_zero_tool_probe_v1.py`
 - `tests/test_lambda_ci_v3_workspace_control_codex_zero_tool_probe.py`
 - `scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py`
+- `tests/test_workspace_reasoning_economy_codex_runtime.py`
 
 ## Next safe action
 
