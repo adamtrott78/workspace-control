@@ -283,8 +283,43 @@ def _drain_rpc_events(
             events.append(response)
 
 
+def _redact_rpc_value(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        redacted: dict[str, Any] = {}
+        for raw_key, item in value.items():
+            key = str(raw_key)
+            normalized = key.lower().replace("-", "_")
+            if (
+                normalized in {
+                    "authorization",
+                    "access_token",
+                    "refresh_token",
+                    "api_key",
+                    "device_code",
+                    "user_code",
+                    "credential",
+                    "credentials",
+                    "secret",
+                }
+                or normalized.endswith("_token")
+                or normalized.endswith("_secret")
+            ):
+                redacted[key] = "<REDACTED>"
+            else:
+                redacted[key] = _redact_rpc_value(item)
+        return redacted
+    if isinstance(value, list):
+        return [_redact_rpc_value(item) for item in value]
+    if isinstance(value, tuple):
+        return [_redact_rpc_value(item) for item in value]
+    if isinstance(value, str):
+        return _sanitize_startup_diagnostic(value, limit=4096)
+    return value
+
+
 def _bounded_rpc_event_diagnostic(events: list[dict[str, Any]]) -> str:
-    raw = json.dumps(events[-16:], separators=(",", ":"), ensure_ascii=False)
+    redacted = _redact_rpc_value(events[-16:])
+    raw = json.dumps(redacted, separators=(",", ":"), ensure_ascii=False)
     return _sanitize_startup_diagnostic(raw, limit=4096)
 
 
