@@ -29,6 +29,9 @@ class ProbeError(RuntimeError):
     pass
 
 
+PROBE_PROVIDER = "zero_tool_probe"
+
+
 def _child_environment(
     environment: Mapping[str, str],
     *,
@@ -133,7 +136,7 @@ def _build_app_server_command(
     return [
         codex_bin,
         "--config",
-        'model_provider="zero_tool_probe"',
+        f'model_provider={json.dumps(PROBE_PROVIDER)}',
         "--config",
         f"model={json.dumps(model)}",
         "--config",
@@ -404,9 +407,19 @@ def run_probe(
                 "cwd": str(work),
                 "ephemeral": True,
                 "model": model,
+                "modelProvider": PROBE_PROVIDER,
             },
             events=rpc_events,
         )
+        if thread_result.get("modelProvider") != PROBE_PROVIDER:
+            raise ProbeError(
+                "thread_model_provider_mismatch:"
+                f"expected={PROBE_PROVIDER}:actual={thread_result.get('modelProvider')!r}"
+            )
+        if thread_result.get("model") != model:
+            raise ProbeError(
+                f"thread_model_mismatch:expected={model}:actual={thread_result.get('model')!r}"
+            )
         thread = thread_result.get("thread")
         if not isinstance(thread, Mapping) or not isinstance(thread.get("id"), str):
             raise ProbeError("thread_id_missing")
