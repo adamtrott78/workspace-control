@@ -15,27 +15,25 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Capsule schema: v2
 - Current stage: trusted_workflow_refresh_v4_candidate
 
-## Repair status
+## No-login repair milestone
+
+- Pinned Codex 0.155.1 no-auth integration probe: PASS under Validation #669 / run `46299765173`.
+- Exact serialized model request includes top-level `tools=[]`.
+- Repair validation device logins: 0.
+- Repair validation real model inferences: 0.
+- Runtime debugging is complete; remaining work is trusted-workflow lineage/review/activation.
+
+## Current v4 lineage state
 
 - Draft repair PR: #725
-- Current validated runtime candidate head before v4 lineage edits: `5befdf3e8814fd47bfd60a8b6994efe421323ac4`
-- Workspace Control Validation #669 / run `46299765173`: no-auth pinned Codex integration PASS; overall run failed only on stale trusted-workflow blob binding
-- Candidate codex-bootstrap workflow blob: `5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf`
-- Accepted v3 predecessor blob: `59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc`
-- Validation workflow blob remains: `ec04237b005491945fc06fe5afb051e12bcd425e`
-- Repair validation device logins: 0
-- Repair validation real model inferences: 0
-
-## Proven no-login gate
-
-- Pinned Codex 0.155.1 now builds a non-lite Responses request with explicit top-level `tools=[]`.
-- The integration probe parses that serialized request in-memory and terminates before transport/model response.
-- `test_pinned_codex_runtime_zero_tool_probe_without_auth` passed under Validation #669.
-- Live workflow ordering is `prepare runtime -> no-auth probe -> device auth -> one calibration inference`.
-
-## V4 lineage rule
-
-The already-activated v3 refresh is historical and must not be rewritten. The repair requires a new v4 successor from `59c93ed...` to `5946d3c...`, with new review/authority before live refresh.
+- PR frozen head: `3afd585fbe042ca162b2d3e9810061908d947bfe`
+- Exact-head Validation #671 / run `46300777866`: queued at checkpoint
+- Historical v3 workflow blob: `59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc`
+- Current/v4 candidate workflow blob: `5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf`
+- Validation workflow blob unchanged: `ec04237b005491945fc06fe5afb051e12bcd425e`
+- Scratch successor branch: `workspace-reasoning-economy-v4-fix-v1`
+- Scratch successor head: `b310b1e55215a8372868f5f764f638a3b7605b13`
+- Scratch successor fixes the residual v4 receipt order to predecessor=v3 and active=v4 without moving the PR while #671 is pending.
 
 ## Repair mutation scope
 
@@ -54,10 +52,21 @@ The already-activated v3 refresh is historical and must not be rewritten. The re
 - `scripts/lambda_ci_v3_reconciler.py`
 - `scripts/lambda_ci_v3_workspace_control_codex_workflow_refresh_v4.py`
 - `tests/test_lambda_ci_v3_workspace_control_codex_workflow_refresh_v4.py`
+- `scripts/lambda_ci_v3_workspace_control_codex_workflow_refresh_v3.py`
+- `tests/test_lambda_ci_v3_workspace_control_codex_workflow_refresh_v3.py`
+
+## Recovery checkpoint
+
+- Identity: `workspace-control-pr725:3afd585fbe042ca162b2d3e9810061908d947bfe`
+- PR #725 is intentionally frozen at 3afd585fbe042ca162b2d3e9810061908d947bfe while Workspace Control Validation #671 / run 46300777866 is queued under its exact-head gate.
+- Static review found the v4 helper still had PRIOR_REFRESH_ACTIVE and REFRESH_ACTIVE reversed because an earlier string replacement re-matched its own edit.
+- Scratch successor branch workspace-reasoning-economy-v4-fix-v1 was created from the exact PR head and advances to b310b1e55215a8372868f5f764f638a3b7605b13.
+- Scratch successor changes exactly the v4 receipt binding block to PRIOR=v3 and ACTIVE=v4; all previously applied v3/current blob semantic decoupling remains intact.
+- Do not move PR #725 until #671 reaches terminal state; then promote scratch successor under expected-SHA lease and validate the promoted exact head.
 
 ## Next safe action
 
-On draft PR #725, preserve v3 history and implement a new v4 trusted-workflow successor from codex-bootstrap blob 59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc to candidate blob 5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf. Update the exact project/catalog/evidence route bindings, reconciler successor lineage, and new v4 refresh helper/tests only. The validation workflow blob remains ec04237b005491945fc06fe5afb051e12bcd425e. Do not merge, activate, request device authorization, or run calibration. Validate the exact candidate head first.
+Wait for Workspace Control Validation #671 / run 46300777866 to reach terminal state while keeping PR #725 fixed at 3afd585fbe042ca162b2d3e9810061908d947bfe. Then fast-forward PR branch workspace-reasoning-economy-probe-repair-v1 under expected-SHA lease to scratch successor b310b1e55215a8372868f5f764f638a3b7605b13, which corrects the residual v4 receipt swap without changing any other repair semantics. Run exact-head validation on the promoted head. No auth, inference, merge, or activation.
 
 ## Remaining work
 
