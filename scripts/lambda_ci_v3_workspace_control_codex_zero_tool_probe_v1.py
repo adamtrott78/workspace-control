@@ -86,9 +86,26 @@ def _prepare_probe_home(*, trusted_codex_home: Path, temp_root: Path) -> Path:
         for line in trusted_config.read_text(encoding="utf-8").splitlines()
         if not line.startswith("forced_login_method")
         and not line.startswith("cli_auth_credentials_store")
+        and not line.startswith("default_permissions")
+    ]
+    probe_config = [
+        'default_permissions = "zero-tool-probe"',
+        *config_lines,
+        "",
+        "[permissions.zero-tool-probe]",
+        'extends = ":read-only"',
+        "",
+        "[permissions.zero-tool-probe.network]",
+        "enabled = true",
+        'mode = "full"',
+        "allow_local_binding = true",
+        "",
+        "[permissions.zero-tool-probe.network.domains]",
+        '"localhost" = "allow"',
+        '"127.0.0.1" = "allow"',
     ]
     (probe_home / "config.toml").write_text(
-        "\n".join(config_lines) + "\n",
+        "\n".join(probe_config) + "\n",
         encoding="utf-8",
     )
     os.chmod(probe_home, 0o700)
@@ -152,8 +169,6 @@ def _build_exec_command(
         "exec",
         "--json",
         "--ephemeral",
-        "--sandbox",
-        "read-only",
         "--model",
         model,
         "--config",
