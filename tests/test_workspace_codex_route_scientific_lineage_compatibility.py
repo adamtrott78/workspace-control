@@ -70,8 +70,12 @@ class CodexRouteScientificLineageCompatibilityTests(unittest.TestCase):
             "683d2aa85ec455f853ef2a99dd07d8fe5242cc65",
         )
         self.assertEqual(
-            reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
+            reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_BLOB,
             "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc",
+        )
+        self.assertEqual(
+            reconciler.WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
+            "5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf",
         )
         self.assertTrue(
             hasattr(reconciler, "_workspace_control_codex_workflow_refresh")
@@ -81,6 +85,9 @@ class CodexRouteScientificLineageCompatibilityTests(unittest.TestCase):
         )
         self.assertTrue(
             hasattr(reconciler, "_workspace_control_codex_workflow_refresh_v3")
+        )
+        self.assertTrue(
+            hasattr(reconciler, "_workspace_control_codex_workflow_refresh_v4")
         )
 
     def test_source_selects_effective_science_refresh_before_codex_overlay(self):
