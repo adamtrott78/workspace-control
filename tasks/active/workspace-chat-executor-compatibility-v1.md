@@ -43,3 +43,7 @@ Finish the minimum ordinary-Chat/Instant certification needed for the existing s
 ## Next safe action
 
 Resume immediately under the user's explicit Nov-29 Dec-1 priority. Reuse PR #590 exact artifacts rather than rebuilding: A7 accepted Operator Bridge baseline, Stage-12 real-Instant harness, Instant front-door plugin artifact, and November acceptance matrix. First complete all non-user portions of the minimal Dec-1 certification from durable evidence. The only user-only live step is to open/use the private Workspace Control plugin in a persistent ChatGPT Instant conversation for the three bounded INST-07 acceptance interactions. Do not claim Instant certification until that live evidence exists. Keep all executable authority in durable Workspace Control state.
+
+## Operator scope decision
+
+UX-09 target-machine performance is explicitly non-gating. Local Windows RAM/resource benchmarking must not block Dec-1 readiness, Instant execution certification, Codex integration, or the final PROMOTE_V0/HOLD decision.
