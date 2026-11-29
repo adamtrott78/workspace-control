@@ -11,9 +11,9 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-reasoning-economy-v1
 - Title: Workspace Reasoning Economy / Codex Allowance Calibration v1
-- Status: BLOCKED
+- Status: IN_PROGRESS
 - Capsule schema: v2
-- Current stage: calibration_probe_repair_gate
+- Current stage: calibration_probe_repair
 
 ## Goal
 
@@ -25,8 +25,17 @@ Complete the bounded, security-reviewed Workspace Control Codex allowance calibr
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: ac958a51f374f1056ec65835d1ea893d39c6c722
+- Remote checkpoint: e31f9c6ab5e636d610289cb041acaed9332d9521
 - Remote verified: true
+
+## Repair scope
+
+- `tasks/active/workspace-reasoning-economy-v1.json`
+- `tasks/active/workspace-reasoning-economy-v1.md`
+- `.github/workflows/lambda-ci-workspace-control-codex-bootstrap.yml`
+- `.github/workflows/lambda-ci-workspace-control-validation.yml`
+- `scripts/lambda_ci_v3_workspace_control_codex_zero_tool_probe_v1.py`
+- `tests/test_lambda_ci_v3_workspace_control_codex_zero_tool_probe.py`
 
 ## Latest calibration evidence
 
@@ -37,27 +46,26 @@ Complete the bounded, security-reviewed Workspace Control Codex allowance calibr
 - Real calibration inference: NOT RUN / skipped
 - Calibration receipt: NOT CREATED
 - Job-scoped credential cleanup: PASS
-- Operator consequence: the login occurred before a credential-free runtime gate that could fail.
+- Repair requirement: test the pinned runtime without operator login and move device authorization behind the zero-tool gate.
 
 ## Next safe action
 
-STOP calibration retries. Run 46294494079 proved the current zero-tool probe fails pre-inference at app-server initialize after forcing an unnecessary human device login. Current authority allows mutation only of this task capsule and handoff, not calibration code/workflow. The next executable action requires separately reviewed implementation authority: repair the zero-tool probe for checksum-pinned Codex 0.155.1, add an actual pinned-runtime integration test, move the credential-free zero-tool probe before device authorization, and preserve bounded/redacted startup diagnostics. Do not request another ChatGPT device login until that unauthenticated probe passes on the trusted runtime. After review/merge/trusted-workflow refresh, resume with exactly one calibration attempt.
+Create a bounded repair branch from verified main e31f9c6ab5e636d610289cb041acaed9332d9521 and implement the reviewed no-login repair: bounded/redacted zero-tool probe stderr diagnostics; true checksum-pinned Codex 0.155.1 integration execution in PR validation; and calibration workflow ordering that completes runtime setup + zero-tool probe before job-scoped ChatGPT authorization. Use unauthenticated PR validation to diagnose and iterate. Do not activate the trusted workflow, run calibration, or request device authorization until the integration probe passes and the repair receives fresh independent authority-sensitive review.
 
 ## Remaining work
 
-- Do not rerun /workspace-codex-calibrate on the current trusted workflow.
-- Under separately reviewed implementation authority, correct the zero-tool probe path and add a true integration test that launches checksum-pinned Codex 0.155.1 rather than only testing command construction/mocks.
-- Move the no-auth zero-tool behavioral probe ahead of job-scoped ChatGPT device authorization so probe/runtime failures do not consume operator login effort.
-- Capture bounded/redacted probe stderr or equivalent startup diagnostics so app-server startup failures are attributable without exposing credentials.
-- Keep the probe credential-free and loopback-only; require exact tools=[] before any authenticated calibration path is entered.
-- After the corrected implementation is independently reviewed, validated, merged, and trusted-workflow lineage refreshed, run the unauthenticated probe first. Only if it passes may a single fresh calibration command request device authorization and exactly one real model action.
-- Then collect the calibration receipt artifact and record exact run ID, job ID, artifact ID/digest, before/after telemetry, and bounded interpretation.
-- Update this JSON capsule and regenerate the Markdown handoff from durable evidence.
+- Create a bounded repair branch from verified workspace-control main e31f9c6ab5e636d610289cb041acaed9332d9521.
+- Make the zero-tool probe report bounded/redacted app-server startup diagnostics instead of suppressing stderr.
+- Add a true no-auth pinned-runtime integration gate to Workspace Control Validation that downloads Codex 0.155.1, verifies sha256:a0ef8b2debc3bf747e07b1a039354de31300ac0dcc2276498ba281470b5d9115, and executes the loopback probe.
+- Refactor the calibration workflow so checksum-pinned runtime/config preparation and zero-tool probe complete before any job-scoped ChatGPT device authorization.
+- Iterate only through unauthenticated PR validation until the pinned-runtime zero-tool probe passes; do not request a Codex/ChatGPT device login during repair validation.
+- Request fresh independent authority-sensitive review of the exact repair head before merge/activation.
+- After review/merge/trusted-workflow refresh, issue exactly one fresh calibration attempt; device authorization is allowed only after the unauthenticated probe has already passed.
+- Collect the calibration receipt and close the task from durable evidence.
 
 ## Blockers / gates
 
-- Zero-tool behavioral probe is not runtime-validated against checksum-pinned Codex 0.155.1: run 46294494079 failed with app_server_closed:initialize before inference.
-- Current task mutation scope is limited to the task capsule and derived handoff; a code/workflow correction requires separately reviewed implementation authority. No retry is authorized until that correction exists.
+- None before bounded repair implementation.
 
 ## Fresh-chat initialization
 
