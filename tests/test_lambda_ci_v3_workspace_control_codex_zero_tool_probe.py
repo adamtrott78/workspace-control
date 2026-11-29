@@ -54,26 +54,27 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertTrue(model["base_instructions"].strip())
         self.assertEqual(model["experimental_supported_tools"], [])
         self.assertEqual(model["shell_type"], "disabled")
+        self.assertIs(model["use_responses_lite"], False)
 
-    def test_probe_command_uses_exec_and_local_non_auth_provider(self):
+    def test_probe_command_uses_exec_and_dead_loopback_non_auth_provider(self):
         command = probe._build_exec_command(
             codex_bin="/trusted/codex",
             model="gpt-6-astra",
             model_catalog=Path("/trusted/models.json"),
             output_schema=Path("/trusted/schema.json"),
-            port=43123,
         )
 
         self.assertEqual(command[0], "/trusted/codex")
         self.assertIn("exec", command)
         self.assertIn("--ephemeral", command)
-        self.assertNotIn("--sandbox", command)
+        self.assertIn("--sandbox", command)
+        self.assertIn("read-only", command)
         self.assertIn("--output-schema", command)
         self.assertNotIn("app-server", command)
         self.assertNotIn("stdio://", command)
         rendered = "\n".join(command)
         self.assertIn('model_provider="zero_tool_probe"', rendered)
-        self.assertIn('http://127.0.0.1:43123/v1', rendered)
+        self.assertIn(probe.PROBE_BASE_URL, rendered)
         self.assertIn('requires_openai_auth = false', rendered)
         self.assertIn('request_max_retries = 0', rendered)
         self.assertIn('stream_max_retries = 0', rendered)
@@ -100,49 +101,45 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertEqual(env["CODEX_HOME"], "/trusted/probe-home")
         self.assertEqual(env["SAFE"], "yes")
         self.assertEqual(env["RUST_LOG"], "warn,codex_=trace")
-        self.assertEqual(env["NO_PROXY"], "127.0.0.1,localhost")
-        self.assertEqual(env["no_proxy"], "127.0.0.1,localhost")
 
-    def test_probe_request_validation_requires_exact_zero_tool_surface(self):
+    def test_serialized_request_validation_requires_exact_empty_tools(self):
         good = {
-            "path": "/v1/responses",
-            "authorization_header_present": False,
-            "body": {"model": "gpt-6-astra", "tools": []},
+            "model": "gpt-6-astra",
+            "input": [],
+            "tools": [],
+            "tool_choice": "auto",
+            "parallel_tool_calls": False,
+            "stream": True,
         }
-        probe._validate_observed_request(good, model="gpt-6-astra")
+        probe._validate_serialized_request(good, model="gpt-6-astra")
 
         bad_cases = [
-            {
-                **good,
-                "authorization_header_present": True,
-            },
-            {
-                **good,
-                "body": {
-                    "model": "gpt-6-astra",
-                    "tools": [{"type": "function", "name": "skills.list"}],
-                },
-            },
-            {
-                **good,
-                "body": {"model": "gpt-6-astra"},
-            },
-            {
-                **good,
-                "path": "/unexpected",
-            },
-            {
-                **good,
-                "body": {"model": "other", "tools": []},
-            },
+            {key: value for key, value in good.items() if key != "tools"},
+            {**good, "tools": [{"type": "function", "name": "skills.list"}]},
+            {**good, "model": "other"},
+            {**good, "tool_choice": "required"},
+            {**good, "parallel_tool_calls": True},
         ]
         for case in bad_cases:
             with self.subTest(case=case):
                 with self.assertRaises(probe.ProbeError):
-                    probe._validate_observed_request(
-                        case,
-                        model="gpt-6-astra",
-                    )
+                    probe._validate_serialized_request(case, model="gpt-6-astra")
+
+    def test_extract_responses_request_finds_top_level_serialized_body(self):
+        body = {
+            "model": "gpt-6-astra",
+            "input": [{"type": "message"}],
+            "tools": [],
+            "tool_choice": "auto",
+            "parallel_tool_calls": False,
+            "stream": True,
+        }
+        line = "TRACE request_body=" + __import__("json").dumps(
+            body,
+            separators=(",", ":"),
+        )
+        observed = probe._extract_responses_request(line, model="gpt-6-astra")
+        self.assertEqual(observed, body)
 
     def test_probe_home_copies_only_trusted_config_not_auth(self):
         with tempfile.TemporaryDirectory() as td:
@@ -169,14 +166,8 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
             config = (home / "config.toml").read_text(encoding="utf-8")
             self.assertNotIn("forced_login_method", config)
             self.assertNotIn("cli_auth_credentials_store", config)
-            self.assertIn('default_permissions = "zero-tool-probe"', config)
-            self.assertIn("[permissions.zero-tool-probe]", config)
-            self.assertIn('extends = ":read-only"', config)
-            self.assertIn("[permissions.zero-tool-probe.network]", config)
-            self.assertIn("allow_local_binding = true", config)
-            self.assertIn("[permissions.zero-tool-probe.network.domains]", config)
-            self.assertIn('"localhost" = "allow"', config)
-            self.assertIn('"127.0.0.1" = "allow"', config)
+            self.assertNotIn("default_permissions", config)
+            self.assertNotIn("[permissions.zero-tool-probe", config)
             self.assertIn("[orchestrator.skills]", config)
             self.assertIn("enabled = false", config)
 
