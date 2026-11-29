@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import subprocess
 import sys
 import tempfile
@@ -165,6 +166,36 @@ def _validate_observed_request(
         raise ProbeError("model_visible_tools_present")
 
 
+def _sanitize_startup_diagnostic(raw: str, *, limit: int = 4096) -> str:
+    text = raw[-limit:]
+    patterns = (
+        (r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s]+", r"\\1<REDACTED>"),
+        (r"(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+", r"\\1<REDACTED>"),
+        (r"(?i)(access[_-]?token\\s*[:=]\\s*)[^\\s,;]+", r"\\1<REDACTED>"),
+        (r"(?i)(refresh[_-]?token\\s*[:=]\\s*)[^\\s,;]+", r"\\1<REDACTED>"),
+        (r"\\bsk-[A-Za-z0-9_-]{8,}\\b", "<REDACTED>"),
+    )
+    for pattern, replacement in patterns:
+        text = re.sub(pattern, replacement, text)
+    return text.replace("\\r", "\\\\r").replace("\\n", "\\\\n")
+
+
+def _stderr_reader(
+    proc: subprocess.Popen[str],
+    chunks: list[str],
+    *,
+    limit: int = 8192,
+) -> None:
+    assert proc.stderr is not None
+    total = 0
+    for line in proc.stderr:
+        if total < limit:
+            remaining = limit - total
+            piece = line[:remaining]
+            chunks.append(piece)
+            total += len(piece)
+
+
 def _rpc_reader(
     proc: subprocess.Popen[str],
     lines: queue.Queue[object],
@@ -291,7 +322,7 @@ def run_probe(
         command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         bufsize=1,
@@ -299,10 +330,17 @@ def run_probe(
         cwd=work,
         shell=False,
     )
-    if proc.stdin is None or proc.stdout is None:
+    if proc.stdin is None or proc.stdout is None or proc.stderr is None:
         raise ProbeError("app_server_stdio_unavailable")
 
     lines: queue.Queue[object] = queue.Queue()
+    stderr_chunks: list[str] = []
+    stderr_thread = threading.Thread(
+        target=_stderr_reader,
+        args=(proc, stderr_chunks),
+        daemon=True,
+    )
+    stderr_thread.start()
     threading.Thread(
         target=_rpc_reader,
         args=(proc, lines),
@@ -356,6 +394,15 @@ def run_probe(
         time.sleep(0.2)
         if not captured.empty():
             raise ProbeError("multiple_model_requests_observed")
+    except ProbeError as exc:
+        if proc.poll() is None:
+            time.sleep(0.05)
+        else:
+            stderr_thread.join(timeout=0.2)
+        diagnostic = _sanitize_startup_diagnostic("".join(stderr_chunks))
+        rc = proc.poll()
+        suffix = f":app_server_rc={rc}:stderr={diagnostic or '<empty>'}"
+        raise ProbeError(f"{exc}{suffix}") from exc
     finally:
         try:
             if proc.stdin is not None:
