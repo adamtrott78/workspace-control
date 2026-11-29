@@ -611,7 +611,7 @@ def _tool_free_model_catalog() -> dict[str, Any]:
                 "experimental_supported_tools": [],
                 "input_modalities": ["text"],
                 "supports_search_tool": False,
-                "use_responses_lite": True,
+                "use_responses_lite": False,
                 "node_repl_disabled": True,
                 "tool_mode": "direct",
                 "multi_agent_version": "disabled",
