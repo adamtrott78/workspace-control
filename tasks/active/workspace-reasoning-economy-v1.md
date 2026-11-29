@@ -22,7 +22,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - PR frozen head: `c48184e894fe1375e368e267662937543c4bb7d4`
 - No-auth validation: #662 / run `46296536357` (queued at checkpoint)
 - Scratch successor branch: `workspace-reasoning-economy-probe-repair-next-v1`
-- Scratch successor head: `34065d31e8d7d73ecf7144c099489408b73b375b`
+- Scratch successor head: `57800f048e234e223375cb265bb998080bf08f2f`
 - Device authorization used by repair validation: none
 - Model inference used by repair validation: none
 
@@ -32,7 +32,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Adding a valid `base_instructions` source fixes that startup failure.
 - The subsequent no-auth run reached `initialize`, `thread/start`, and `turn/start`, but emitted no loopback model HTTP request within the probe timeout.
 - PR #725 head now captures bounded/redacted app-server turn lifecycle notifications to diagnose that remaining turn gate.
-- The scratch successor additionally binds and verifies `thread/start.modelProvider=zero_tool_probe`.
+- The scratch successor additionally binds and verifies `thread/start.modelProvider=zero_tool_probe`, mirrors Codex 0.155.1 upstream loopback thread setup with empty base/developer instructions, and trust-binds the repaired helper/probe blobs.
 - The scratch successor refactors live ordering to `prepare pinned runtime -> no-auth zero-tool probe -> device auth -> calibration`, with deterministic tests enforcing no device login before the probe.
 
 ## Repair mutation scope
@@ -58,7 +58,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 ## Next safe action
 
-Keep PR #725 frozen at c48184e894fe1375e368e267662937543c4bb7d4 until no-auth Validation #662 / run 46296536357 reaches a terminal result. Inspect its bounded/redacted rpc_events diagnostic. Reconcile that evidence with scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 head 34065d31e8d7d73ecf7144c099489408b73b375b, promoting only evidence-supported changes back to the PR branch. Continue validation with no credentials/no inference until the exact pinned-runtime zero-tool probe passes. Then validate the workflow ordering prepare -> probe -> auth -> calibration. Do not request device authorization, merge, activate trusted workflow, or run calibration yet.
+Keep PR #725 frozen at c48184e894fe1375e368e267662937543c4bb7d4 until no-auth Validation #662 / run 46296536357 reaches a terminal result. Inspect its bounded/redacted rpc_events diagnostic. Reconcile that evidence with scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 head 57800f048e234e223375cb265bb998080bf08f2f, promoting only evidence-supported changes back to the PR branch. Continue validation with no credentials/no inference until the exact pinned-runtime zero-tool probe passes. Then validate the workflow ordering prepare -> probe -> auth -> calibration. Do not request device authorization, merge, activate trusted workflow, or run calibration yet.
 
 ## Remaining work
 
