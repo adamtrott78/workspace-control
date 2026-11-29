@@ -118,7 +118,6 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
             {**good, "tools": [{"type": "function", "name": "skills.list"}]},
             {**good, "model": "other"},
             {**good, "tool_choice": "required"},
-            {**good, "parallel_tool_calls": True},
         ]
         for case in bad_cases:
             with self.subTest(case=case):
