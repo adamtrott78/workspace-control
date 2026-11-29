@@ -19,19 +19,19 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - Draft repair PR: #725
 - PR branch: `workspace-reasoning-economy-probe-repair-v1`
-- Current PR head: `362536d0af6420f6835819f6a6b387b1370b1356`
-- Exact-head validation request comment: `7260799775`
+- Current PR head: `5794b15945bf432ffd5333c007f5b80106d22eb7`
+- Exact-head no-auth validation: #667 / run `46298707675` / job `141458445733`
 - Device authorization used by repair validation: none
 - Real model inference used by repair validation: none
 
 ## Proven findings
 
-- The original app-server startup crash was caused by the custom `gpt-6-astra` catalog missing a valid instruction source; adding `base_instructions` fixed startup.
-- Validation #662 / run `46296536357` proved the effective thread already used `modelProvider=zero_tool_probe` and `model=gpt-6-astra`.
-- The no-auth turn reached `turn/started` and completed the user-message item but emitted no loopback model HTTP request within the bounded probe window.
-- Validation #662 exposed a regex-only diagnostic redaction defect for structured JSON `access_token`; the promoted head uses structural recursive redaction.
-- The promoted workflow order is `prepare pinned runtime -> credential-free zero-tool probe -> job-scoped ChatGPT device auth -> calibration`, with deterministic tests enforcing that no login occurs before the probe.
-- The repaired workflow trust-binds the exact helper/probe blobs.
+- The original app-server startup crash was caused by the custom model catalog missing a valid instruction source; adding `base_instructions` fixed startup.
+- The app-server zero-tool path remained coupled to unrelated ChatGPT remote-control auth polling, so the probe was moved to pinned `codex exec`.
+- Validation #666 showed `codex exec` constructs the Responses request but did not reach the local fake endpoint under the default network policy.
+- Codex 0.155.1 documents `allow_local_binding=false` as the non-MXC default. The current probe selects a dedicated profile extending `:read-only`, enables only `localhost` / `127.0.0.1`, and sets `allow_local_binding=true`.
+- The fake endpoint never returns a model response, so successful request capture remains a zero-inference behavioral proof.
+- Live workflow ordering remains `prepare pinned runtime -> no-auth zero-tool probe -> job-scoped ChatGPT auth -> one calibration inference`.
 
 ## Repair mutation scope
 
@@ -46,18 +46,17 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 ## Recovery checkpoint
 
-- Identity: `workspace-control-pr725:362536d0af6420f6835819f6a6b387b1370b1356`
-- No-auth Workspace Control Validation #662 / run 46296536357 completed FAILURE on frozen head c48184e894fe1375e368e267662937543c4bb7d4.
-- Its pinned Codex 0.155.1 event trace proved the effective thread already used modelProvider=zero_tool_probe and model=gpt-6-astra, reached turn/started, and completed the user-message item without emitting a model HTTP request within the bounded probe window.
-- Validation #662 also exposed a diagnostic redaction defect: structured JSON access_token values were not redacted by the regex-only sanitizer.
-- The successor repaired structured event redaction, aligned thread/start with Codex 0.155.1 upstream loopback usage, and moved device authorization behind the credential-free zero-tool probe.
-- PR #725 was fast-forwarded under expected-SHA lease from c48184e894fe1375e368e267662937543c4bb7d4 to 362536d0af6420f6835819f6a6b387b1370b1356.
-- Exact-head no-auth validation was requested for 362536d0af6420f6835819f6a6b387b1370b1356 via PR #725 comment 7260799775.
-- No repair validation has used ChatGPT device authorization or real model inference.
+- Identity: `workspace-control-pr725:5794b15945bf432ffd5333c007f5b80106d22eb7`
+- Draft repair PR #725 current head is 5794b15945bf432ffd5333c007f5b80106d22eb7.
+- No-auth Workspace Control Validation #667 / run 46298707675 / job 141458445733 is queued for the exact PR head.
+- The pinned zero-tool probe now uses `codex exec` against a fake loopback Responses endpoint that never supplies a model answer; no real model inference or credentials are involved.
+- Probe-only config selects a custom permissions profile extending :read-only, enables network only for localhost/127.0.0.1, and sets allow_local_binding=true so Codex 0.155.1 can reach the local capture server.
+- The real authenticated calibration configuration remains unchanged; device authorization is still physically ordered after the zero-tool probe.
+- Validation #666 proved request construction reached the Responses body but no loopback POST occurred before the probe-only local-binding permission was added.
 
 ## Next safe action
 
-Observe the exact-head no-auth Workspace Control Validation requested by PR #725 comment 7260799775 for head 362536d0af6420f6835819f6a6b387b1370b1356. Do not advance the PR while its exact-head guard is pending. If repository validation fails, inspect only the demonstrated failure and continue the credential-free pinned Codex 0.155.1 loopback test cycle. If it passes, record the exact validation run and request a fresh independent authority-sensitive review of the exact head before any merge or trusted-workflow activation. Do not request device authorization or run calibration yet.
+Keep PR #725 fixed at 5794b15945bf432ffd5333c007f5b80106d22eb7 until no-auth Workspace Control Validation #667 / run 46298707675 reaches a terminal result. If the pinned Codex 0.155.1 integration probe passes and only trusted-workflow lineage assertions remain, update the capsule scope before changing those exact lineage/evidence files, then validate the exact head. If the probe still fails, inspect only the demonstrated localhost/transport failure and continue the credential-free test loop. Do not request device authorization, run calibration inference, merge, or activate the trusted workflow yet.
 
 ## Remaining work
 
