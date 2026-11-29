@@ -1,0 +1,328 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-reasoning-economy-v1",
+  "title": "Workspace Reasoning Economy / Codex Allowance Calibration v1",
+  "status": "IN_PROGRESS",
+  "goal": "Complete the bounded, security-reviewed Workspace Control Codex allowance calibration using ChatGPT Plus authentication, exactly one real low-reasoning model action, official before/after Codex telemetry, and a redacted durable receipt; then close out what can and cannot be concluded about Codex allowance consumption without widening authority or touching scientific runtime state.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "workspace-control",
+  "current_stage": "live_calibration",
+  "acceptance_criteria": [
+    "The reviewed calibration implementation is merged to workspace-control main and the exact trusted workflow lineage is live.",
+    "Credential-bearing execution uses job-scoped ChatGPT auth only; legacy persistent auth and ambient OPENAI_API_KEY/CODEX_ACCESS_TOKEN/CODEX_API_KEY paths remain excluded.",
+    "A fresh zero-inference preflight succeeds on the exact calibration target and emits a redacted receipt without model inference or credential material.",
+    "The calibration performs exactly one real Codex model action: ephemeral, read-only, low reasoning, empty temporary git worktree, zero model-visible tools, no web search, and no file changes.",
+    "The zero-tool behavioral probe runs before the real calibration inference and observes an exact empty tools array through the checksum-pinned Codex runtime.",
+    "Calibration accepts only the exact machine output contract result_kind=RESULT, summary=CALIBRATION_OK, evidence_refs=[].",
+    "Official Codex account/rate-limit/usage telemetry is captured immediately before and after; unknown/null values remain unknown/null and token totals are not misrepresented as subscription allowance consumption.",
+    "The final calibration receipt persists no prompt, model output, thread identifier, credential, account secret, or reusable authentication material.",
+    "Task closeout records the exact calibration run/receipt and distinguishes measured facts from unsupported conclusions."
+  ],
+  "constraints": [
+    "Do not touch PADataset, Research Engine, the frozen 54-run experiment, GPU/scientific lanes, or scored-run state.",
+    "Do not mutate root policy, runner classes, concurrency, capacity, or network authority for this task.",
+    "Do not reintroduce persistent Codex auth under /srv/workspace-ci/workspace-control/home; credentials are job-scoped and destroyed after each job.",
+    "Do not permit ambient OPENAI_API_KEY, CODEX_ACCESS_TOKEN, or CODEX_API_KEY to influence calibration.",
+    "Do not perform more than the single reviewed calibration model action; no retry, evaluator, formatting, repair, or secondary inference is authorized unless a new reviewed change explicitly permits it.",
+    "Do not spam GitHub REST/Actions polling. Prefer one state read at meaningful transitions and host-local evidence when appropriate.",
+    "Do not rerun bootstrap, preflight, or calibration merely to collect duplicate telemetry. Verify whether an acceptable durable receipt already exists before triggering.",
+    "Human device authorization may be required during a fresh job because job-scoped auth is intentionally destroyed at job completion."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "ac958a51f374f1056ec65835d1ea893d39c6c722",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "ac958a51f374f1056ec65835d1ea893d39c6c722",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-reasoning-economy-v1.json",
+        "tasks/active/workspace-reasoning-economy-v1.md"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "implementation_review_merge",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "chatgpt+fresh-independent-reviewer",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #723",
+        "final reviewed head 486aa958341fdc4f8ab76f60a1f85166c6aed6fe",
+        "review request 7245795252"
+      ],
+      "outputs": [
+        "merged main ac958a51f374f1056ec65835d1ea893d39c6c722",
+        "durable NO_BLOCKING_FINDING comment 7245984249"
+      ],
+      "validation": [
+        {
+          "check": "Fresh authority-sensitive implementation review",
+          "result": "PASS",
+          "evidence": [
+            "NO_BLOCKING_FINDING posted as PR #723 comment 7245984249 and bound to review request 7245795252.",
+            "21/21 exact path/blob bindings were independently verified.",
+            "Workspace Control Validation #3421 / run 46189870500 succeeded with 1004 tests OK (2 skipped)."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "trusted_workflow_refresh_v3",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "operator+reviewed-helper",
+      "selected_surface": "lambda-root-authority",
+      "inputs": [
+        "merged main ac958a51f374f1056ec65835d1ea893d39c6c722",
+        "one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V3 authority"
+      ],
+      "outputs": [
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3=PASS",
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_POSTVERIFY=PASS",
+        "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v3/transactions/refresh-052456ba-9675-4572-bc41-eaecd91a286d/receipt.json"
+      ],
+      "validation": [
+        {
+          "check": "v3 atomic trusted-workflow refresh and postverify",
+          "result": "PASS",
+          "evidence": [
+            "Authority ID 6c55bd9c-fea9-492c-b4f7-b4c2b1daf0cf was created for the exact reviewed helper and consumed by the refresh.",
+            "Both trusted workflow blobs were advanced atomically and the target controller was restored active/running/enabled.",
+            "Postverify confirmed predecessor/current blob bindings and quiescence."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "job_scoped_bootstrap",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "github-actions+human-device-auth",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546",
+        "/workspace-codex-bootstrap e9de963b300b94d9c21dfa9c0b35246669b48546"
+      ],
+      "outputs": [
+        "Actions run 46292399374 / run #30 SUCCESS",
+        "workspace-control-codex-bootstrap-receipt artifact 15322248029",
+        "artifact digest sha256:e8edc73b3d70fe5052e7b29c248ebc4fb2e4e7c998ac370e7d20f0657620f35b"
+      ],
+      "validation": [
+        {
+          "check": "Fresh job-scoped ChatGPT device authorization bootstrap",
+          "result": "PASS",
+          "evidence": [
+            "User completed the Codex device-code flow during run 46292399374.",
+            "The run completed SUCCESS on main workflow commit ac958a51f374f1056ec65835d1ea893d39c6c722.",
+            "Historical run 46192803384 timed out after 600 seconds waiting for device authorization; cleanup_verified=true and resource_hold=false."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "zero_inference_preflight",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "github-actions+human-device-auth",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546",
+        "/workspace-codex-preflight e9de963b300b94d9c21dfa9c0b35246669b48546"
+      ],
+      "outputs": [
+        "Actions run 46292872940 / run #31 SUCCESS",
+        "job 141440199707 SUCCESS",
+        "workspace-control-codex-preflight-receipt artifact 15322718144",
+        "artifact digest sha256:6cabe51ea7204471d6cc6614e30515b45d682e2e4e61ab7f4749cdfec3e5fcca"
+      ],
+      "validation": [
+        {
+          "check": "Zero-inference account/telemetry preflight",
+          "result": "PASS",
+          "evidence": [
+            "Run 46292872940 completed SUCCESS on 2026-11-29T18:03:28Z.",
+            "Exact-PR-head verification, bounded runner isolation, job-scoped trusted Codex binding, account/usage telemetry read, receipt upload, and credential destruction all succeeded.",
+            "Zero-tool probe and calibration model-action steps were skipped in preflight mode; no model inference was performed."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "live_calibration",
+      "status": "IN_PROGRESS",
+      "execution_owner": "workspace-control",
+      "selected_executor": "github-actions+human-device-auth",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546",
+        "validated preflight artifact 15322718144 / sha256:6cabe51ea7204471d6cc6614e30515b45d682e2e4e61ab7f4749cdfec3e5fcca"
+      ],
+      "outputs": [
+        "one successful /workspace-codex-calibrate run",
+        "redacted workspace-control-codex-calibration-receipt artifact",
+        "before/after official Codex telemetry and bounded interpretation"
+      ],
+      "validation": [],
+      "resume_condition": "Confirm no acceptable calibration receipt already exists after the successful 2026-11-29 preflight before issuing exactly one calibration command."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint:merged-calibration-implementation",
+      "kind": "git_checkpoint",
+      "identity": "workspace-control:ac958a51f374f1056ec65835d1ea893d39c6c722",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #723 merged at this commit after NO_BLOCKING_FINDING and Validation #3421."
+      ]
+    },
+    {
+      "id": "checkpoint:calibration-target-pr590",
+      "kind": "remote_pr_head",
+      "identity": "workspace-control-pr590:e9de963b300b94d9c21dfa9c0b35246669b48546",
+      "required_for_resume": true,
+      "evidence": [
+        "Bootstrap and zero-inference preflight were both requested against this exact same-repository PR head."
+      ]
+    },
+    {
+      "id": "checkpoint:workflow-refresh-v3",
+      "kind": "runtime_receipt",
+      "identity": "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v3/transactions/refresh-052456ba-9675-4572-bc41-eaecd91a286d/receipt.json",
+      "required_for_resume": true,
+      "evidence": [
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3=PASS",
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_POSTVERIFY=PASS"
+      ]
+    },
+    {
+      "id": "checkpoint:zero-inference-preflight",
+      "kind": "github_actions_artifact",
+      "identity": "workspace-control-codex-preflight-receipt:15322718144:sha256:6cabe51ea7204471d6cc6614e30515b45d682e2e4e61ab7f4749cdfec3e5fcca",
+      "required_for_resume": true,
+      "evidence": [
+        "Actions run 46292872940 / job 141440199707 completed SUCCESS."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tasks/active/workspace-reasoning-economy-v1.json",
+      "state": "ACTIVE",
+      "role": "authoritative task capsule",
+      "origin": "workspace-control",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Validate against task_capsule.v2 schema after material changes.",
+      "evidence": [
+        "Created specifically for chat-limit rollover after successful bootstrap and zero-inference preflight."
+      ]
+    },
+    {
+      "path": "tasks/active/workspace-reasoning-economy-v1.md",
+      "state": "DERIVED",
+      "role": "fresh-chat handoff",
+      "origin": "task capsule handoff",
+      "persistence": "Git",
+      "regeneration": "Regenerate immediately after every material JSON capsule mutation.",
+      "review_requirement": "Must remain synchronized with the authoritative JSON capsule.",
+      "evidence": [
+        "Provides the cold-start surface for the next ChatGPT session."
+      ]
+    },
+    {
+      "path": "github-actions://adamtrott78/workspace-control/runs/46292399374/artifacts/15322248029",
+      "state": "VALIDATED",
+      "role": "bootstrap receipt",
+      "origin": "GitHub Actions",
+      "persistence": "GitHub Actions artifact",
+      "regeneration": null,
+      "review_requirement": null,
+      "evidence": [
+        "Digest sha256:e8edc73b3d70fe5052e7b29c248ebc4fb2e4e7c998ac370e7d20f0657620f35b."
+      ]
+    },
+    {
+      "path": "github-actions://adamtrott78/workspace-control/runs/46292872940/artifacts/15322718144",
+      "state": "VALIDATED",
+      "role": "zero-inference preflight receipt",
+      "origin": "GitHub Actions",
+      "persistence": "GitHub Actions artifact",
+      "regeneration": null,
+      "review_requirement": null,
+      "evidence": [
+        "Digest sha256:6cabe51ea7204471d6cc6614e30515b45d682e2e4e61ab7f4749cdfec3e5fcca."
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "check": "Implementation reviewed and merged",
+      "result": "PASS",
+      "evidence": [
+        "PR #723 final disposition NO_BLOCKING_FINDING comment 7245984249.",
+        "Merged main ac958a51f374f1056ec65835d1ea893d39c6c722."
+      ]
+    },
+    {
+      "check": "Trusted workflow v3 activation",
+      "result": "PASS",
+      "evidence": [
+        "One-shot authority consumed successfully.",
+        "Refresh and postverify both emitted PASS."
+      ]
+    },
+    {
+      "check": "Job-scoped bootstrap",
+      "result": "PASS",
+      "evidence": [
+        "Actions run 46292399374 completed SUCCESS.",
+        "Bootstrap receipt artifact 15322248029 is unexpired."
+      ]
+    },
+    {
+      "check": "Zero-inference preflight",
+      "result": "PASS",
+      "evidence": [
+        "Actions run 46292872940 / job 141440199707 completed SUCCESS.",
+        "Preflight receipt artifact 15322718144 is unexpired.",
+        "No model inference was performed in preflight mode."
+      ]
+    },
+    {
+      "check": "Live one-action calibration",
+      "result": "NOT_RUN",
+      "evidence": [
+        "This is the next stage. No successful calibration receipt is recorded in this handoff."
+      ]
+    }
+  ],
+  "blockers": [],
+  "remaining_work": [
+    "Before triggering anything, check PR #590 comments/Actions for any successful /workspace-codex-calibrate run created after preflight run 46292872940. If one exists, consume that durable evidence instead of rerunning.",
+    "If no successful calibration exists, post exactly `/workspace-codex-calibrate e9de963b300b94d9c21dfa9c0b35246669b48546` to PR #590 once.",
+    "When the calibration job reaches job-scoped ChatGPT login, have the user complete the Codex device-code flow promptly; the control-small runner has RuntimeMaxSec=600 seconds.",
+    "Verify the checksum-pinned zero-tool behavioral probe passes before the real inference step.",
+    "Verify exactly one real model action occurs and the trace/output contract is accepted fail-closed; do not retry or launch a second inference without new reviewed authority.",
+    "Collect the calibration receipt artifact and record exact run ID, job ID, artifact ID/digest, before/after telemetry, and whether any official allowance/rate-limit meter changed.",
+    "Interpret telemetry conservatively: preserve unknown/null, do not equate token totals with subscription allowance consumption, and do not call zero meter movement 'free'.",
+    "Update this JSON capsule and regenerate the Markdown handoff. If calibration acceptance criteria are satisfied and no further implementation is required, archive/close this task or explicitly open a separate follow-on task for any broader Instant front-end/operator-chat work."
+  ],
+  "next_safe_action": "Start from https://github.com/adamtrott78/workspace-control and this capsule. Recover PR #590 durable state and first verify whether a successful `/workspace-codex-calibrate` run already exists after successful zero-inference preflight run 46292872940. If none exists, issue exactly one `/workspace-codex-calibrate e9de963b300b94d9c21dfa9c0b35246669b48546` comment on PR #590. Do not modify code, merge PR #590, rerun bootstrap/preflight, or touch scientific runtime. Expect job-scoped ChatGPT device authorization during calibration; have the user complete it within the 600-second runner envelope. After authorization, verify the zero-tool probe, exactly one real calibration inference, exact machine output contract, telemetry capture, credential cleanup, and redacted calibration receipt. Then update the task capsule and synchronized Markdown from durable evidence.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "Chat-limit rollover handoff created after successful 2026-11-29 bootstrap and zero-inference preflight. Historical failure run 46192803384 was a 600-second device-auth timeout; runtime receipt showed cleanup_verified=true, resource_hold=false, runner_workspace_destroyed=true, staging_workspace_destroyed=true. Avoid tight GitHub polling; use state reads at meaningful transitions. Fresh-chat initialization must include the full repository URL https://github.com/adamtrott78/workspace-control."
+}
