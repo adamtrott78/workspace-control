@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """No-inference zero-tool request probe for pinned Workspace Control Codex.
 
-This helper is stdlib-only. It launches the exact checksum-pinned Codex app-server
-against a loopback fake Responses endpoint, starts one ephemeral turn, captures the
-outbound request before any model can answer, and requires an empty model-visible
-tool list. It does not copy or use ChatGPT credentials.
+This helper is stdlib-only. It launches the exact checksum-pinned Codex CLI
+against a loopback fake Responses endpoint, captures the outbound request before
+any model can answer, and requires an exact empty model-visible tool list. It
+never copies or uses ChatGPT credentials.
 """
 from __future__ import annotations
 
@@ -30,6 +30,10 @@ class ProbeError(RuntimeError):
 
 
 PROBE_PROVIDER = "zero_tool_probe"
+PROBE_PROMPT = (
+    "ZERO_TOOL_PROBE. Do not inspect files, run commands, browse, call tools, "
+    "or modify state. Return only the requested structured response."
+)
 
 
 def _child_environment(
@@ -47,13 +51,7 @@ def _child_environment(
     ):
         child.pop(key, None)
     child["CODEX_HOME"] = str(probe_home)
-    # Match Codex's own app-server test-client diagnostic profile. The probe
-    # remains credential-free, and stderr is retained only as a bounded,
-    # redacted tail on failure.
     child["RUST_LOG"] = "warn,codex_=trace"
-    # Codex's own loopback tests bypass ambient proxy routing for localhost.
-    # This affects only the fake Responses endpoint used by the credential-free
-    # probe; the later authenticated calibration runtime is unchanged.
     child["NO_PROXY"] = "127.0.0.1,localhost"
     child["no_proxy"] = "127.0.0.1,localhost"
     return child
@@ -128,11 +126,18 @@ def _output_schema() -> dict[str, Any]:
     }
 
 
-def _build_app_server_command(
+def _write_output_schema(*, temp_root: Path) -> Path:
+    path = temp_root / "codex-zero-tool.schema.json"
+    path.write_text(json.dumps(_output_schema(), sort_keys=True), encoding="utf-8")
+    return path
+
+
+def _build_exec_command(
     *,
     codex_bin: str,
     model: str,
     model_catalog: Path,
+    output_schema: Path,
     port: int,
 ) -> list[str]:
     provider = (
@@ -144,17 +149,24 @@ def _build_app_server_command(
     )
     return [
         codex_bin,
+        "exec",
+        "--json",
+        "--ephemeral",
+        "--sandbox",
+        "read-only",
+        "--model",
+        model,
+        "--config",
+        "model_reasoning_effort=low",
         "--config",
         f'model_provider={json.dumps(PROBE_PROVIDER)}',
-        "--config",
-        f"model={json.dumps(model)}",
         "--config",
         f"model_catalog_json={json.dumps(str(model_catalog))}",
         "--config",
         provider,
-        "app-server",
-        "--listen",
-        "stdio://",
+        "--output-schema",
+        str(output_schema),
+        "-",
     ]
 
 
@@ -208,130 +220,6 @@ def _stderr_reader(
             total -= len(removed)
 
 
-def _rpc_reader(
-    proc: subprocess.Popen[str],
-    lines: queue.Queue[object],
-) -> None:
-    assert proc.stdout is not None
-    try:
-        for line in proc.stdout:
-            lines.put(line)
-    finally:
-        lines.put(None)
-
-
-def _rpc_write(
-    proc: subprocess.Popen[str],
-    payload: Mapping[str, Any],
-) -> None:
-    if proc.stdin is None:
-        raise ProbeError("app_server_stdin_unavailable")
-    proc.stdin.write(json.dumps(payload, separators=(",", ":")) + "\n")
-    proc.stdin.flush()
-
-
-def _rpc_request(
-    proc: subprocess.Popen[str],
-    lines: queue.Queue[object],
-    *,
-    request_id: int,
-    method: str,
-    params: Mapping[str, Any] | None = None,
-    events: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    payload: dict[str, Any] = {"method": method, "id": request_id}
-    if params is not None:
-        payload["params"] = dict(params)
-    _rpc_write(proc, payload)
-    while True:
-        try:
-            item = lines.get(timeout=8.0)
-        except queue.Empty as exc:
-            raise ProbeError(f"rpc_timeout:{method}") from exc
-        if item is None:
-            raise ProbeError(f"app_server_closed:{method}")
-        try:
-            response = json.loads(str(item))
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(response, dict):
-            continue
-        if response.get("id") != request_id:
-            if events is not None and len(events) < 32:
-                events.append(response)
-            continue
-        if response.get("error") is not None:
-            error = response.get("error")
-            code = error.get("code") if isinstance(error, Mapping) else "unknown"
-            raise ProbeError(f"rpc_error:{method}:code={code}")
-        result = response.get("result")
-        if not isinstance(result, dict):
-            raise ProbeError(f"rpc_result_missing:{method}")
-        return result
-
-
-def _drain_rpc_events(
-    lines: queue.Queue[object],
-    events: list[dict[str, Any]],
-    *,
-    max_events: int = 32,
-) -> None:
-    while len(events) < max_events:
-        try:
-            item = lines.get_nowait()
-        except queue.Empty:
-            return
-        if item is None:
-            events.append({"probe": "app_server_stdout_closed"})
-            return
-        try:
-            response = json.loads(str(item))
-        except json.JSONDecodeError:
-            continue
-        if isinstance(response, dict):
-            events.append(response)
-
-
-def _redact_rpc_value(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        redacted: dict[str, Any] = {}
-        for raw_key, item in value.items():
-            key = str(raw_key)
-            normalized = key.lower().replace("-", "_")
-            if (
-                normalized in {
-                    "authorization",
-                    "access_token",
-                    "refresh_token",
-                    "api_key",
-                    "device_code",
-                    "user_code",
-                    "credential",
-                    "credentials",
-                    "secret",
-                }
-                or normalized.endswith("_token")
-                or normalized.endswith("_secret")
-            ):
-                redacted[key] = "<REDACTED>"
-            else:
-                redacted[key] = _redact_rpc_value(item)
-        return redacted
-    if isinstance(value, list):
-        return [_redact_rpc_value(item) for item in value]
-    if isinstance(value, tuple):
-        return [_redact_rpc_value(item) for item in value]
-    if isinstance(value, str):
-        return _sanitize_startup_diagnostic(value, limit=4096)
-    return value
-
-
-def _bounded_rpc_event_diagnostic(events: list[dict[str, Any]]) -> str:
-    redacted = _redact_rpc_value(events[-16:])
-    raw = json.dumps(redacted, separators=(",", ":"), ensure_ascii=False)
-    return _sanitize_startup_diagnostic(raw, limit=4096)
-
-
 def run_probe(
     *,
     helper_path: Path,
@@ -343,6 +231,7 @@ def run_probe(
     helper = _load_trusted_helper(helper_path)
     model = helper.CALIBRATION_MODEL
     model_catalog = _write_model_catalog(helper=helper, temp_root=temp_root)
+    output_schema = _write_output_schema(temp_root=temp_root)
     probe_home = _prepare_probe_home(
         trusted_codex_home=trusted_codex_home,
         temp_root=temp_root,
@@ -391,16 +280,17 @@ def run_probe(
     server_thread.start()
     port = int(server.server_address[1])
 
-    command = _build_app_server_command(
+    command = _build_exec_command(
         codex_bin=codex_bin,
         model=model,
         model_catalog=model_catalog,
+        output_schema=output_schema,
         port=port,
     )
     proc = subprocess.Popen(
         command,
         stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
@@ -409,11 +299,9 @@ def run_probe(
         cwd=work,
         shell=False,
     )
-    if proc.stdin is None or proc.stdout is None or proc.stderr is None:
-        raise ProbeError("app_server_stdio_unavailable")
+    if proc.stdin is None or proc.stderr is None:
+        raise ProbeError("codex_exec_stdio_unavailable")
 
-    lines: queue.Queue[object] = queue.Queue()
-    rpc_events: list[dict[str, Any]] = []
     stderr_chunks: list[str] = []
     stderr_thread = threading.Thread(
         target=_stderr_reader,
@@ -421,93 +309,28 @@ def run_probe(
         daemon=True,
     )
     stderr_thread.start()
-    threading.Thread(
-        target=_rpc_reader,
-        args=(proc, lines),
-        daemon=True,
-    ).start()
 
     try:
-        _rpc_request(
-            proc,
-            lines,
-            request_id=1,
-            method="initialize",
-            params={
-                "clientInfo": {
-                    "name": "workspace-control-zero-tool-probe",
-                    "version": "1.0",
-                }
-            },
-            events=rpc_events,
-        )
-        _rpc_write(proc, {"method": "initialized", "params": {}})
-        thread_result = _rpc_request(
-            proc,
-            lines,
-            request_id=2,
-            method="thread/start",
-            params={
-                "cwd": str(work),
-                "ephemeral": True,
-                "model": model,
-                "modelProvider": PROBE_PROVIDER,
-                "baseInstructions": "",
-                "developerInstructions": "",
-            },
-            events=rpc_events,
-        )
-        if thread_result.get("modelProvider") != PROBE_PROVIDER:
-            raise ProbeError(
-                "thread_model_provider_mismatch:"
-                f"expected={PROBE_PROVIDER}:actual={thread_result.get('modelProvider')!r}"
-            )
-        if thread_result.get("model") != model:
-            raise ProbeError(
-                f"thread_model_mismatch:expected={model}:actual={thread_result.get('model')!r}"
-            )
-        thread = thread_result.get("thread")
-        if not isinstance(thread, Mapping) or not isinstance(thread.get("id"), str):
-            raise ProbeError("thread_id_missing")
-        _rpc_request(
-            proc,
-            lines,
-            request_id=3,
-            method="turn/start",
-            params={
-                "threadId": thread["id"],
-                "input": [{"type": "text", "text": "ZERO_TOOL_PROBE"}],
-                "outputSchema": _output_schema(),
-            },
-            events=rpc_events,
-        )
+        proc.stdin.write(PROBE_PROMPT + "\n")
+        proc.stdin.flush()
+        proc.stdin.close()
         try:
-            observed = captured.get(timeout=8.0)
+            observed = captured.get(timeout=10.0)
         except queue.Empty as exc:
-            _drain_rpc_events(lines, rpc_events)
-            diagnostic = _bounded_rpc_event_diagnostic(rpc_events)
+            if proc.poll() is None:
+                time.sleep(0.05)
+            else:
+                stderr_thread.join(timeout=0.2)
+            diagnostic = _sanitize_startup_diagnostic("".join(stderr_chunks))
             raise ProbeError(
-                f"no_model_request_captured:rpc_events={diagnostic or '<empty>'}"
+                "no_model_request_captured:"
+                f"codex_exec_rc={proc.poll()}:stderr={diagnostic or '<empty>'}"
             ) from exc
         _validate_observed_request(observed, model=model)
         time.sleep(0.2)
         if not captured.empty():
             raise ProbeError("multiple_model_requests_observed")
-    except ProbeError as exc:
-        if proc.poll() is None:
-            time.sleep(0.05)
-        else:
-            stderr_thread.join(timeout=0.2)
-        diagnostic = _sanitize_startup_diagnostic("".join(stderr_chunks))
-        rc = proc.poll()
-        suffix = f":app_server_rc={rc}:stderr={diagnostic or '<empty>'}"
-        raise ProbeError(f"{exc}{suffix}") from exc
     finally:
-        try:
-            if proc.stdin is not None:
-                proc.stdin.close()
-        except OSError:
-            pass
         if proc.poll() is None:
             proc.terminate()
             try:
@@ -515,6 +338,7 @@ def run_probe(
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=1.0)
+        stderr_thread.join(timeout=0.2)
         server.shutdown()
         server.server_close()
         server_thread.join(timeout=1.0)
