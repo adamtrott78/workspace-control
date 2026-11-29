@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-control",
-  "current_stage": "live_calibration_pending",
+  "current_stage": "live_calibration",
   "acceptance_criteria": [
     "The reviewed calibration implementation is merged to workspace-control main and the exact trusted workflow lineage is live.",
     "Credential-bearing execution uses job-scoped ChatGPT auth only; legacy persistent auth and ambient OPENAI_API_KEY/CODEX_ACCESS_TOKEN/CODEX_API_KEY paths remain excluded.",
