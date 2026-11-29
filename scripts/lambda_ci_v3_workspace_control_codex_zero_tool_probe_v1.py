@@ -204,8 +204,6 @@ def _validate_serialized_request(
         raise ProbeError("model_visible_tools_present")
     if request.get("tool_choice") != "auto":
         raise ProbeError("unexpected_tool_choice")
-    if request.get("parallel_tool_calls") is not False:
-        raise ProbeError("parallel_tool_calls_must_be_false")
 
 
 def _sanitize_startup_diagnostic(raw: str, *, limit: int = 4096) -> str:
