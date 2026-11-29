@@ -219,7 +219,7 @@ jobs:
           chmod 0600 "$CODEX_HOME/auth.json"
 
 
-      - name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth
+      - name: Prepare fresh checksum-pinned Codex runtime
         if: steps.gate.outputs.mode == 'preflight' || steps.gate.outputs.mode == 'calibrate'
         env:
           CODEX_VERSION: "0.155.1"
@@ -310,12 +310,8 @@ jobs:
             echo "Unexpected Codex version: $actual_version" >&2
             exit 46
           }
-          CODEX_HOME="$codex_home" "$codex_bin" login --device-auth
-          status="$(CODEX_HOME="$codex_home" "$codex_bin" login status 2>&1)"
-          printf '%s\n' "$status" | grep -Fq "Logged in using ChatGPT"
-          [[ -f "$codex_home/auth.json" && ! -L "$codex_home/auth.json" ]]
-          [[ "$(stat -c '%a' "$codex_home/auth.json")" == "600" ]]
-          [[ "$(stat -c '%u' "$codex_home/auth.json")" == "$(id -u)" ]]
+          [[ ! -e "$codex_home/auth.json" ]]
+          [[ ! -L "$codex_home/auth.json" ]]
           [[ ! -v OPENAI_API_KEY ]]
           [[ ! -v CODEX_ACCESS_TOKEN ]]
           [[ ! -v CODEX_API_KEY ]]
@@ -326,6 +322,72 @@ jobs:
           echo "CODEX_HOME=$codex_home" >> "$GITHUB_ENV"
           echo "CODEX_VERSION=$CODEX_VERSION" >> "$GITHUB_ENV"
           echo "CODEX_ARCHIVE_SHA256=$CODEX_ARCHIVE_SHA256" >> "$GITHUB_ENV"
+
+      - name: Prove zero model-visible Codex tools with pinned runtime
+        if: steps.gate.outputs.mode == 'calibrate'
+        env:
+          TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
+          TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"
+          TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
+          export CODEX_HOME
+
+          trusted_repo="$GITHUB_WORKSPACE/.trusted-calibration"
+          helper_rel="scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py"
+          probe_rel="scripts/lambda_ci_v3_workspace_control_codex_zero_tool_probe_v1.py"
+          helper="$trusted_repo/$helper_rel"
+          probe="$trusted_repo/$probe_rel"
+          [[ "$(git -C "$trusted_repo" rev-parse HEAD)" == "$TRUSTED_WORKFLOW_SHA" ]] || {
+            echo "Trusted calibration checkout SHA mismatch before zero-tool probe" >&2
+            exit 52
+          }
+          helper_blob="$(git -C "$trusted_repo" rev-parse "HEAD:$helper_rel")"
+          [[ "$helper_blob" == "$TRUSTED_HELPER_BLOB" ]] || {
+            echo "Trusted calibration helper blob mismatch before zero-tool probe" >&2
+            exit 53
+          }
+          probe_blob="$(git -C "$trusted_repo" rev-parse "HEAD:$probe_rel")"
+          [[ "$probe_blob" == "$TRUSTED_PROBE_BLOB" ]] || {
+            echo "Trusted zero-tool probe blob mismatch" >&2
+            exit 54
+          }
+          [[ -f "$helper" && -f "$probe" ]]
+          [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
+          [[ ! -v PYTHONPATH ]]
+          [[ ! -v PYTHONHOME ]]
+          cd "$RUNNER_TEMP"
+          /usr/bin/python3 -I "$probe" --helper "$helper"
+
+      - name: Authorize job-scoped ChatGPT after no-auth gates
+        if: steps.gate.outputs.mode == 'preflight' || steps.gate.outputs.mode == 'calibrate'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
+          export CODEX_HOME
+          cd "$RUNNER_TEMP"
+
+          [[ -n "${CODEX_BIN:-}" ]]
+          [[ -n "${CODEX_HOME:-}" ]]
+          [[ ! -e "$CODEX_HOME/auth.json" ]]
+          [[ ! -L "$CODEX_HOME/auth.json" ]]
+
+          "$CODEX_BIN" login --device-auth
+          status="$("$CODEX_BIN" login status 2>&1)"
+          printf '%s\n' "$status" | grep -Fq "Logged in using ChatGPT"
+          [[ -f "$CODEX_HOME/auth.json" && ! -L "$CODEX_HOME/auth.json" ]]
+          [[ "$(stat -c '%a' "$CODEX_HOME/auth.json")" == "600" ]]
+          [[ "$(stat -c '%u' "$CODEX_HOME/auth.json")" == "$(id -u)" ]]
+          [[ ! -v OPENAI_API_KEY ]]
+          [[ ! -v CODEX_ACCESS_TOKEN ]]
+          [[ ! -v CODEX_API_KEY ]]
+          [[ ! -v PYTHONPATH ]]
+          [[ ! -v PYTHONHOME ]]
 
       - name: Read redacted ChatGPT account and usage telemetry
         if: steps.gate.outputs.mode == 'preflight'
@@ -627,46 +689,6 @@ jobs:
           path: ${{ runner.temp }}/workspace-control-codex-preflight-receipt.json
           if-no-files-found: error
           retention-days: 90
-
-      - name: Prove zero model-visible Codex tools with pinned runtime
-        if: steps.gate.outputs.mode == 'calibrate'
-        env:
-          TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"
-          TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          unset OPENAI_API_KEY CODEX_ACCESS_TOKEN CODEX_API_KEY PYTHONPATH PYTHONHOME
-          export CODEX_HOME
-
-          trusted_repo="$GITHUB_WORKSPACE/.trusted-calibration"
-          helper_rel="scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py"
-          probe_rel="scripts/lambda_ci_v3_workspace_control_codex_zero_tool_probe_v1.py"
-          helper="$trusted_repo/$helper_rel"
-          probe="$trusted_repo/$probe_rel"
-          [[ "$(git -C "$trusted_repo" rev-parse HEAD)" == "$TRUSTED_WORKFLOW_SHA" ]] || {
-            echo "Trusted calibration checkout SHA mismatch before zero-tool probe" >&2
-            exit 52
-          }
-          helper_blob="$(git -C "$trusted_repo" rev-parse "HEAD:$helper_rel")"
-          [[ "$helper_blob" == "$TRUSTED_HELPER_BLOB" ]] || {
-            echo "Trusted calibration helper blob mismatch before zero-tool probe" >&2
-            exit 53
-          }
-          probe_blob="$(git -C "$trusted_repo" rev-parse "HEAD:$probe_rel")"
-          [[ "$probe_blob" == "$TRUSTED_PROBE_BLOB" ]] || {
-            echo "Trusted zero-tool probe blob mismatch" >&2
-            exit 54
-          }
-          [[ -f "$helper" && -f "$probe" ]]
-          [[ ! -v OPENAI_API_KEY ]]
-          [[ ! -v CODEX_ACCESS_TOKEN ]]
-          [[ ! -v CODEX_API_KEY ]]
-          [[ ! -v PYTHONPATH ]]
-          [[ ! -v PYTHONHOME ]]
-          cd "$RUNNER_TEMP"
-          /usr/bin/python3 -I "$probe" --helper "$helper"
 
       - name: Run one bounded Codex allowance calibration quantum
         if: steps.gate.outputs.mode == 'calibrate'
