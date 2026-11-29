@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workspace-control://schemas/frontdoor_mcp_intake.v1.schema.json",
+  "title": "Workspace Control MCP Front-door Intake Candidate v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "submitted_at", "provenance", "candidate"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "kind": { "const": "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE" },
+    "submitted_at": { "type": "string", "minLength": 1 },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "session_id", "subject_id", "event_id"],
+      "properties": {
+        "provider": { "const": "chatgpt" },
+        "session_id": { "type": "string", "minLength": 1 },
+        "subject_id": { "type": ["string", "null"] },
+        "event_id": { "type": "string", "format": "uuid" }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intake_id", "objective", "source_ref", "requested_by", "authorization_state"],
+      "properties": {
+        "intake_id": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1 },
+        "source_ref": { "type": "string", "minLength": 1 },
+        "requested_by": { "const": "human" },
+        "authorization_state": { "const": "UNDECIDED" }
+      }
+    }
+  }
+}
