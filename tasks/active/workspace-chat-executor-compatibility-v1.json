@@ -59,6 +59,32 @@
   ],
   "stages": [
     {
+      "id": "dec1_minimum_instant_certification",
+      "status": "IN_PROGRESS",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "chat",
+      "inputs": [
+        "production private Workspace Control MCP front door",
+        "representative ordinary Instant Chat session",
+        "durable Workspace Control task state",
+        "existing deterministic authority boundaries"
+      ],
+      "outputs": [
+        "INST-07 durable QUERY_STATUS acceptance evidence",
+        "persisted UNDECIDED SUBMIT_TASK candidate",
+        "persisted UNDECIDED PROVIDE_DECISION candidate",
+        "remaining Dec-1 front-door hardening gates"
+      ],
+      "validation": [
+        "QUERY_STATUS PASS from ordinary Instant Chat",
+        "SUBMIT_TASK persisted=true and authorization_state=UNDECIDED",
+        "PROVIDE_DECISION persisted=true and authorization_state=UNDECIDED",
+        "no execution authority created or widened"
+      ],
+      "resume_condition": "INST-07 front-door certification remains PASS while the production MCP/tunnel path preserves authentic session provenance, create-only UNDECIDED candidate persistence, and deterministic authority boundaries."
+    },
+    {
       "id": "deferred_until_core_system_restored",
       "status": "SUSPENDED",
       "execution_owner": "chatgpt",
