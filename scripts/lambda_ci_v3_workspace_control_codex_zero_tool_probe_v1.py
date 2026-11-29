@@ -408,6 +408,8 @@ def run_probe(
                 "ephemeral": True,
                 "model": model,
                 "modelProvider": PROBE_PROVIDER,
+                "baseInstructions": "",
+                "developerInstructions": "",
             },
             events=rpc_events,
         )
