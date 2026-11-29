@@ -330,3 +330,195 @@ Re-read Workspace Control PR #640 and:
 `tasks/active/mth602-final-multisurrogate-dqnguard-v1.json`
 
 before acting. Treat the capsule plus exact Git/runtime evidence as authoritative. Do not reconstruct stale state from previous chat prose when durable state disagrees.
+
+
+## Post-final-run handoff — 2026-11-29
+
+### Immediate gate
+
+The final reduced robustness design is **60 backbone cells / 120 directional OSR results per method**:
+- 10 canonical `p0t0` competent backbones are reused.
+- 50 train-required identities cover `p1t0,p2t0,p3t0,p4t0,p0t1` across 10 unordered pairs.
+- Two `p0t1` cells (PA1-PA2 and PA1-PA3) were completed earlier and are valid reused final-science cells.
+
+At handoff preparation time, the **only genuinely unfinished training cell** is:
+- `PA3-PA8 p2t0`
+- recovery workflow run `46286993873`
+- exact bounded request: `/lambda-scientific-2 3df8fc990e3c8e23e818b71eb2f415e66d1570de train_backbone:manifests/configs/mth602_final_robustness_v1/PA3-PA8/p02_t00.json`
+
+Do not begin final analysis until that training and its cached/frozen DQNGuard, DQN-IDS-style, and VarMax OSR result are terminal SUCCESS.
+
+### Mandatory artifact-cleanliness gate
+
+The local dashboard is **not authoritative for final aggregate means** until smoke artifacts are excluded.
+
+A concrete collision was proven:
+- the dashboard displayed `PA1-PA2 p1t0 SUCCESS 2/2`;
+- the 2-epoch object is an infrastructure smoke config with `scientific_role=INFRASTRUCTURE_PIPELINE_SMOKE_ONLY` and `final_science_eligible=false`;
+- the real final `PA1-PA2 p1t0` run is workflow `45941183333`, configured for 60 epochs, trained through epoch 13/60, early-stopped normally with best epoch 3, elapsed ~3160 s;
+- `PA1-PA2 p2t0` run `45941184981` is likewise valid: 60-epoch config, epoch 13/60 terminal, best epoch 3, elapsed ~3206 s;
+- reused pilots are also valid 60-epoch-regimen runs: `PA1-PA2 p0t1` run `45692779142` early-stopped at epoch 12 (best 2), and `PA1-PA3 p0t1` run `45692782898` at epoch 28 (best 18).
+
+Before any paper number or selector result:
+1. rebuild the canonical final-science-only result inventory;
+2. exclude every `mth602_robust_smoke_*` artifact/result, every `final_science_eligible=false` result, and all superseded/duplicate attempts;
+3. include exactly 60 backbone identities and exactly 120 directional results per method;
+4. bind every row to exact artifact/checkpoint/config provenance.
+
+Do **not** quote the dashboard's current aggregate U-F1 values as final results until this reconciliation is complete.
+
+### Phase 1 — final robustness metrics
+
+Build one canonical long table with:
+- canonical pair
+- target
+- surrogate
+- partition seed
+- training seed
+- replication ID
+- artifact/checkpoint provenance
+- method
+- unknown F1 (U-F1)
+- known reject rate (KR)
+- OSR macro-F1
+
+For DQNGuard, DQN-IDS-style, and VarMax report:
+- mean, sample SD, median, and 95% CI for U-F1, KR, and OSR macro-F1;
+- target-, surrogate-, unordered-pair/backbone-, partition-seed-, and training-seed summaries;
+- paired DQNGuard-minus-DQN-IDS and DQNGuard-minus-VarMax differences;
+- lower-tail/worst-case behavior;
+- method winner frequency and ranking stability.
+
+Use grouped/paired uncertainty because rows sharing a target/replication or unordered backbone are dependent.
+
+### Phase 2 — surrogate picker Rules A/B/C across all seeds
+
+There are **30 picker decision groups**:
+- 5 true targets × 6 replication settings (`p0t0,p1t0,p2t0,p3t0,p4t0,p0t1`);
+- each group contains 4 eligible real-surrogate candidates.
+
+The picker must remain **target blind**: no true unknown target data may enter the picker score.
+
+Frozen rules:
+- **Rule A** — surrogate calibration-open recall at the known-only threshold; higher is better.
+- **Rule B** — `confidence_geometry_score` from known-validation + surrogate-open validation only: standardized P1 drop + standardized top-two-gap drop + standardized entropy rise; historical direction is higher = better.
+- **Rule C** — `sur_centroid_margin_median`; historical direction is higher = better. Canonical implementation is PADataset PR #55 exact head `59afa36826709531e64211af3c175e0378048f19`.
+
+Rule C needs a small preparation pass:
+- current final robustness calibration caches retain logits/probs/closed predictions but not backbone features;
+- run a lightweight **frozen-backbone feature extraction** on known validation and surrogate-open validation only;
+- no retraining;
+- no target-open/test materialization;
+- no target labels;
+- preserve exact cell/checkpoint provenance.
+
+The target-aware confusion-exclusion diagnostic may be recomputed only as an oracle/mechanism reference. It is **not deployable** and must not choose the production surrogate.
+
+For every rule and every one of the 30 decision groups report:
+- chosen surrogate;
+- actual U-F1 rank among four candidates;
+- top-1/top-2 rate;
+- mean/median chosen rank;
+- U-F1 regret = oracle-best U-F1 minus chosen U-F1;
+- KR rank (lower is better);
+- KR regret = chosen KR minus minimum candidate KR;
+- OSR-macro rank/regret;
+- selected-surrogate frequency/entropy;
+- per-target/per-replication regret and worst-case regret.
+
+### Seed responsiveness / adaptivity
+
+The point is **not** merely whether a rule picks the same historically good surrogate.
+
+Analyze whether each rule tracks seed-induced changes in backbone/surrogate quality:
+- list each rule's surrogate choice for every target at all six replication settings;
+- measure switching frequency and choice entropy;
+- correlate within-target/within-candidate score/rank changes with U-F1, KR, and OSR-macro changes;
+- perform a bad-seed demotion analysis: when a surrogate becomes materially worse relative to its own cross-seed behavior/rank, does the rule also demote it or stop selecting it?;
+- distinguish desirable responsiveness from noisy instability.
+
+A rule that stops choosing a surrogate precisely when that surrogate becomes poor on a replication is positive evidence that it senses useful allowed-data geometry.
+
+Historical seed-0 context:
+- Rule A: target-centered rho +0.600, top1 0/5, top2 4/5, mean U-F1 regret 0.06420.
+- Rule B: raw rho +0.263, target-centered +0.335, top1 1/5, top2 3/5, mean regret 0.04876; strongly redundant with Rule A.
+- Rule C: raw rho +0.150, target-centered -0.119, top1 2/5, top2 2/5, mean regret 0.01664; higher centroid margin won 9/10 same-backbone directional comparisons.
+- Target-aware confusion-exclusion oracle: exact winner 4/5, mean U-F1 regret ~0.000748; diagnostic only.
+
+### Phase 3 — freeze a deployable picker and compute final DQNGuard
+
+Report all three frozen rules first.
+
+Do not choose a rule using the same target outcomes that will then be presented as its unbiased final test. If one rule family is selected from the robustness results, use leakage-resistant cross-fitting such as leave-one-target-out (and replication blocking where practical). Clearly label any globally best observed rule as exploratory.
+
+For each of the 30 target×replication groups:
+1. compute the frozen target-blind rule score for the four surrogates;
+2. choose one surrogate;
+3. take DQNGuard U-F1/KR/OSR-macro from that selected cell.
+
+Report picker-selected DQNGuard against:
+- the unselected all-surrogate DQNGuard average;
+- uniform-random surrogate expectation within each group;
+- DQN-IDS-style and VarMax on a clearly defined matched comparison;
+- oracle best-surrogate upper bound;
+- worst-surrogate lower bound.
+
+Final picker statistics:
+- mean ± SD and 95% CI for U-F1, KR, OSR macro-F1;
+- paired group-level improvement/CI/significance over unselected/random baseline;
+- oracle-gap closure fraction;
+- per-target gains/losses;
+- worst-case regret.
+
+The scientific expectation is that the picker should materially improve DQNGuard by avoiding bad surrogate choices, but improvement/significance must be measured, not assumed.
+
+### Phase 4 — close the MTH602 final project
+
+Prepare:
+- clean final tables + machine-readable result files;
+- method robustness figures;
+- picker rank/regret figure;
+- seed-responsiveness/surrogate-choice figure or table;
+- final comparison: DQNGuard, DQN-IDS-style, VarMax, picker-selected DQNGuard, random-surrogate baseline, oracle upper bound;
+- methods text covering target firewall, known-only threshold, seed semantics, early stopping, reuse policy, and selector formulas;
+- results/discussion explaining backbone competence, surrogate dependence, picker quality, and failure cases;
+- exact reproducibility/provenance bindings;
+- a Future Work section that explicitly transitions to surrogate generation for the journal article.
+
+Target narrative: competent backbones do not eliminate surrogate dependence, but allowed-data geometry can support a target-blind surrogate-selection rule that improves practical DQNGuard without consuming the true unknown target.
+
+### Phase 5 — journal continuation
+
+Do **not** execute this under the MTH602 final-project scope unless separately authorized. Record it as the next research program.
+
+Primary question:
+**Can a synthetic/learned pseudo-unknown surrogate generated from allowed known-side evidence replace a real external surrogate PA while preserving or improving DQNGuard OSR?**
+
+Recommended experiment ladder:
+1. S0 exact DQN-state replay parity.
+2. S1 real-surrogate state density replay/compression (GMM/KDE/empirical jitter).
+3. S2 target-aware oracle synthetic search as a mechanism-only ceiling.
+4. S3 oracle synthetic vs best real surrogate.
+5. S4 known-only synthetic generator in DQN state/logit space.
+6. S5 pseudo-target meta-learning over training PAs.
+7. S6 leave-one-PA-out held-out target-blind generator evaluation.
+8. S7 robust surrogate-all / worst-case objective.
+9. S8 move from leave-two-out 3-known backbones to leave-one-out 4-known backbones when an external real surrogate is no longer required.
+10. S9 only then investigate physically realizable OTA IQ generation with an AE/VAE/cVAE or similar model.
+
+DQNGuard softmax3 uses `[p1, top2_gap, entropy]`; with three known classes this lies on an effectively 2D probability-simplex manifold. Start by generating valid logits/states from known logits via interpolation/temperature/noise, with an anchor-tail + near-boundary mixture, and normalize generator parameters to known-backbone quantiles.
+
+No true held-out unknown data may tune the generator. Use pseudo-target/leave-one-PA-out meta-training, known-reject constraints, and the final real-surrogate picker as the deterministic practical baseline.
+
+### Completion definition
+
+The scientific task is closed only when:
+- final cell + OSR are terminal;
+- clean 60-cell/120-direction final-science-only dataset is reconciled;
+- final U-F1/KR/OSR-macro results are complete;
+- Rules A/B/C are evaluated across all 30 picker groups;
+- seed responsiveness / bad-seed demotion is analyzed;
+- one deployable target-blind picker is frozen/evaluated with leakage-safe reporting;
+- picker-selected DQNGuard final metrics are complete;
+- MTH602 paper/figures/tables/provenance package is ready;
+- journal surrogate-generation continuation is documented.
