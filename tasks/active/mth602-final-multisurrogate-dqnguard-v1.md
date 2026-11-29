@@ -522,3 +522,41 @@ The scientific task is closed only when:
 - picker-selected DQNGuard final metrics are complete;
 - MTH602 paper/figures/tables/provenance package is ready;
 - journal surrogate-generation continuation is documented.
+
+
+## Final-science clean reconciliation — 2026-11-29
+
+Training is genuinely **50/50**. The recovered final cell `PA3-PA8 p2t0` completed SUCCESS in workflow `46286993873` / job `141421786249` with artifact `15324384386`.
+
+The mandatory cleanliness pass proved that the dashboard's apparent OSR completion for `PA1-PA2 p1t0` and `PA1-PA2 p2t0` was not valid final-science evidence: those real 60-epoch-regimen backbones predate the post-train cache hook and contain no calibration cache/frozen OSR bundle. Smoke artifacts remain excluded.
+
+Clean inventory currently contains **350 / 360** required method-direction rows:
+- 276 rows reconstructed directly from 46 cached final backbones;
+- 60 frozen p0t0 matched rows;
+- 12 legitimate early p0t1 pilot rows;
+- 2 newly completed real p1t0 DQNGuard rows.
+There are zero duplicate science keys and no dashboard aggregate has been used as a final metric.
+
+Replacement evaluation closure:
+- p1t0: PADataset PR #59 exact head `7559dcccacb02870cab737199dacd19829093a71`. DQNGuard runs `46299062447` and `46299069514` are SUCCESS. Controls `46299065252` and `46299074717` remain queued.
+- p2t0: PADataset draft PR #62 exact head `b39bd0e463b34806750a7c67c24eb2fe41403cba`; four evaluation-only runs `46301147228`, `46301150208`, `46301153023`, `46301155101` remain queued.
+
+Target-blind Rule-B/Rule-C geometry preparation is fully admitted for all 50 non-p0t0 backbones through separate immutable draft heads:
+- p1t0 PR #65 `e0d52e51d652ea8086326de978c2d62143f64be9`;
+- p2t0 PR #66 `2cec3ffdc7537ee824fd05fc1883ccd293a85023`;
+- p3t0 PR #63 `ac0e19277e9b43f82ac5f1d0421c44b7508896b5`;
+- p4t0 PR #64 `51753889441188b23cb0bc86fd175cfd09699aa0`;
+- p0t1 PR #67 `918039360f016c133683d24d83af5d24ba97eecf`.
+Each pair request uses `selector_geometry_pair_v1` on known validation + surrogate-open validation only; no target-test materialization or retraining.
+
+Seed-0 picker rank arithmetic was recomputed from raw durable rows. Correct top-2 counts are Rule A **2/5**, Rule B **2/5**, Rule C **5/5**; historical regret values reproduce exactly. The older capsule top-2 counts were internally inconsistent and must not be copied into the final paper.
+
+### Current infrastructure gate
+
+Existing scientific jobs and CPU geometry jobs are durably queued but are not acquiring runners. This is scheduling/controller state, not a scientific failure. The MTH602 task already records exact authorization for:
+`sudo systemctl restart workspace-ci-v3-controller@padataset-scientific-single-gpu-v1.service`
+and
+`sudo systemctl restart workspace-ci-v3-controller@padataset-scientific-single-gpu-2-v1.service`
+during a zero-active-science lifecycle stall. Connected Workspace Shell cannot execute these root operations because the required signed helper approval is external and cannot be minted by ChatGPT. Do not duplicate, cancel or re-admit the queued requests.
+
+The CPU `padataset-cpu-public-v1` queue is a separate authority boundary; do not infer restart authority from the scientific-lane authorization.
