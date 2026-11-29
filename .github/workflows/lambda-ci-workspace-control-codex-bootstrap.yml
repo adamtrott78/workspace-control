@@ -328,7 +328,7 @@ jobs:
         env:
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
           TRUSTED_HELPER_BLOB: "1132cc1af23b2df6bdd77ea382602c42f19bb3f3"
-          TRUSTED_PROBE_BLOB: "624238f64d870d07465c13badc809411030b6233"
+          TRUSTED_PROBE_BLOB: "f99bbc77231272da214b8d00f461a301f45a7d39"
         shell: bash
         run: |
           set -Eeuo pipefail
