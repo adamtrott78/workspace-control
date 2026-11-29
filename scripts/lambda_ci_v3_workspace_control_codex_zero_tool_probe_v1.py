@@ -51,6 +51,11 @@ def _child_environment(
     # remains credential-free, and stderr is retained only as a bounded,
     # redacted tail on failure.
     child["RUST_LOG"] = "warn,codex_=trace"
+    # Codex's own loopback tests bypass ambient proxy routing for localhost.
+    # This affects only the fake Responses endpoint used by the credential-free
+    # probe; the later authenticated calibration runtime is unchanged.
+    child["NO_PROXY"] = "127.0.0.1,localhost"
+    child["no_proxy"] = "127.0.0.1,localhost"
     return child
 
 
