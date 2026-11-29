@@ -180,6 +180,23 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertNotIn("\n", cleaned)
         self.assertIn("\\n", cleaned)
 
+    def test_rpc_event_diagnostic_is_bounded_and_redacted(self):
+        events = [
+            {
+                "method": "turn/completed",
+                "params": {
+                    "access_token": "topsecret",
+                    "message": "diagnostic",
+                },
+            }
+        ]
+        diagnostic = probe._bounded_rpc_event_diagnostic(events)
+        self.assertIn("turn/completed", diagnostic)
+        self.assertIn("diagnostic", diagnostic)
+        self.assertNotIn("topsecret", diagnostic)
+        self.assertIn("<REDACTED>", diagnostic)
+        self.assertLessEqual(len(diagnostic), 4096)
+
     @unittest.skipUnless(
         os.environ.get("CI") == "true" and os.environ.get("RUNNER_TEMP"),
         "pinned Codex runtime integration executes only in CI",
