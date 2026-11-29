@@ -232,21 +232,41 @@
         "Work/Codex/per-token execution is explicitly excluded as a migration substitute.",
         "Threat model focuses on observable context-authority fragmentation and deterministic containment rather than UI rendering aesthetics."
       ]
+    },
+    {
+      "check": "INST-07 live durable read",
+      "result": "PASS",
+      "evidence": [
+        "Persistent ChatGPT Instant conversation using canonical private Workspace Control plugin returned authoritative workspace-reasoning-economy-v1 status from durable state.",
+        "Returned status IN_PROGRESS, stage independent_authority_sensitive_review, restore-point PR #725 head ff462e0884756636aa3bbec77c771d49b91a4ffd, Validation #672 SUCCESS, credential-free zero-tool PASS, review gate 7261896857, and the correct next safe action.",
+        "Response matched the authoritative main task capsule."
+      ]
+    },
+    {
+      "check": "INST-07 live front-door writes",
+      "result": "BLOCKED",
+      "evidence": [
+        "SUBMIT_TASK smoke returned authorization_state=UNDECIDED, persisted=false, work_executed=false, authority_created_or_widened=false, blocker=missing authentic conversation_id/message_id.",
+        "PROVIDE_DECISION smoke returned durable control reference null, authorization_state=UNDECIDED, persisted=false, blocker=authentic conversation/message identifiers unavailable and no direct front-door submission action exposed.",
+        "Both writes failed closed without fabricated provenance, execution, authority mutation, or direct task-state mutation.",
+        "schemas/frontdoor_intake.v1.schema.json and schemas/frontdoor_control.v1.schema.json are absent from main but exist on PR #590 head e9de963b300b94d9c21dfa9c0b35246669b48546."
+      ]
     }
   ],
   "blockers": [
-    "Live INST-07 acceptance requires the private Workspace Control front-door plugin to be exercised from an actual persistent ChatGPT Instant conversation; the private user-scoped plugin is not exposed through the current plugin-directory connector in this session.",
+    "INST-07 write path lacks an authenticated front-door submission action that can bind real ChatGPT conversation/message provenance. Current plugin correctly fails closed rather than fabricating IDs.",
+    "Front-door intake/control schemas are not yet promoted to workspace-control main; they exist only on PR #590 lineage.",
     "Final ordinary-Chat transition certification still requires a representative Instant/Chat benchmark run; do not claim full certification from non-Instant authoring sessions."
   ],
   "remaining_work": [
-    "Reuse the already accepted Operator Bridge A7 frontend baseline and existing Stage-12 real-Instant/semantic-execution evidence; do not redesign or rebuild the bridge.",
-    "Run the minimum live INST-07 acceptance in a persistent ChatGPT Instant conversation through the private Workspace Control plugin: create one UNDECIDED new-task candidate, query one durable task status, and submit one explicit decision/cancel-or-revise candidate without chat-created authority.",
-    "Capture a minimal frozen ordinary-Chat/Instant compatibility baseline using the existing benchmark threat model: exact durable task lookup, authority-gated mutation rejection, stale-head recovery, and one successful bounded tool workflow.",
-    "Confirm the accepted Ctrl+Space -> Ctrl+V -> Enter Operator Bridge path remains usable for persistent Instant worker dispatch and replacement-session recovery.",
-    "Bind the now-proven no-login Codex runtime as the stronger subscription executor behind the same semantic scheduler without changing the Instant front-door authority model."
+    "Preserve the PASS read path and fail-closed write behavior.",
+    "Promote the front-door intake/control schema contract to an appropriate reviewed mainline path without moving PR #590 while its exact calibration SHA remains bound.",
+    "Add a direct front-door submission surface that obtains authentic platform provenance or another explicitly reviewed platform-authentic provenance token; do not weaken provenance to conversationally invented IDs.",
+    "Rerun the two blocked Instant write smokes and require persisted UNDECIDED candidates with no authority widening.",
+    "Capture the minimal frozen ordinary-Chat/Instant compatibility baseline and final PROMOTE_V0/HOLD disposition."
   ],
-  "next_safe_action": "Resume immediately under the user's explicit Nov-29 Dec-1 priority. Reuse PR #590 exact artifacts rather than rebuilding: A7 accepted Operator Bridge baseline, Stage-12 real-Instant harness, Instant front-door plugin artifact, and November acceptance matrix. First complete all non-user portions of the minimal Dec-1 certification from durable evidence. The only user-only live step is to open/use the private Workspace Control plugin in a persistent ChatGPT Instant conversation for the three bounded INST-07 acceptance interactions. Do not claim Instant certification until that live evidence exists. Keep all executable authority in durable Workspace Control state.",
+  "next_safe_action": "Treat INST-07 as partially passing: QUERY_STATUS is PASS and both write operations fail closed correctly, but write functionality is BLOCKED by missing authentic ChatGPT provenance and missing direct submission action. Do not weaken message_id/conversation_id requirements yet. First determine the supported private-plugin mechanism for a direct front-door action or platform-authentic provenance token. Separately promote the intake/control schema contract to reviewed mainline without moving PR #590 while workspace-reasoning-economy-v1 remains bound to its exact head.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546."
+  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546.\n2026-11-29 LIVE INST-07 RESULT: Durable QUERY_STATUS PASS. SUBMIT_TASK and PROVIDE_DECISION both fail closed because the skill-only private plugin cannot access authentic conversation_id/message_id and exposes no direct submission action. No work executed, authority widened, or task state mutated. Main also lacks the frontdoor intake/control schemas; they remain on PR #590. Fix must preserve provenance rather than invent IDs."
 }
