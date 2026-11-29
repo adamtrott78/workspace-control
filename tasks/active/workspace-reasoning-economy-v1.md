@@ -15,21 +15,16 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Capsule schema: v2
 - Current stage: calibration_probe_repair
 
-## Goal
+## Current repair evidence
 
-Complete the bounded, security-reviewed Workspace Control Codex allowance calibration using ChatGPT Plus authentication, exactly one real low-reasoning model action, official before/after Codex telemetry, and a redacted durable receipt; then close out what can and cannot be concluded about Codex allowance consumption without widening authority or touching scientific runtime state.
+- Draft repair PR: #725
+- Repair branch: `workspace-reasoning-economy-probe-repair-v1`
+- No-auth validation #660 / run `46296124339`: FAILED in pinned-runtime integration test
+- Exact root cause: custom `gpt-6-astra` model catalog lacks both `base_instructions` and `model_messages.instructions_template`
+- Device authorization used by repair validation: none
+- Model inference used by repair validation: none
 
-## Repair branch / PR
-
-- PR: #725
-- Branch: `workspace-reasoning-economy-probe-repair-v1`
-- Current candidate head: `b1e13390eb137a205d6b265029717c35753fafb0`
-- In-flight no-auth validation: Workspace Control Validation #659 / run `46295863940`
-- Validation target: older diagnostic head `755b21c84a8ff8f572cafabca142c2f8c90e5f47`
-- Device authorization during PR validation: none
-- Model inference during PR validation: none
-
-## Repository mutation scope
+## Repair mutation scope
 
 - `tasks/active/workspace-reasoning-economy-v1.json`
 - `tasks/active/workspace-reasoning-economy-v1.md`
@@ -37,18 +32,11 @@ Complete the bounded, security-reviewed Workspace Control Codex allowance calibr
 - `.github/workflows/lambda-ci-workspace-control-validation.yml`
 - `scripts/lambda_ci_v3_workspace_control_codex_zero_tool_probe_v1.py`
 - `tests/test_lambda_ci_v3_workspace_control_codex_zero_tool_probe.py`
-
-## Recovery checkpoint
-
-- Identity: `workspace-control-pr725:b1e13390eb137a205d6b265029717c35753fafb0`
-- Repair PR #725 is draft and current head b1e13390eb137a205d6b265029717c35753fafb0 contains only zero-tool diagnostic/integration-test changes.
-- Workspace Control Validation #659 / run 46295863940 is queued against older diagnostic head 755b21c84a8ff8f572cafabca142c2f8c90e5f47.
-- No ChatGPT/Codex device authorization or model inference is used by this PR validation path.
-- First safe operation after run #659: inspect its result/logs for the exact pinned-runtime startup failure, then repair only the demonstrated defect and validate the current head.
+- `scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py`
 
 ## Next safe action
 
-Create a bounded repair branch from verified main e31f9c6ab5e636d610289cb041acaed9332d9521 and implement the reviewed no-login repair: bounded/redacted zero-tool probe stderr diagnostics; true checksum-pinned Codex 0.155.1 integration execution in PR validation; and calibration workflow ordering that completes runtime setup + zero-tool probe before job-scoped ChatGPT authorization. Use unauthenticated PR validation to diagnose and iterate. Do not activate the trusted workflow, run calibration, or request device authorization until the integration probe passes and the repair receives fresh independent authority-sensitive review.
+On repair PR #725, add the minimal Codex 0.155.1-compatible instruction source to _tool_free_model_catalog in scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py, assert it in the existing zero-tool probe tests, and rerun the credential-free checksum-pinned integration validation. Do not request device authorization, run calibration inference, activate trusted workflow, or modify unrelated runtime.
 
 ## Remaining work
 
@@ -60,10 +48,6 @@ Create a bounded repair branch from verified main e31f9c6ab5e636d610289cb041acae
 - Request fresh independent authority-sensitive review of the exact repair head before merge/activation.
 - After review/merge/trusted-workflow refresh, issue exactly one fresh calibration attempt; device authorization is allowed only after the unauthenticated probe has already passed.
 - Collect the calibration receipt and close the task from durable evidence.
-
-## Blockers / gates
-
-- No blocker before inspecting the current no-auth validation result.
 
 ## Fresh-chat initialization
 
