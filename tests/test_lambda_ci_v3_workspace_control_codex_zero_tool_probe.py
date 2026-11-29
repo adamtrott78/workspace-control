@@ -55,18 +55,23 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertEqual(model["experimental_supported_tools"], [])
         self.assertEqual(model["shell_type"], "disabled")
 
-    def test_probe_command_uses_app_server_and_local_non_auth_provider(self):
-        command = probe._build_app_server_command(
+    def test_probe_command_uses_exec_and_local_non_auth_provider(self):
+        command = probe._build_exec_command(
             codex_bin="/trusted/codex",
             model="gpt-6-astra",
             model_catalog=Path("/trusted/models.json"),
+            output_schema=Path("/trusted/schema.json"),
             port=43123,
         )
 
         self.assertEqual(command[0], "/trusted/codex")
-        self.assertIn("app-server", command)
-        self.assertIn("stdio://", command)
-        self.assertNotIn("exec", command)
+        self.assertIn("exec", command)
+        self.assertIn("--ephemeral", command)
+        self.assertIn("--sandbox", command)
+        self.assertIn("read-only", command)
+        self.assertIn("--output-schema", command)
+        self.assertNotIn("app-server", command)
+        self.assertNotIn("stdio://", command)
         rendered = "\n".join(command)
         self.assertIn('model_provider="zero_tool_probe"', rendered)
         self.assertIn('http://127.0.0.1:43123/v1', rendered)
@@ -182,23 +187,6 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertIn("<REDACTED>", cleaned)
         self.assertNotIn("\n", cleaned)
         self.assertIn("\\n", cleaned)
-
-    def test_rpc_event_diagnostic_is_bounded_and_redacted(self):
-        events = [
-            {
-                "method": "turn/completed",
-                "params": {
-                    "access_token": "topsecret",
-                    "message": "diagnostic",
-                },
-            }
-        ]
-        diagnostic = probe._bounded_rpc_event_diagnostic(events)
-        self.assertIn("turn/completed", diagnostic)
-        self.assertIn("diagnostic", diagnostic)
-        self.assertNotIn("topsecret", diagnostic)
-        self.assertIn("<REDACTED>", diagnostic)
-        self.assertLessEqual(len(diagnostic), 4096)
 
     @unittest.skipUnless(
         os.environ.get("CI") == "true" and os.environ.get("RUNNER_TEMP"),
