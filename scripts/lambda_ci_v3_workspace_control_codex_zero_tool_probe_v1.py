@@ -225,6 +225,7 @@ def _rpc_request(
     request_id: int,
     method: str,
     params: Mapping[str, Any] | None = None,
+    events: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {"method": method, "id": request_id}
     if params is not None:
@@ -241,7 +242,11 @@ def _rpc_request(
             response = json.loads(str(item))
         except json.JSONDecodeError:
             continue
-        if not isinstance(response, dict) or response.get("id") != request_id:
+        if not isinstance(response, dict):
+            continue
+        if response.get("id") != request_id:
+            if events is not None and len(events) < 32:
+                events.append(response)
             continue
         if response.get("error") is not None:
             error = response.get("error")
@@ -251,6 +256,33 @@ def _rpc_request(
         if not isinstance(result, dict):
             raise ProbeError(f"rpc_result_missing:{method}")
         return result
+
+
+def _drain_rpc_events(
+    lines: queue.Queue[object],
+    events: list[dict[str, Any]],
+    *,
+    max_events: int = 32,
+) -> None:
+    while len(events) < max_events:
+        try:
+            item = lines.get_nowait()
+        except queue.Empty:
+            return
+        if item is None:
+            events.append({"probe": "app_server_stdout_closed"})
+            return
+        try:
+            response = json.loads(str(item))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(response, dict):
+            events.append(response)
+
+
+def _bounded_rpc_event_diagnostic(events: list[dict[str, Any]]) -> str:
+    raw = json.dumps(events[-16:], separators=(",", ":"), ensure_ascii=False)
+    return _sanitize_startup_diagnostic(raw, limit=4096)
 
 
 def run_probe(
@@ -334,6 +366,7 @@ def run_probe(
         raise ProbeError("app_server_stdio_unavailable")
 
     lines: queue.Queue[object] = queue.Queue()
+    rpc_events: list[dict[str, Any]] = []
     stderr_chunks: list[str] = []
     stderr_thread = threading.Thread(
         target=_stderr_reader,
@@ -359,6 +392,7 @@ def run_probe(
                     "version": "1.0",
                 }
             },
+            events=rpc_events,
         )
         _rpc_write(proc, {"method": "initialized", "params": {}})
         thread_result = _rpc_request(
@@ -371,6 +405,7 @@ def run_probe(
                 "ephemeral": True,
                 "model": model,
             },
+            events=rpc_events,
         )
         thread = thread_result.get("thread")
         if not isinstance(thread, Mapping) or not isinstance(thread.get("id"), str):
@@ -385,11 +420,16 @@ def run_probe(
                 "input": [{"type": "text", "text": "ZERO_TOOL_PROBE"}],
                 "outputSchema": _output_schema(),
             },
+            events=rpc_events,
         )
         try:
             observed = captured.get(timeout=8.0)
         except queue.Empty as exc:
-            raise ProbeError("no_model_request_captured") from exc
+            _drain_rpc_events(lines, rpc_events)
+            diagnostic = _bounded_rpc_event_diagnostic(rpc_events)
+            raise ProbeError(
+                f"no_model_request_captured:rpc_events={diagnostic or '<empty>'}"
+            ) from exc
         _validate_observed_request(observed, model=model)
         time.sleep(0.2)
         if not captured.empty():
