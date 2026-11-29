@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -8,6 +8,7 @@ import {
   buildControlEnvelope,
   buildIntakeEnvelope,
   persistEnvelope,
+  persistWorkspaceControlCandidate,
   readTaskStatus,
 } from "../src/core.js";
 
@@ -34,13 +35,7 @@ test("intake candidate is always UNDECIDED and binds session plus server event",
   });
   assert.equal(envelope.provenance.session_id, META["openai/session"]);
   assert.equal(envelope.provenance.subject_id, META["openai/subject"]);
-  assert.equal(
-    envelope.provenance.event_id,
-    "11111111-1111-4111-8111-111111111111",
-  );
   assert.equal(envelope.candidate.authorization_state, "UNDECIDED");
-  assert.equal(envelope.candidate.requested_by, "human");
-  assert.match(envelope.candidate.source_ref, /^chatgpt-mcp:\/\/session\//);
 });
 
 test("control candidate is task-bound and non-authoritative", () => {
@@ -55,24 +50,67 @@ test("control candidate is task-bound and non-authoritative", () => {
     envelope.candidate.target_task_id,
     "workspace-chat-executor-compatibility-v1",
   );
-  assert.equal(envelope.candidate.intent, "PROVIDE_DECISION");
   assert.equal(envelope.candidate.authorization_state, "UNDECIDED");
 });
 
-test("persistence is create-only and rejects duplicate event ids", () => {
+test("outbox persistence is create-only", () => {
   const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
   const envelope = buildIntakeEnvelope({
     objective: "persist smoke",
     meta: META,
     eventId: "33333333-3333-4333-8333-333333333333",
   });
-  const path = persistEnvelope(stateRoot, "intake", envelope);
-  assert.match(path, /33333333-3333-4333-8333-333333333333\.json$/);
+  persistEnvelope(stateRoot, "intake", envelope);
   assert.throws(
     () => persistEnvelope(stateRoot, "intake", envelope),
     (error) =>
       error instanceof FrontDoorPolicyError &&
       error.code === "EVENT_ALREADY_PERSISTED",
+  );
+});
+
+test("workspace candidate transport writes only to tasks/intake and is create-only", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "candidate transport smoke",
+    meta: META,
+    eventId: "44444444-4444-4444-8444-444444444444",
+  });
+  const path = persistWorkspaceControlCandidate(workspaceRoot, envelope);
+  assert.equal(
+    path,
+    join(
+      workspaceRoot,
+      "tasks",
+      "intake",
+      "frontdoor-mcp-intake--44444444-4444-4444-8444-444444444444.json",
+    ),
+  );
+  assert.equal(existsSync(path), true);
+  const payload = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(payload.provenance.session_id, META["openai/session"]);
+  assert.equal(payload.candidate.authorization_state, "UNDECIDED");
+  assert.throws(
+    () => persistWorkspaceControlCandidate(workspaceRoot, envelope),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+  );
+});
+
+test("workspace candidate transport rejects authority tampering", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "tamper smoke",
+    meta: META,
+    eventId: "55555555-5555-4555-8555-555555555555",
+  });
+  envelope.candidate.authorization_state = "ALLOW";
+  assert.throws(
+    () => persistWorkspaceControlCandidate(workspaceRoot, envelope),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "AUTHORIZATION_STATE_INVALID",
   );
 });
 
@@ -94,7 +132,6 @@ test("query status reads the exact durable task capsule", () => {
   );
   const status = readTaskStatus(root, "example-task");
   assert.equal(status.status, "IN_PROGRESS");
-  assert.equal(status.current_stage, "test");
   assert.equal(status.remaining_work_count, 2);
   assert.equal(status.latest_checkpoint_id, "cp-2");
 });

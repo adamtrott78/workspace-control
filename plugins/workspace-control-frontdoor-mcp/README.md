@@ -2,7 +2,7 @@
 
 Private, bounded MCP surface for the persistent ChatGPT Instant Workspace Control front door.
 
-## Initial tool surface
+## Tool surface
 
 - `workspace_control_query_status`
 - `workspace_control_submit_task`
@@ -10,44 +10,43 @@ Private, bounded MCP surface for the persistent ChatGPT Instant Workspace Contro
 - `workspace_control_cancel_request`
 
 Write tools require host-provided ChatGPT `_meta["openai/session"]` and create only
-`authorization_state=UNDECIDED` candidates. The server generates an immutable
-UUID event id for each write. ChatGPT conversation text and MCP calls do not
-create execution authority.
+`authorization_state=UNDECIDED` candidates. ChatGPT conversation text and MCP
+calls do not create execution authority.
 
-## Phase-1 persistence boundary
+## Persistence boundary
 
-This initial implementation writes candidate envelopes to a create-only local
-outbox rooted at `WORKSPACE_CONTROL_FRONTDOOR_STATE` (default
-`/var/lib/workspace-control-frontdoor`). It does **not** have generic Git,
-shell, or execution authority.
+Each accepted write is create-only in two bounded locations:
 
-A subsequent reviewed transport step may promote validated outbox records into
-the Workspace Control repository candidate workflow. Do not label the local
-outbox as authoritative Git state.
+1. durable host outbox under `WORKSPACE_CONTROL_FRONTDOOR_STATE`
+   (persistent default `/var/lib/workspace-control-frontdoor/outbox`);
+2. fixed Workspace Control file candidate path
+   `<WORKSPACE_CONTROL_ROOT>/tasks/intake/`.
 
-## Local development
+The MCP process has no generic Git, shell, task-execution, or authority-minting
+surface. The candidate remains `UNDECIDED`; a separate Workspace Control
+promotion/policy step must decide whether and how it affects authoritative task
+state. The file candidate is a durable filesystem handoff, not a claim that the
+record has already been committed to Git.
+
+## Development
 
 ```bash
-cd plugins/workspace-control-frontdoor-mcp
+export PATH=/opt/workspace-shell/node/bin:$PATH
 npm install
 npm test
-
-mkdir -p /tmp/workspace-control-frontdoor
-WORKSPACE_CONTROL_ROOT="$(git rev-parse --show-toplevel)" \
-WORKSPACE_CONTROL_FRONTDOOR_STATE=/tmp/workspace-control-frontdoor \
-PORT=8798 \
-npm start
 ```
 
-Health:
+## Persistent host install
+
+After local tests and tunnel commissioning are green:
 
 ```bash
-curl -sS http://127.0.0.1:8798/healthz
+./install/install_persistent.sh
 ```
 
-MCP endpoint:
+This installs/enables but does not start the two systemd units. Stop the
+temporary foreground Node/tunnel processes, start the units, then run:
 
-`http://127.0.0.1:8798/mcp`
-
-The service intentionally binds only to loopback. Use an OpenAI Secure MCP
-Tunnel for ChatGPT access rather than exposing the port publicly.
+```bash
+./install/verify_persistent.sh
+```

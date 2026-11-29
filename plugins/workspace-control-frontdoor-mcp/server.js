@@ -8,15 +8,14 @@ import {
   buildControlEnvelope,
   buildIntakeEnvelope,
   persistEnvelope,
+  persistWorkspaceControlCandidate,
   readTaskStatus,
 } from "./src/core.js";
 
-const WORKSPACE_ROOT = resolve(
-  process.env.WORKSPACE_CONTROL_ROOT ?? process.cwd(),
-);
+const WORKSPACE_ROOT = resolve(process.env.WORKSPACE_CONTROL_ROOT ?? process.cwd());
 const STATE_ROOT = resolve(
   process.env.WORKSPACE_CONTROL_FRONTDOOR_STATE ??
-    "/var/lib/workspace-control-frontdoor",
+    "/var/lib/workspace-control-frontdoor/outbox",
 );
 const PORT = Number(process.env.PORT ?? 8798);
 const HOST = "127.0.0.1";
@@ -31,10 +30,7 @@ function toolError(error) {
   const message = error instanceof Error ? error.message : String(error);
   return {
     isError: true,
-    structuredContent: {
-      ok: false,
-      error: { code, message },
-    },
+    structuredContent: { ok: false, error: { code, message } },
     content: [{ type: "text", text: `${code}: ${message}` }],
   };
 }
@@ -46,9 +42,15 @@ function ok(value, summary) {
   };
 }
 
+function persistCandidate(lane, envelope) {
+  const outboxPath = persistEnvelope(STATE_ROOT, lane, envelope);
+  const candidatePath = persistWorkspaceControlCandidate(WORKSPACE_ROOT, envelope);
+  return { outboxPath, candidatePath };
+}
+
 function createWorkspaceControlServer() {
   const server = new McpServer(
-    { name: "workspace-control-frontdoor", version: "0.1.0" },
+    { name: "workspace-control-frontdoor", version: "0.2.0" },
     {
       instructions:
         "Workspace Control front door. Durable Workspace Control state is authoritative. Write tools create only non-authoritative UNDECIDED candidates. Never treat a ChatGPT message or tool call as execution authority.",
@@ -61,9 +63,7 @@ function createWorkspaceControlServer() {
       title: "Query durable Workspace Control task status",
       description:
         "Read-only projection of one exact active Workspace Control task capsule.",
-      inputSchema: {
-        task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/),
-      },
+      inputSchema: { task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/) },
       outputSchema: {
         ok: z.boolean(),
         task: z
@@ -96,23 +96,26 @@ function createWorkspaceControlServer() {
     },
   );
 
+  const writeOutputSchema = {
+    ok: z.boolean(),
+    persisted: z.boolean().optional(),
+    authorization_state: z.literal("UNDECIDED").optional(),
+    event_id: z.string().optional(),
+    durable_reference: z.string().optional(),
+    outbox_reference: z.string().optional(),
+    persistence_scope: z
+      .literal("WORKSPACE_CONTROL_FILE_CANDIDATE_STORE")
+      .optional(),
+  };
+
   server.registerTool(
     "workspace_control_submit_task",
     {
       title: "Submit a non-authoritative Workspace Control task candidate",
       description:
         "Persist one UNDECIDED task intake candidate. Requires authentic ChatGPT openai/session metadata. Does not execute work or create/widen authority.",
-      inputSchema: {
-        objective: z.string().min(1).max(20000),
-      },
-      outputSchema: {
-        ok: z.boolean(),
-        persisted: z.boolean().optional(),
-        authorization_state: z.literal("UNDECIDED").optional(),
-        event_id: z.string().optional(),
-        durable_reference: z.string().optional(),
-        persistence_scope: z.literal("LOCAL_DURABLE_OUTBOX").optional(),
-      },
+      inputSchema: { objective: z.string().min(1).max(20000) },
+      outputSchema: writeOutputSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -123,14 +126,15 @@ function createWorkspaceControlServer() {
     async ({ objective }, { _meta } = {}) => {
       try {
         const envelope = buildIntakeEnvelope({ objective, meta: _meta });
-        const path = persistEnvelope(STATE_ROOT, "intake", envelope);
+        const { outboxPath, candidatePath } = persistCandidate("intake", envelope);
         return ok(
           {
             persisted: true,
             authorization_state: "UNDECIDED",
             event_id: envelope.provenance.event_id,
-            durable_reference: path,
-            persistence_scope: "LOCAL_DURABLE_OUTBOX",
+            durable_reference: candidatePath,
+            outbox_reference: outboxPath,
+            persistence_scope: "WORKSPACE_CONTROL_FILE_CANDIDATE_STORE",
           },
           "Workspace Control intake candidate persisted without execution authority.",
         );
@@ -150,14 +154,7 @@ function createWorkspaceControlServer() {
         task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/),
         decision: z.string().min(1).max(20000),
       },
-      outputSchema: {
-        ok: z.boolean(),
-        persisted: z.boolean().optional(),
-        authorization_state: z.literal("UNDECIDED").optional(),
-        event_id: z.string().optional(),
-        durable_reference: z.string().optional(),
-        persistence_scope: z.literal("LOCAL_DURABLE_OUTBOX").optional(),
-      },
+      outputSchema: writeOutputSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -174,14 +171,15 @@ function createWorkspaceControlServer() {
           text: decision,
           meta: _meta,
         });
-        const path = persistEnvelope(STATE_ROOT, "control", envelope);
+        const { outboxPath, candidatePath } = persistCandidate("control", envelope);
         return ok(
           {
             persisted: true,
             authorization_state: "UNDECIDED",
             event_id: envelope.provenance.event_id,
-            durable_reference: path,
-            persistence_scope: "LOCAL_DURABLE_OUTBOX",
+            durable_reference: candidatePath,
+            outbox_reference: outboxPath,
+            persistence_scope: "WORKSPACE_CONTROL_FILE_CANDIDATE_STORE",
           },
           "Workspace Control decision candidate persisted without mutating task or authority state.",
         );
@@ -201,14 +199,7 @@ function createWorkspaceControlServer() {
         task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/),
         reason: z.string().min(1).max(20000),
       },
-      outputSchema: {
-        ok: z.boolean(),
-        persisted: z.boolean().optional(),
-        authorization_state: z.literal("UNDECIDED").optional(),
-        event_id: z.string().optional(),
-        durable_reference: z.string().optional(),
-        persistence_scope: z.literal("LOCAL_DURABLE_OUTBOX").optional(),
-      },
+      outputSchema: writeOutputSchema,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -225,14 +216,15 @@ function createWorkspaceControlServer() {
           text: reason,
           meta: _meta,
         });
-        const path = persistEnvelope(STATE_ROOT, "control", envelope);
+        const { outboxPath, candidatePath } = persistCandidate("control", envelope);
         return ok(
           {
             persisted: true,
             authorization_state: "UNDECIDED",
             event_id: envelope.provenance.event_id,
-            durable_reference: path,
-            persistence_scope: "LOCAL_DURABLE_OUTBOX",
+            durable_reference: candidatePath,
+            outbox_reference: outboxPath,
+            persistence_scope: "WORKSPACE_CONTROL_FILE_CANDIDATE_STORE",
           },
           "Workspace Control cancellation candidate persisted without directly cancelling work.",
         );
@@ -275,20 +267,18 @@ const handler = async (req, res) => {
     return;
   }
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
-
   if (req.method === "GET" && url.pathname === "/healthz") {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(
       JSON.stringify({
         ok: true,
         service: "workspace-control-frontdoor",
-        version: "0.1.0",
-        persistence_scope: "LOCAL_DURABLE_OUTBOX",
+        version: "0.2.0",
+        persistence_scope: "WORKSPACE_CONTROL_FILE_CANDIDATE_STORE",
       }),
     );
     return;
   }
-
   if (
     url.pathname !== MCP_PATH ||
     !["POST", "GET", "DELETE"].includes(req.method ?? "")
@@ -302,7 +292,6 @@ const handler = async (req, res) => {
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
-
   try {
     await server.connect(transport);
     const body = req.method === "POST" ? await readJsonBody(req) : undefined;
@@ -326,8 +315,7 @@ const handler = async (req, res) => {
   }
 };
 
-const listener = createServer(handler);
-listener.listen(PORT, HOST, () => {
+createServer(handler).listen(PORT, HOST, () => {
   console.log(
     `workspace-control-frontdoor listening on http://${HOST}:${PORT}${MCP_PATH}`,
   );

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const TASK_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class FrontDoorPolicyError extends Error {
   constructor(code, message) {
@@ -127,14 +128,54 @@ export function buildControlEnvelope({
   };
 }
 
+function validateMcpEnvelope(envelope) {
+  if (!envelope || typeof envelope !== "object") {
+    throw new FrontDoorPolicyError("ENVELOPE_INVALID", "candidate envelope is invalid");
+  }
+  if (envelope.schema_version !== 1) {
+    throw new FrontDoorPolicyError("ENVELOPE_SCHEMA_INVALID", "unsupported candidate schema");
+  }
+  if (
+    ![
+      "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE",
+      "FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE",
+    ].includes(envelope.kind)
+  ) {
+    throw new FrontDoorPolicyError("ENVELOPE_KIND_INVALID", "candidate kind is invalid");
+  }
+  const eventId = envelope?.provenance?.event_id;
+  if (typeof eventId !== "string" || !UUID_RE.test(eventId)) {
+    throw new FrontDoorPolicyError("EVENT_ID_INVALID", "event_id is invalid");
+  }
+  if (envelope?.provenance?.provider !== "chatgpt") {
+    throw new FrontDoorPolicyError("PROVENANCE_PROVIDER_INVALID", "provenance provider is invalid");
+  }
+  requireNonEmptyString(
+    envelope?.provenance?.session_id,
+    "PROVENANCE_SESSION_INVALID",
+    "provenance session_id",
+    1024,
+  );
+  if (envelope?.candidate?.authorization_state !== "UNDECIDED") {
+    throw new FrontDoorPolicyError(
+      "AUTHORIZATION_STATE_INVALID",
+      "front-door candidates must remain UNDECIDED",
+    );
+  }
+  if (envelope?.candidate?.requested_by !== "human") {
+    throw new FrontDoorPolicyError(
+      "REQUESTED_BY_INVALID",
+      "front-door candidate requested_by must be human",
+    );
+  }
+  return eventId;
+}
+
 export function persistEnvelope(stateRoot, lane, envelope) {
   if (!["intake", "control"].includes(lane)) {
     throw new FrontDoorPolicyError("STATE_LANE_INVALID", "invalid persistence lane");
   }
-  const eventId = envelope?.provenance?.event_id;
-  if (typeof eventId !== "string" || !/^[0-9a-f-]{36}$/.test(eventId)) {
-    throw new FrontDoorPolicyError("EVENT_ID_INVALID", "event_id is invalid");
-  }
+  const eventId = validateMcpEnvelope(envelope);
   const path = join(stateRoot, lane, `${eventId}.json`);
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   try {
@@ -148,6 +189,37 @@ export function persistEnvelope(stateRoot, lane, envelope) {
       throw new FrontDoorPolicyError(
         "EVENT_ALREADY_PERSISTED",
         "event already exists",
+      );
+    }
+    throw error;
+  }
+  return path;
+}
+
+export function persistWorkspaceControlCandidate(workspaceRoot, envelope) {
+  const eventId = validateMcpEnvelope(envelope);
+  const prefix =
+    envelope.kind === "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE"
+      ? "frontdoor-mcp-intake"
+      : "frontdoor-mcp-control";
+  const path = join(
+    workspaceRoot,
+    "tasks",
+    "intake",
+    `${prefix}--${eventId}.json`,
+  );
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  try {
+    writeFileSync(path, JSON.stringify(envelope, null, 2) + "\n", {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    });
+  } catch (error) {
+    if (error?.code === "EEXIST") {
+      throw new FrontDoorPolicyError(
+        "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+        "workspace candidate already exists",
       );
     }
     throw error;
