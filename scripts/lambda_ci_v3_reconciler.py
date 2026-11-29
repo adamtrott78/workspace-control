@@ -99,8 +99,11 @@ WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_BLOB = (
 WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB = (
     "683d2aa85ec455f853ef2a99dd07d8fe5242cc65"
 )
-WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB = (
+WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_BLOB = (
     "59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc"
+)
+WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB = (
+    "5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_BLOB = (
     "5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf"
@@ -588,8 +591,8 @@ def _workspace_control_codex_route_override(
         WORKSPACE_CONTROL_CODEX_WORKFLOW_INITIAL_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB,
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
-        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_BLOB,
     }:
         raise ReconcileError(
             "active Workspace Control Codex route workflow blob is not an accepted lineage"
@@ -801,7 +804,7 @@ def _workspace_control_codex_workflow_refresh_v3(
         "target_class_id": WORKSPACE_CONTROL_CODEX_TARGET_CLASS,
         "workflow_path": WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH,
         "previous_workflow_blob_sha": prior_v2.get("workflow_blob_sha"),
-        "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
+        "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_BLOB,
         "previous_validation_workflow_blob_sha":
             WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB,
         "validation_workflow_blob_sha":
@@ -890,7 +893,7 @@ def _workspace_control_codex_workflow_refresh_v4(
         "target_class_id": WORKSPACE_CONTROL_CODEX_TARGET_CLASS,
         "workflow_path": WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH,
         "previous_workflow_blob_sha": prior_v3.get("workflow_blob_sha"),
-        "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_BLOB,
+        "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
         "previous_validation_workflow_blob_sha":
             prior_v3.get("validation_workflow_blob_sha"),
         "validation_workflow_blob_sha":
