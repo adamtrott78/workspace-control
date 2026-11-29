@@ -2,14 +2,13 @@
 """No-inference zero-tool request probe for pinned Workspace Control Codex.
 
 This helper is stdlib-only. It launches the exact checksum-pinned Codex CLI
-against a loopback fake Responses endpoint, captures the outbound request before
-any model can answer, and requires an exact empty model-visible tool list. It
-never copies or uses ChatGPT credentials.
+with a credential-free custom provider pointed at a dead loopback destination,
+observes the runtime's own serialized Responses request trace, requires an exact
+empty top-level tool array, and terminates before any model can answer.
 """
 from __future__ import annotations
 
 import argparse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
 import os
@@ -20,7 +19,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 from types import ModuleType
 from typing import Any, Mapping
 
@@ -30,10 +28,12 @@ class ProbeError(RuntimeError):
 
 
 PROBE_PROVIDER = "zero_tool_probe"
+PROBE_BASE_URL = "http://127.0.0.1:1/v1"
 PROBE_PROMPT = (
     "ZERO_TOOL_PROBE. Do not inspect files, run commands, browse, call tools, "
     "or modify state. Return only the requested structured response."
 )
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 
 def _child_environment(
@@ -51,9 +51,8 @@ def _child_environment(
     ):
         child.pop(key, None)
     child["CODEX_HOME"] = str(probe_home)
+    # Codex 0.155.1 emits the fully serialized Responses request at trace level.
     child["RUST_LOG"] = "warn,codex_=trace"
-    child["NO_PROXY"] = "127.0.0.1,localhost"
-    child["no_proxy"] = "127.0.0.1,localhost"
     return child
 
 
@@ -88,24 +87,8 @@ def _prepare_probe_home(*, trusted_codex_home: Path, temp_root: Path) -> Path:
         and not line.startswith("cli_auth_credentials_store")
         and not line.startswith("default_permissions")
     ]
-    probe_config = [
-        'default_permissions = "zero-tool-probe"',
-        *config_lines,
-        "",
-        "[permissions.zero-tool-probe]",
-        'extends = ":read-only"',
-        "",
-        "[permissions.zero-tool-probe.network]",
-        "enabled = true",
-        'mode = "full"',
-        "allow_local_binding = true",
-        "",
-        "[permissions.zero-tool-probe.network.domains]",
-        '"localhost" = "allow"',
-        '"127.0.0.1" = "allow"',
-    ]
     (probe_home / "config.toml").write_text(
-        "\n".join(probe_config) + "\n",
+        "\n".join(config_lines) + "\n",
         encoding="utf-8",
     )
     os.chmod(probe_home, 0o700)
@@ -155,11 +138,10 @@ def _build_exec_command(
     model: str,
     model_catalog: Path,
     output_schema: Path,
-    port: int,
 ) -> list[str]:
     provider = (
         'model_providers.zero_tool_probe={ name = "zero-tool-probe", '
-        f'base_url = "http://127.0.0.1:{port}/v1", '
+        f'base_url = "{PROBE_BASE_URL}", '
         'wire_api = "responses", requires_openai_auth = false, '
         'request_max_retries = 0, stream_max_retries = 0, '
         'supports_websockets = false }'
@@ -169,6 +151,8 @@ def _build_exec_command(
         "exec",
         "--json",
         "--ephemeral",
+        "--sandbox",
+        "read-only",
         "--model",
         model,
         "--config",
@@ -185,24 +169,43 @@ def _build_exec_command(
     ]
 
 
-def _validate_observed_request(
-    observed: Mapping[str, Any],
+def _extract_responses_request(line: str, *, model: str) -> dict[str, Any] | None:
+    text = _ANSI_ESCAPE.sub("", line)
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", text):
+        try:
+            value, _ = decoder.raw_decode(text[match.start():])
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(value, dict):
+            continue
+        if value.get("model") != model:
+            continue
+        if value.get("tool_choice") != "auto":
+            continue
+        if value.get("stream") is not True:
+            continue
+        if not isinstance(value.get("input"), list):
+            continue
+        return value
+    return None
+
+
+def _validate_serialized_request(
+    request: Mapping[str, Any],
     *,
     model: str,
 ) -> None:
-    if "capture_error" in observed:
-        raise ProbeError("request_capture_failed")
-    if observed.get("path") != "/v1/responses":
-        raise ProbeError("unexpected_request_path")
-    if observed.get("authorization_header_present") is not False:
-        raise ProbeError("authorization_header_present")
-    body = observed.get("body")
-    if not isinstance(body, Mapping):
-        raise ProbeError("request_body_missing")
-    if body.get("model") != model:
+    if request.get("model") != model:
         raise ProbeError("request_model_mismatch")
-    if body.get("tools") != []:
+    if "tools" not in request:
+        raise ProbeError("model_visible_tools_field_missing")
+    if request.get("tools") != []:
         raise ProbeError("model_visible_tools_present")
+    if request.get("tool_choice") != "auto":
+        raise ProbeError("unexpected_tool_choice")
+    if request.get("parallel_tool_calls") is not False:
+        raise ProbeError("parallel_tool_calls_must_be_false")
 
 
 def _sanitize_startup_diagnostic(raw: str, *, limit: int = 4096) -> str:
@@ -221,17 +224,24 @@ def _sanitize_startup_diagnostic(raw: str, *, limit: int = 4096) -> str:
 
 def _stderr_reader(
     proc: subprocess.Popen[str],
-    chunks: list[str],
+    diagnostics: list[str],
+    requests: queue.Queue[dict[str, Any]],
     *,
-    limit: int = 32768,
+    model: str,
+    diagnostic_limit: int = 8192,
 ) -> None:
     assert proc.stderr is not None
     total = 0
     for line in proc.stderr:
-        chunks.append(line)
+        request = _extract_responses_request(line, model=model)
+        if request is not None:
+            requests.put(request)
+            # Never persist the request body/prompt in diagnostics.
+            continue
+        diagnostics.append(line)
         total += len(line)
-        while chunks and total > limit:
-            removed = chunks.pop(0)
+        while diagnostics and total > diagnostic_limit:
+            removed = diagnostics.pop(0)
             total -= len(removed)
 
 
@@ -259,48 +269,11 @@ def run_probe(
         stderr=subprocess.DEVNULL,
     )
 
-    captured: queue.Queue[dict[str, Any]] = queue.Queue()
-
-    class CaptureHandler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: object) -> None:
-            return
-
-        def do_POST(self) -> None:
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length)
-                body = json.loads(raw)
-                if not isinstance(body, dict):
-                    raise ValueError("request body must be object")
-                captured.put(
-                    {
-                        "path": self.path,
-                        "authorization_header_present": (
-                            self.headers.get("Authorization") is not None
-                        ),
-                        "body": body,
-                    }
-                )
-            except Exception as exc:
-                captured.put({"capture_error": type(exc).__name__})
-            response = b'{"error":{"message":"zero-tool-probe-stop"}}'
-            self.send_response(400)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(response)))
-            self.end_headers()
-            self.wfile.write(response)
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), CaptureHandler)
-    server_thread = threading.Thread(target=server.serve_forever, daemon=True)
-    server_thread.start()
-    port = int(server.server_address[1])
-
     command = _build_exec_command(
         codex_bin=codex_bin,
         model=model,
         model_catalog=model_catalog,
         output_schema=output_schema,
-        port=port,
     )
     proc = subprocess.Popen(
         command,
@@ -317,10 +290,12 @@ def run_probe(
     if proc.stdin is None or proc.stderr is None:
         raise ProbeError("codex_exec_stdio_unavailable")
 
-    stderr_chunks: list[str] = []
+    requests: queue.Queue[dict[str, Any]] = queue.Queue()
+    diagnostics: list[str] = []
     stderr_thread = threading.Thread(
         target=_stderr_reader,
-        args=(proc, stderr_chunks),
+        args=(proc, diagnostics, requests),
+        kwargs={"model": model},
         daemon=True,
     )
     stderr_thread.start()
@@ -330,21 +305,17 @@ def run_probe(
         proc.stdin.flush()
         proc.stdin.close()
         try:
-            observed = captured.get(timeout=10.0)
+            request = requests.get(timeout=10.0)
         except queue.Empty as exc:
-            if proc.poll() is None:
-                time.sleep(0.05)
-            else:
-                stderr_thread.join(timeout=0.2)
-            diagnostic = _sanitize_startup_diagnostic("".join(stderr_chunks))
+            stderr_thread.join(timeout=0.2)
+            diagnostic = _sanitize_startup_diagnostic("".join(diagnostics))
             raise ProbeError(
-                "no_model_request_captured:"
+                "serialized_model_request_not_observed:"
                 f"codex_exec_rc={proc.poll()}:stderr={diagnostic or '<empty>'}"
             ) from exc
-        _validate_observed_request(observed, model=model)
-        time.sleep(0.2)
-        if not captured.empty():
-            raise ProbeError("multiple_model_requests_observed")
+        _validate_serialized_request(request, model=model)
+        if not requests.empty():
+            raise ProbeError("multiple_serialized_model_requests_observed")
     finally:
         if proc.poll() is None:
             proc.terminate()
@@ -354,9 +325,6 @@ def run_probe(
                 proc.kill()
                 proc.wait(timeout=1.0)
         stderr_thread.join(timeout=0.2)
-        server.shutdown()
-        server.server_close()
-        server_thread.join(timeout=1.0)
 
 
 def _self_test() -> int:
