@@ -169,15 +169,15 @@ def _validate_observed_request(
 def _sanitize_startup_diagnostic(raw: str, *, limit: int = 4096) -> str:
     text = raw[-limit:]
     patterns = (
-        (r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s]+", r"\\1<REDACTED>"),
-        (r"(?i)(bearer\\s+)[A-Za-z0-9._~+/-]+", r"\\1<REDACTED>"),
-        (r"(?i)(access[_-]?token\\s*[:=]\\s*)[^\\s,;]+", r"\\1<REDACTED>"),
-        (r"(?i)(refresh[_-]?token\\s*[:=]\\s*)[^\\s,;]+", r"\\1<REDACTED>"),
-        (r"\\bsk-[A-Za-z0-9_-]{8,}\\b", "<REDACTED>"),
+        (r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s]+", r"\1<REDACTED>"),
+        (r"(?i)(bearer\s+)[A-Za-z0-9._~+/-]+", r"\1<REDACTED>"),
+        (r"(?i)(access[_-]?token\s*[:=]\s*)[^\s,;]+", r"\1<REDACTED>"),
+        (r"(?i)(refresh[_-]?token\s*[:=]\s*)[^\s,;]+", r"\1<REDACTED>"),
+        (r"\bsk-[A-Za-z0-9_-]{8,}\b", "<REDACTED>"),
     )
     for pattern, replacement in patterns:
         text = re.sub(pattern, replacement, text)
-    return text.replace("\\r", "\\\\r").replace("\\n", "\\\\n")
+    return text.replace("\r", "\\r").replace("\n", "\\n")
 
 
 def _stderr_reader(
