@@ -233,6 +233,18 @@
       "evidence": [
         "Actions run 46292872940 / job 141440199707 completed SUCCESS."
       ]
+    },
+    {
+      "id": "restore-point:latest",
+      "kind": "recovery_restore_point",
+      "identity": "workspace-control-pr725:b1e13390eb137a205d6b265029717c35753fafb0",
+      "required_for_resume": true,
+      "evidence": [
+        "Repair PR #725 is draft and current head b1e13390eb137a205d6b265029717c35753fafb0 contains only zero-tool diagnostic/integration-test changes.",
+        "Workspace Control Validation #659 / run 46295863940 is queued against older diagnostic head 755b21c84a8ff8f572cafabca142c2f8c90e5f47.",
+        "No ChatGPT/Codex device authorization or model inference is used by this PR validation path.",
+        "First safe operation after run #659: inspect its result/logs for the exact pinned-runtime startup failure, then repair only the demonstrated defect and validate the current head."
+      ]
     }
   ],
   "artifacts": [
@@ -343,5 +355,5 @@
   "next_safe_action": "Create a bounded repair branch from verified main e31f9c6ab5e636d610289cb041acaed9332d9521 and implement the reviewed no-login repair: bounded/redacted zero-tool probe stderr diagnostics; true checksum-pinned Codex 0.155.1 integration execution in PR validation; and calibration workflow ordering that completes runtime setup + zero-tool probe before job-scoped ChatGPT authorization. Use unauthenticated PR validation to diagnose and iterate. Do not activate the trusted workflow, run calibration, or request device authorization until the integration probe passes and the repair receives fresh independent authority-sensitive review.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Chat-limit rollover handoff created after successful 2026-11-29 bootstrap and zero-inference preflight. Historical failure run 46192803384 was a 600-second device-auth timeout; runtime receipt showed cleanup_verified=true, resource_hold=false, runner_workspace_destroyed=true, staging_workspace_destroyed=true. Avoid tight GitHub polling; use state reads at meaningful transitions. Fresh-chat initialization must include the full repository URL https://github.com/adamtrott78/workspace-control. Calibration run 46294494079 on 2026-11-29 failed before inference: device auth succeeded, zero-tool probe raised app_server_closed:initialize, calibration inference was skipped, no receipt was created, and credential cleanup succeeded. Operator UX requirement strengthened: no device authorization should occur until all credential-free runtime/probe gates have passed. On 2026-11-29 the operator explicitly authorized continued bounded repair work with the requirement that testing must not repeatedly require Codex/ChatGPT device login. Same-executor pre-implementation review selected a PR-only repair path with unauthenticated pinned-runtime integration validation and device auth moved behind the probe gate."
+  "notes": "Chat-limit rollover handoff created after successful 2026-11-29 bootstrap and zero-inference preflight. Historical failure run 46192803384 was a 600-second device-auth timeout; runtime receipt showed cleanup_verified=true, resource_hold=false, runner_workspace_destroyed=true, staging_workspace_destroyed=true. Avoid tight GitHub polling; use state reads at meaningful transitions. Fresh-chat initialization must include the full repository URL https://github.com/adamtrott78/workspace-control. Calibration run 46294494079 on 2026-11-29 failed before inference: device auth succeeded, zero-tool probe raised app_server_closed:initialize, calibration inference was skipped, no receipt was created, and credential cleanup succeeded. Operator UX requirement strengthened: no device authorization should occur until all credential-free runtime/probe gates have passed. On 2026-11-29 the operator explicitly authorized continued bounded repair work with the requirement that testing must not repeatedly require Codex/ChatGPT device login. Same-executor pre-implementation review selected a PR-only repair path with unauthenticated pinned-runtime integration validation and device auth moved behind the probe gate. Repair PR #725 opened from main 63064f81a03e7b69fe6ce5ed24993964c7836d81. Initial no-auth validation run 46295863940 targets diagnostic head 755b21c84a8ff8f572cafabca142c2f8c90e5f47; branch subsequently hardened to b1e13390eb137a205d6b265029717c35753fafb0 before that run started."
 }
