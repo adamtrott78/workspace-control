@@ -239,7 +239,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertNotIn("- name: Checkout exact candidate SHA", text)
         self.assertNotIn("ref: ${{ steps.gate.outputs.expected_sha }}", text)
         self.assertIn(
-            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth",
+            "- name: Prepare fresh checksum-pinned Codex runtime",
             text,
         )
         self.assertIn(
@@ -257,9 +257,10 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         )
         self.assertNotIn("persistent_auth", text)
         self.assertIn(
-            'CODEX_HOME="$codex_home" "$codex_bin" login --device-auth',
+            "- name: Authorize job-scoped ChatGPT after no-auth gates",
             text,
         )
+        self.assertIn('"$CODEX_BIN" login --device-auth', text)
         self.assertIn(
             "- name: Destroy job-scoped Codex credential material",
             text,
@@ -323,14 +324,22 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         )
         self.assertGreater(install_guard, install_index)
 
-        preflight_index = text.index(
-            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth"
+        prepare_index = text.index(
+            "- name: Prepare fresh checksum-pinned Codex runtime"
         )
-        preflight_guard = text.index(
+        prepare_guard = text.index(
             "if: steps.gate.outputs.mode == 'preflight' || steps.gate.outputs.mode == 'calibrate'",
-            preflight_index,
+            prepare_index,
         )
-        self.assertGreater(preflight_guard, preflight_index)
+        auth_index = text.index(
+            "- name: Authorize job-scoped ChatGPT after no-auth gates"
+        )
+        telemetry_index = text.index(
+            "- name: Read redacted ChatGPT account and usage telemetry"
+        )
+        self.assertGreater(prepare_guard, prepare_index)
+        self.assertLess(prepare_index, auth_index)
+        self.assertLess(auth_index, telemetry_index)
 
         for forbidden in (
             '"email"',
@@ -388,7 +397,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         )
         self.assertIn('/usr/bin/python3 -I "$helper"', text)
         self.assertIn(
-            "- name: Bind fresh checksum-pinned Codex runtime with job-scoped ChatGPT auth",
+            "- name: Prepare fresh checksum-pinned Codex runtime",
             text,
         )
         self.assertIn('shell_tool = false', text)
@@ -463,13 +472,21 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
     def test_codex_calibration_gates_inference_on_exact_bound_zero_tool_probe(self):
         text = _workflow()
 
+        prepare = text.index(
+            "- name: Prepare fresh checksum-pinned Codex runtime"
+        )
         probe = text.index(
             "- name: Prove zero model-visible Codex tools with pinned runtime"
+        )
+        auth = text.index(
+            "- name: Authorize job-scoped ChatGPT after no-auth gates"
         )
         calibration = text.index(
             "- name: Run one bounded Codex allowance calibration quantum"
         )
-        self.assertLess(probe, calibration)
+        self.assertLess(prepare, probe)
+        self.assertLess(probe, auth)
+        self.assertLess(auth, calibration)
         self.assertIn(
             'TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"',
             text,
@@ -490,9 +507,10 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             '/usr/bin/python3 -I "$probe" --helper "$helper"',
             text,
         )
-        probe_block = text[probe:calibration]
+        probe_block = text[probe:auth]
         self.assertNotIn('"$CODEX_BIN" exec', probe_block)
         self.assertNotIn("codex exec", probe_block)
+        self.assertNotIn("login --device-auth", probe_block)
 
 
 if __name__ == "__main__":
