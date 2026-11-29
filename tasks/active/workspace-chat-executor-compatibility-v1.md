@@ -14,42 +14,38 @@ If this view disagrees with the JSON capsule or verified durable evidence, trust
 - Status: IN_PROGRESS
 - Current stage: dec1_minimum_instant_certification
 
-## Live Instant front-door result
+## INST-07 Instant front-door certification
 
-- Canonical private Workspace Control plugin: `plugins_6b08cf5ea1548191b543faab9952bd26`
-- Persistent Instant durable QUERY_STATUS: **PASS**
-- SUBMIT_TASK write: **BLOCKED, fail-closed**
-- PROVIDE_DECISION write: **BLOCKED, fail-closed**
-- Work executed by blocked writes: **none**
-- Authority created/widened by blocked writes: **none**
-- Root defect: the current plugin is skills-only and exposes no direct front-door submission action; authentic conversation/message provenance is unavailable to the model.
-- Repository packaging defect: `schemas/frontdoor_intake.v1.schema.json` and `schemas/frontdoor_control.v1.schema.json` are absent from `main` and currently exist only on PR #590 lineage.
+- Result: **PASS**
+- Representative surface: ordinary **Instant Chat**
+- Durable QUERY_STATUS: **PASS**
+- SUBMIT_TASK: **PASS**
+  - persisted: `true`
+  - authorization_state: `UNDECIDED`
+  - event_id: `694d907d-df0f-4a17-95db-dc45c7cb918f`
+  - persistence_scope: `WORKSPACE_CONTROL_FILE_CANDIDATE_STORE`
+- PROVIDE_DECISION: **PASS**
+  - persisted: `true`
+  - authorization_state: `UNDECIDED`
+  - event_id: `1b475c3d-b05e-4df4-b439-4c0bfa8c87bb`
+  - persistence_scope: `WORKSPACE_CONTROL_FILE_CANDIDATE_STORE`
+- Secure tunnel: `tunnel_6b0c98bfc1e08191a3a215f646b0f02f`
+- Normal front-door interaction required no GitHub connector.
+- No write executed work, created/widened authority, or directly mutated authoritative task state.
 
-## Platform-supported repair direction
+## Current blockers / gates
 
-OpenAI plugin MCP tool calls can receive `_meta["openai/session"]`, an anonymized conversation/session identifier. No documented host message ID is exposed to the tool. The reviewed repair should therefore use:
-- authentic host-provided session provenance;
-- a server-generated immutable submission/event ID;
-- an explicit front-door MCP action;
-- persistent `authorization_state=UNDECIDED`;
-- no chat-created execution authority.
-
-Do not weaken provenance by inventing conversation/message IDs.
-
-## Current blockers
-
-- INST-07 write path lacks an authenticated front-door submission action that can bind real ChatGPT conversation/message provenance. Current plugin correctly fails closed rather than fabricating IDs.
-- Front-door intake/control schemas are not yet promoted to workspace-control main; they exist only on PR #590 lineage.
-- Final ordinary-Chat transition certification still requires a representative Instant/Chat benchmark run; do not claim full certification from non-Instant authoring sessions.
+- The new Workspace Control MCP front-door implementation and frontdoor_mcp intake/control schemas are running from workspace-control-frontdoor-mcp-v1 but are not yet independently reviewed and promoted to workspace-control main.
+- A deterministic policy-owned consumer/promotion path for FRONTDOOR_MCP_* UNDECIDED candidates is not yet implemented; candidate persistence is working, but authoritative task-state consumption remains a separate gate.
+- Broader CHAT_EXECUTOR_COMPATIBILITY_V1 transition certification still requires the frozen ordinary-Chat baseline/candidate comparison; INST-07 front-door certification is PASS but does not by itself certify the full model transition.
 
 ## Remaining work
 
-- Preserve the PASS read path and fail-closed write behavior.
-- Promote the front-door intake/control schema contract to an appropriate reviewed mainline path without moving PR #590 while its exact calibration SHA remains bound.
-- Add a direct front-door submission surface that obtains authentic platform provenance or another explicitly reviewed platform-authentic provenance token; do not weaken provenance to conversationally invented IDs.
-- Rerun the two blocked Instant write smokes and require persisted UNDECIDED candidates with no authority widening.
-- Capture the minimal frozen ordinary-Chat/Instant compatibility baseline and final PROMOTE_V0/HOLD disposition.
+- Independently review and promote the Workspace Control MCP front-door implementation, frontdoor_mcp schemas, and persistent service packaging to mainline without weakening provenance or authority boundaries.
+- Implement and validate a deterministic policy-owned consumer/promotion path for FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE and FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE records.
+- Preserve Instant QUERY_STATUS, SUBMIT_TASK, and PROVIDE_DECISION as regression acceptance cases; optionally add Instant CANCEL_REQUEST as a complete four-tool surface check.
+- Capture the minimal frozen ordinary-Chat compatibility baseline and produce the Dec-1 PROMOTE_V0/HOLD disposition without conflating front-door PASS with the broader GPT-5.6/GPT-6 transition benchmark.
 
 ## Next safe action
 
-Treat INST-07 as partially passing: QUERY_STATUS is PASS and both write operations fail closed correctly, but write functionality is BLOCKED by missing authentic ChatGPT provenance and missing direct submission action. Do not weaken message_id/conversation_id requirements yet. First determine the supported private-plugin mechanism for a direct front-door action or platform-authentic provenance token. Separately promote the intake/control schema contract to reviewed mainline without moving PR #590 while workspace-reasoning-economy-v1 remains bound to its exact head.
+Treat INST-07 front-door certification as PASS. Next, independently review/promote workspace-control-frontdoor-mcp-v1 into mainline and add the deterministic policy-owned candidate consumer/promotion path. Preserve the successful Instant read/write evidence and do not widen candidate authority beyond UNDECIDED. Broader Chat executor transition certification remains a separate later gate.
