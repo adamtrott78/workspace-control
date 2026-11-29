@@ -95,6 +95,7 @@ class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
         self.assertNotIn("PYTHONHOME", env)
         self.assertEqual(env["CODEX_HOME"], "/trusted/probe-home")
         self.assertEqual(env["SAFE"], "yes")
+        self.assertEqual(env["RUST_LOG"], "warn,codex_=trace")
 
     def test_probe_request_validation_requires_exact_zero_tool_surface(self):
         good = {
