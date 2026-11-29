@@ -376,7 +376,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.workflow_sha }}", text)
         self.assertIn("path: .trusted-calibration", text)
         self.assertIn(
-            'TRUSTED_HELPER_BLOB: "5c72c6712e7dd249ce5c7e12d32f87093767a983"',
+            'TRUSTED_HELPER_BLOB: "1132cc1af23b2df6bdd77ea382602c42f19bb3f3"',
             text,
         )
         self.assertIn(
@@ -488,7 +488,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertLess(probe, auth)
         self.assertLess(auth, calibration)
         self.assertIn(
-            'TRUSTED_PROBE_BLOB: "6b8edfd41ec6749736cc0b960e2f789c0e3e77c5"',
+            'TRUSTED_PROBE_BLOB: "133bb0df475aa30caf53224fe4bb5238d9b1f434"',
             text,
         )
         self.assertIn(
