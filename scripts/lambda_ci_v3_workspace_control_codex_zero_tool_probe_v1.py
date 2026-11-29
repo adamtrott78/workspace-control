@@ -47,6 +47,10 @@ def _child_environment(
     ):
         child.pop(key, None)
     child["CODEX_HOME"] = str(probe_home)
+    # Match Codex's own app-server test-client diagnostic profile. The probe
+    # remains credential-free, and stderr is retained only as a bounded,
+    # redacted tail on failure.
+    child["RUST_LOG"] = "warn,codex_=trace"
     return child
 
 
@@ -187,16 +191,16 @@ def _stderr_reader(
     proc: subprocess.Popen[str],
     chunks: list[str],
     *,
-    limit: int = 8192,
+    limit: int = 32768,
 ) -> None:
     assert proc.stderr is not None
     total = 0
     for line in proc.stderr:
-        if total < limit:
-            remaining = limit - total
-            piece = line[:remaining]
-            chunks.append(piece)
-            total += len(piece)
+        chunks.append(line)
+        total += len(line)
+        while chunks and total > limit:
+            removed = chunks.pop(0)
+            total -= len(removed)
 
 
 def _rpc_reader(
