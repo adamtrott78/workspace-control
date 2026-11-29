@@ -488,7 +488,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertLess(probe, auth)
         self.assertLess(auth, calibration)
         self.assertIn(
-            'TRUSTED_PROBE_BLOB: "133bb0df475aa30caf53224fe4bb5238d9b1f434"',
+            'TRUSTED_PROBE_BLOB: "5028e3524e21b0e6ed21c0fa7c4849001569dbee"',
             text,
         )
         self.assertIn(
