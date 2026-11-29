@@ -15,15 +15,25 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Capsule schema: v2
 - Current stage: calibration_probe_repair
 
-## Current repair state
+## No-login repair state
 
 - Draft repair PR: #725
-- Repair branch: `workspace-reasoning-economy-probe-repair-v1`
-- Current candidate head: `67fd640a6e76c8f0ed2e8bb06834b834ebead3df`
-- No-auth validation #661 / run `46296284050`: executing
-- Root cause already isolated without auth: model catalog lacked a valid instruction source
+- PR branch: `workspace-reasoning-economy-probe-repair-v1`
+- PR frozen head: `c48184e894fe1375e368e267662937543c4bb7d4`
+- No-auth validation: #662 / run `46296536357` (queued at checkpoint)
+- Scratch successor branch: `workspace-reasoning-economy-probe-repair-next-v1`
+- Scratch successor head: `34065d31e8d7d73ecf7144c099489408b73b375b`
 - Device authorization used by repair validation: none
 - Model inference used by repair validation: none
+
+## Proven findings so far
+
+- The original pinned-runtime app-server crash was caused by a hand-built `gpt-6-astra` model catalog missing both `base_instructions` and `model_messages.instructions_template`.
+- Adding a valid `base_instructions` source fixes that startup failure.
+- The subsequent no-auth run reached `initialize`, `thread/start`, and `turn/start`, but emitted no loopback model HTTP request within the probe timeout.
+- PR #725 head now captures bounded/redacted app-server turn lifecycle notifications to diagnose that remaining turn gate.
+- The scratch successor additionally binds and verifies `thread/start.modelProvider=zero_tool_probe`.
+- The scratch successor refactors live ordering to `prepare pinned runtime -> no-auth zero-tool probe -> device auth -> calibration`, with deterministic tests enforcing no device login before the probe.
 
 ## Repair mutation scope
 
@@ -36,9 +46,19 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - `scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py`
 - `tests/test_workspace_reasoning_economy_codex_runtime.py`
 
+## Recovery checkpoint
+
+- Identity: `workspace-control-pr725:c48184e894fe1375e368e267662937543c4bb7d4`
+- Draft repair PR #725 is intentionally frozen at c48184e894fe1375e368e267662937543c4bb7d4 while no-auth Workspace Control Validation #662 / run 46296536357 is queued.
+- That PR head includes the fixed Codex 0.155.1 model instruction source plus bounded/redacted stderr and JSON-RPC turn-event diagnostics.
+- Scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 currently advances through 34065d31e8d7d73ecf7144c099489408b73b375b without changing PR #725.
+- The scratch successor explicitly binds thread/start modelProvider=zero_tool_probe and verifies the returned effective provider/model.
+- The scratch successor refactors the calibration workflow to prepare pinned runtime -> credential-free zero-tool probe -> job-scoped ChatGPT device auth -> calibration, with tests enforcing that ordering.
+- No repair validation has used ChatGPT device authorization or model inference.
+
 ## Next safe action
 
-On repair PR #725, add the minimal Codex 0.155.1-compatible instruction source to _tool_free_model_catalog in scripts/lambda_ci_v3_workspace_control_codex_calibration_v1.py, assert it in the existing zero-tool probe tests, and rerun the credential-free checksum-pinned integration validation. Do not request device authorization, run calibration inference, activate trusted workflow, or modify unrelated runtime.
+Keep PR #725 frozen at c48184e894fe1375e368e267662937543c4bb7d4 until no-auth Validation #662 / run 46296536357 reaches a terminal result. Inspect its bounded/redacted rpc_events diagnostic. Reconcile that evidence with scratch successor branch workspace-reasoning-economy-probe-repair-next-v1 head 34065d31e8d7d73ecf7144c099489408b73b375b, promoting only evidence-supported changes back to the PR branch. Continue validation with no credentials/no inference until the exact pinned-runtime zero-tool probe passes. Then validate the workflow ordering prepare -> probe -> auth -> calibration. Do not request device authorization, merge, activate trusted workflow, or run calibration yet.
 
 ## Remaining work
 
