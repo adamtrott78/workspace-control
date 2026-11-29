@@ -45,6 +45,16 @@ probe = _load_probe()
 
 
 class WorkspaceControlCodexZeroToolProbeTests(unittest.TestCase):
+    def test_tool_free_model_catalog_has_instruction_source(self):
+        helper = probe._load_trusted_helper(HELPER_PATH)
+        catalog = helper._tool_free_model_catalog()
+        self.assertEqual(len(catalog["models"]), 1)
+        model = catalog["models"][0]
+        self.assertIsInstance(model.get("base_instructions"), str)
+        self.assertTrue(model["base_instructions"].strip())
+        self.assertEqual(model["experimental_supported_tools"], [])
+        self.assertEqual(model["shell_type"], "disabled")
+
     def test_probe_command_uses_app_server_and_local_non_auth_provider(self):
         command = probe._build_app_server_command(
             codex_bin="/trusted/codex",
