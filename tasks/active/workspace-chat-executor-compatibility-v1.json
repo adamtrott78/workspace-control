@@ -77,10 +77,16 @@
         "remaining Dec-1 front-door hardening gates"
       ],
       "validation": [
-        "QUERY_STATUS PASS from ordinary Instant Chat",
-        "SUBMIT_TASK persisted=true and authorization_state=UNDECIDED",
-        "PROVIDE_DECISION persisted=true and authorization_state=UNDECIDED",
-        "no execution authority created or widened"
+        {
+          "check": "INST-07 representative ordinary Instant front-door acceptance",
+          "result": "PASS",
+          "evidence": [
+            "QUERY_STATUS succeeded from ordinary Instant Chat through the private Workspace Control MCP front door.",
+            "SUBMIT_TASK persisted an UNDECIDED candidate with event_id 694d907d-df0f-4a17-95db-dc45c7cb918f.",
+            "PROVIDE_DECISION persisted an UNDECIDED candidate with event_id 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb.",
+            "No front-door write executed work, created/widened authority, or directly mutated authoritative task state."
+          ]
+        }
       ],
       "resume_condition": "INST-07 front-door certification remains PASS while the production MCP/tunnel path preserves authentic session provenance, create-only UNDECIDED candidate persistence, and deterministic authority boundaries."
     },
