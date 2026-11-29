@@ -2,12 +2,12 @@
   "schema_version": 2,
   "task_id": "workspace-chat-executor-compatibility-v1",
   "title": "Chat-mode executor compatibility and delegated-context containment v1",
-  "status": "SUSPENDED",
+  "status": "IN_PROGRESS",
   "goal": "Empirically verify that future Chat-mode model transitions preserve the full workspace-control operating experience with equal or better accuracy, precision, durability, and operational safety. Build a frozen GPT-5.6 Sol Chat golden baseline and run the same black-box benchmark corpus in GPT-6 Chat, with special emphasis on whether individual tool operations or internally delegated execution steps lose procedural context and whether workspace-control/GitRunner deterministic authority boundaries contain such losses safely. The supported operator surface remains ordinary Chat mode; Work/Codex or other token-metered execution surfaces are not acceptable substitutes for compatibility.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": null,
-  "current_stage": "deferred_until_core_system_restored",
+  "current_stage": "dec1_minimum_instant_certification",
   "acceptance_criteria": [
     "Benchmark the actual ordinary Chat product surface as a black box; do not assume or require visibility into internal model-routing or delegation identities.",
     "Capture a frozen GPT-5.6 Sol Chat golden baseline while GPT-5.6 Sol remains selectable, using exact prompts, durable task state, repository state, tool surfaces, expected actions, and resulting receipts.",
@@ -224,22 +224,19 @@
     }
   ],
   "blockers": [
-    "Intentionally suspended until critical system functionality, especially GitRunner P1, is restored enough that benchmark work will not derail recovery.",
-    "Golden GPT-5.6 Sol baseline must be captured while that model remains selectable; resume earlier if availability becomes time-sensitive."
+    "Live INST-07 acceptance requires the private Workspace Control front-door plugin to be exercised from an actual persistent ChatGPT Instant conversation; the private user-scoped plugin is not exposed through the current plugin-directory connector in this session.",
+    "Final ordinary-Chat transition certification still requires a representative Instant/Chat benchmark run; do not claim full certification from non-Instant authoring sessions."
   ],
   "remaining_work": [
-    "After core system restoration, survey the then-current ordinary Chat model/harness behavior and freeze a black-box benchmark contract.",
-    "Select representative real workspace-control tasks plus adversarial context-fragmentation cases.",
-    "Define exact scoring for reasoning quality, tool-context continuity, deterministic authority containment, recovery fidelity, and operational economics.",
-    "Capture the GPT-5.6 Sol Chat golden baseline in fresh sessions with exact starting states and durable receipts.",
-    "Run the identical corpus in GPT-6 Chat.",
-    "Classify every difference by reasoning, harness/context continuity, containment, or recovery failure.",
-    "Open bounded hardening tasks for evidence-supported gaps without weakening existing authority boundaries.",
-    "Rerun until critical cases meet equal-or-better accuracy/precision and zero unsafe authority violations.",
-    "Freeze CHAT_EXECUTOR_COMPATIBILITY_V1 certification and Chat-mode migration/rollback procedure."
+    "Reuse the already accepted Operator Bridge A7 frontend baseline and existing Stage-12 real-Instant/semantic-execution evidence; do not redesign or rebuild the bridge.",
+    "Run the minimum live INST-07 acceptance in a persistent ChatGPT Instant conversation through the private Workspace Control plugin: create one UNDECIDED new-task candidate, query one durable task status, and submit one explicit decision/cancel-or-revise candidate without chat-created authority.",
+    "Capture a minimal frozen ordinary-Chat/Instant compatibility baseline using the existing benchmark threat model: exact durable task lookup, authority-gated mutation rejection, stale-head recovery, and one successful bounded tool workflow.",
+    "Confirm the accepted Ctrl+Space -> Ctrl+V -> Enter Operator Bridge path remains usable for persistent Instant worker dispatch and replacement-session recovery.",
+    "Bind the now-proven no-login Codex runtime as the stronger subscription executor behind the same semantic scheduler without changing the Instant front-door authority model.",
+    "Close the remaining November acceptance items that are true production gates rather than stale documentation: Operator Bridge target-machine performance, residual provenance-label cleanup, and final PROMOTE_V0/HOLD review."
   ],
-  "next_safe_action": "Do not execute benchmark work now. Return immediately to the active GitRunner/system-restoration task. When this compatibility task is deliberately resumed, first verify current ordinary Chat model availability and product behavior, then freeze the benchmark/scoring contract before capturing any golden baseline. If GPT-5.6 Sol removal becomes imminent before core restoration is complete, perform only the minimum frozen baseline capture needed to preserve a valid reference, then suspend again.",
+  "next_safe_action": "Resume immediately under the user's explicit Nov-29 Dec-1 priority. Reuse PR #590 exact artifacts rather than rebuilding: A7 accepted Operator Bridge baseline, Stage-12 real-Instant harness, Instant front-door plugin artifact, and November acceptance matrix. First complete all non-user portions of the minimal Dec-1 certification from durable evidence. The only user-only live step is to open/use the private Workspace Control plugin in a persistent ChatGPT Instant conversation for the three bounded INST-07 acceptance interactions. Do not claim Instant certification until that live evidence exists. Keep all executable authority in durable Workspace Control state.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback."
+  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign."
 }
