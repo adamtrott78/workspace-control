@@ -3731,9 +3731,10 @@
     "derived_handoff": "tasks/active/mth602-final-multisurrogate-dqnguard-v1.md",
     "recovery_script": "scripts/mth602_recover_t007_checkpoint.sh",
     "instruction": "Re-read PR #640 current head and authoritative JSON first. Follow post_final_run_handoff_20261129. Treat exact Git/runtime/artifact evidence as authoritative; exclude all infrastructure smoke artifacts from final analysis; preserve the true-target firewall.",
-    "derived_handoff_commit": "da74468dcc7b5d901450188fbe7ac54a7839da4a",
+    "derived_handoff_commit": "2de536e3d80faa5032048aa60b423df61b603238",
     "recovery_script_commit": "1c989556e6d3481328070ae366900e322037356f",
-    "prepared_reason": "Post-final-run analysis handoff prepared on 2026-11-29. Final robustness has one genuine cell still running (PA3-PA8 p2t0). Dashboard audit found local smoke/final artifact collisions; final analysis must first rebuild a clean final-science-only 60-cell/120-direction table. Then run Rules A/B/C across all seeds, freeze/evaluate a target-blind picker, close the MTH602 project, and tee up journal surrogate generation."
+    "prepared_reason": "Post-final-run analysis handoff prepared on 2026-11-29. Final robustness has one genuine cell still running (PA3-PA8 p2t0). Dashboard audit found local smoke/final artifact collisions; final analysis must first rebuild a clean final-science-only 60-cell/120-direction table. Then run Rules A/B/C across all seeds, freeze/evaluate a target-blind picker, close the MTH602 project, and tee up journal surrogate generation.",
+    "authoritative_capsule_post_final_plan_commit": "8896e52129180f6ae690d5ed32ae693fa9321f0e"
   },
   "t007_fullmatrix_expansion_v1": {
     "status": "ADMITTED_7_REMAINING_PAIRS_OSR_DIAGNOSTICS_PENDING",
