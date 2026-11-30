@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -7,15 +15,23 @@ import {
   FrontDoorPolicyError,
   buildControlEnvelope,
   buildIntakeEnvelope,
+  persistCandidateTransaction,
   persistEnvelope,
   persistWorkspaceControlCandidate,
   readTaskStatus,
+  recoverWorkspaceControlCandidates,
 } from "../src/core.js";
+import {
+  HOP_AUTH_HEADER,
+  createHttpHandler,
+  verifySandboxBoundary,
+} from "../server.js";
 
 const META = {
   "openai/session": "session-test-123",
   "openai/subject": "subject-test-456",
 };
+const HOP_TOKEN = "a".repeat(64);
 
 test("submit candidate requires authentic openai/session metadata", () => {
   assert.throws(
@@ -67,6 +83,76 @@ test("outbox persistence is create-only", () => {
       error instanceof FrontDoorPolicyError &&
       error.code === "EVENT_ALREADY_PERSISTED",
   );
+});
+
+test("interrupted canonical write never exposes a final record", () => {
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "fault smoke",
+    meta: META,
+    eventId: "66666666-6666-4666-8666-666666666666",
+  });
+  assert.throws(
+    () =>
+      persistEnvelope(stateRoot, "intake", envelope, {
+        beforeCommit() {
+          throw new Error("injected-before-rename");
+        },
+      }),
+    /injected-before-rename/,
+  );
+  assert.equal(
+    existsSync(join(stateRoot, "intake", "66666666-6666-4666-8666-666666666666.json")),
+    false,
+  );
+});
+
+test("split persistence is recoverable from canonical outbox commit", () => {
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "recovery smoke",
+    meta: META,
+    eventId: "77777777-7777-4777-8777-777777777777",
+  });
+  assert.throws(
+    () =>
+      persistCandidateTransaction(
+        stateRoot,
+        workspaceRoot,
+        "intake",
+        envelope,
+        {
+          afterCanonical() {
+            throw new Error("injected-between-locations");
+          },
+        },
+      ),
+    /injected-between-locations/,
+  );
+  assert.equal(
+    existsSync(join(stateRoot, "intake", "77777777-7777-4777-8777-777777777777.json")),
+    true,
+  );
+  const mirror = join(
+    workspaceRoot,
+    "tasks",
+    "intake",
+    "frontdoor-mcp-intake--77777777-7777-4777-8777-777777777777.json",
+  );
+  assert.equal(existsSync(mirror), false);
+  assert.equal(recoverWorkspaceControlCandidates(stateRoot, workspaceRoot), 1);
+  assert.equal(existsSync(mirror), true);
+  assert.deepEqual(
+    JSON.parse(readFileSync(mirror, "utf8")),
+    JSON.parse(
+      readFileSync(
+        join(stateRoot, "intake", "77777777-7777-4777-8777-777777777777.json"),
+        "utf8",
+      ),
+    ),
+  );
+  assert.equal(recoverWorkspaceControlCandidates(stateRoot, workspaceRoot), 0);
 });
 
 test("workspace candidate transport writes only to tasks/intake and is create-only", () => {
@@ -134,4 +220,64 @@ test("query status reads the exact durable task capsule", () => {
   assert.equal(status.status, "IN_PROGRESS");
   assert.equal(status.remaining_work_count, 2);
   assert.equal(status.latest_checkpoint_id, "cp-2");
+});
+
+test("direct forged loopback MCP traffic is rejected but hop-authenticated traffic reaches MCP", async () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const server = createServer(
+    createHttpHandler({ workspaceRoot, stateRoot, hopToken: HOP_TOKEN }),
+  );
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const { port } = server.address();
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "frontdoor-test", version: "1" },
+        _meta: { "openai/session": "forged-local-session" },
+      },
+    });
+    const forged = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body,
+    });
+    assert.equal(forged.status, 401);
+
+    const authenticated = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        [HOP_AUTH_HEADER]: HOP_TOKEN,
+      },
+      body,
+    });
+    assert.equal(authenticated.status, 200);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("sandbox verification requires root read-only and only candidate/outbox writes", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  mkdirSync(join(workspaceRoot, "tasks", "intake"), { recursive: true, mode: 0o700 });
+  chmodSync(workspaceRoot, 0o555);
+  try {
+    assert.equal(verifySandboxBoundary(workspaceRoot, stateRoot, true), true);
+  } finally {
+    chmodSync(workspaceRoot, 0o755);
+  }
 });

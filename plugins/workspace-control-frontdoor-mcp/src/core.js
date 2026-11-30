@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 const TASK_ID_RE = /^[a-z0-9][a-z0-9._-]*$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -171,60 +182,207 @@ function validateMcpEnvelope(envelope) {
   return eventId;
 }
 
-export function persistEnvelope(stateRoot, lane, envelope) {
-  if (!["intake", "control"].includes(lane)) {
-    throw new FrontDoorPolicyError("STATE_LANE_INVALID", "invalid persistence lane");
-  }
-  const eventId = validateMcpEnvelope(envelope);
-  const path = join(stateRoot, lane, `${eventId}.json`);
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  try {
-    writeFileSync(path, JSON.stringify(envelope, null, 2) + "\n", {
-      encoding: "utf8",
-      flag: "wx",
-      mode: 0o600,
-    });
-  } catch (error) {
-    if (error?.code === "EEXIST") {
-      throw new FrontDoorPolicyError(
-        "EVENT_ALREADY_PERSISTED",
-        "event already exists",
-      );
-    }
-    throw error;
-  }
-  return path;
+function payloadFor(envelope) {
+  return JSON.stringify(envelope, null, 2) + "\n";
 }
 
-export function persistWorkspaceControlCandidate(workspaceRoot, envelope) {
+function fsyncDirectory(path) {
+  const fd = openSync(path, "r");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function atomicCreateText(
+  finalPath,
+  payload,
+  { existingCode, beforeCommit } = {},
+) {
+  const dir = dirname(finalPath);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (existsSync(finalPath)) {
+    throw new FrontDoorPolicyError(existingCode, "immutable record already exists");
+  }
+
+  const tempPath = join(
+    dir,
+    `.${basename(finalPath)}.tmp-${process.pid}-${randomUUID()}`,
+  );
+  let fd = null;
+  let renamed = false;
+  try {
+    fd = openSync(tempPath, "wx", 0o600);
+    writeFileSync(fd, payload, { encoding: "utf8" });
+    fsyncSync(fd);
+    closeSync(fd);
+    fd = null;
+
+    beforeCommit?.(tempPath, finalPath);
+
+    if (existsSync(finalPath)) {
+      throw new FrontDoorPolicyError(existingCode, "immutable record already exists");
+    }
+    renameSync(tempPath, finalPath);
+    renamed = true;
+    fsyncDirectory(dir);
+    return finalPath;
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd);
+      } catch {
+        // Best-effort cleanup only.
+      }
+    }
+    if (!renamed && existsSync(tempPath)) {
+      try {
+        unlinkSync(tempPath);
+        fsyncDirectory(dir);
+      } catch {
+        // A leftover temp file is never treated as committed state.
+      }
+    }
+  }
+}
+
+function workspaceCandidatePath(workspaceRoot, envelope) {
   const eventId = validateMcpEnvelope(envelope);
   const prefix =
     envelope.kind === "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE"
       ? "frontdoor-mcp-intake"
       : "frontdoor-mcp-control";
-  const path = join(
+  return join(
     workspaceRoot,
     "tasks",
     "intake",
     `${prefix}--${eventId}.json`,
   );
-  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-  try {
-    writeFileSync(path, JSON.stringify(envelope, null, 2) + "\n", {
-      encoding: "utf8",
-      flag: "wx",
-      mode: 0o600,
-    });
-  } catch (error) {
-    if (error?.code === "EEXIST") {
+}
+
+function ensureWorkspaceControlCandidate(workspaceRoot, envelope, options = {}) {
+  const path = workspaceCandidatePath(workspaceRoot, envelope);
+  const payload = payloadFor(envelope);
+  if (existsSync(path)) {
+    if (readFileSync(path, "utf8") !== payload) {
       throw new FrontDoorPolicyError(
-        "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
-        "workspace candidate already exists",
+        "WORKSPACE_CANDIDATE_CONFLICT",
+        "existing workspace candidate differs from canonical outbox record",
       );
     }
-    throw error;
+    return path;
   }
-  return path;
+  return atomicCreateText(path, payload, {
+    existingCode: "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+    beforeCommit: options.beforeCommit,
+  });
+}
+
+export function persistEnvelope(stateRoot, lane, envelope, options = {}) {
+  if (!["intake", "control"].includes(lane)) {
+    throw new FrontDoorPolicyError("STATE_LANE_INVALID", "invalid persistence lane");
+  }
+  const eventId = validateMcpEnvelope(envelope);
+  const expectedLane =
+    envelope.kind === "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE" ? "intake" : "control";
+  if (lane !== expectedLane) {
+    throw new FrontDoorPolicyError(
+      "STATE_LANE_MISMATCH",
+      "candidate kind does not match persistence lane",
+    );
+  }
+  const path = join(stateRoot, lane, `${eventId}.json`);
+  return atomicCreateText(path, payloadFor(envelope), {
+    existingCode: "EVENT_ALREADY_PERSISTED",
+    beforeCommit: options.beforeCommit,
+  });
+}
+
+export function persistWorkspaceControlCandidate(
+  workspaceRoot,
+  envelope,
+  options = {},
+) {
+  const path = workspaceCandidatePath(workspaceRoot, envelope);
+  if (existsSync(path)) {
+    throw new FrontDoorPolicyError(
+      "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+      "workspace candidate already exists",
+    );
+  }
+  return atomicCreateText(path, payloadFor(envelope), {
+    existingCode: "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+    beforeCommit: options.beforeCommit,
+  });
+}
+
+export function persistCandidateTransaction(
+  stateRoot,
+  workspaceRoot,
+  lane,
+  envelope,
+  options = {},
+) {
+  const outboxPath = persistEnvelope(stateRoot, lane, envelope, {
+    beforeCommit: options.beforeCanonicalCommit,
+  });
+  options.afterCanonical?.(outboxPath);
+
+  try {
+    const candidatePath = ensureWorkspaceControlCandidate(
+      workspaceRoot,
+      envelope,
+      { beforeCommit: options.beforeMirrorCommit },
+    );
+    return { outboxPath, candidatePath };
+  } catch (error) {
+    throw new FrontDoorPolicyError(
+      "CANDIDATE_MIRROR_PENDING_RECOVERY",
+      `canonical outbox commit succeeded but workspace mirror is pending recovery: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+}
+
+export function recoverWorkspaceControlCandidates(stateRoot, workspaceRoot) {
+  let recovered = 0;
+  for (const lane of ["intake", "control"]) {
+    const dir = join(stateRoot, lane);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)) {
+      if (!UUID_RE.test(name.replace(/\.json$/, "")) || !name.endsWith(".json")) {
+        continue;
+      }
+      const path = join(dir, name);
+      let envelope;
+      try {
+        envelope = JSON.parse(readFileSync(path, "utf8"));
+      } catch {
+        throw new FrontDoorPolicyError(
+          "CANONICAL_OUTBOX_CORRUPT",
+          `canonical outbox record is unreadable: ${name}`,
+        );
+      }
+      const expectedLane =
+        envelope?.kind === "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE"
+          ? "intake"
+          : envelope?.kind === "FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE"
+            ? "control"
+            : null;
+      validateMcpEnvelope(envelope);
+      if (expectedLane !== lane) {
+        throw new FrontDoorPolicyError(
+          "CANONICAL_OUTBOX_LANE_MISMATCH",
+          `canonical outbox record is in the wrong lane: ${name}`,
+        );
+      }
+      const mirror = workspaceCandidatePath(workspaceRoot, envelope);
+      const existed = existsSync(mirror);
+      ensureWorkspaceControlCandidate(workspaceRoot, envelope);
+      if (!existed) recovered += 1;
+    }
+  }
+  return recovered;
 }
 
 export function readTaskStatus(workspaceRoot, taskId) {

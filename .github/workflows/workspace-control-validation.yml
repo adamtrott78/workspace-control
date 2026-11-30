@@ -78,6 +78,20 @@ jobs:
           echo "tier=$tier" >> "$GITHUB_OUTPUT"
           echo "Selected validation tier: $tier"
 
+      - name: Generate front-door dependency lock evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -q '^plugins/workspace-control-frontdoor-mcp/' changed-paths.txt; then
+            pushd plugins/workspace-control-frontdoor-mcp >/dev/null
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            echo '--- BEGIN FRONTDOOR PACKAGE LOCK ---'
+            cat package-lock.json
+            echo '--- END FRONTDOOR PACKAGE LOCK ---'
+            popd >/dev/null
+          fi
+
       - name: Validate changed task contracts
         shell: bash
         run: |

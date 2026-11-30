@@ -9,30 +9,68 @@ Private, bounded MCP surface for the persistent ChatGPT Instant Workspace Contro
 - `workspace_control_provide_decision`
 - `workspace_control_cancel_request`
 
-Write tools require host-provided ChatGPT `_meta["openai/session"]` and create only
-`authorization_state=UNDECIDED` candidates. ChatGPT conversation text and MCP
-calls do not create execution authority.
+Write tools accept host-provided ChatGPT `_meta["openai/session"]` only after the
+local tunnel-to-MCP transport hop has authenticated with a service secret that
+is unavailable to ordinary local processes. Candidates are always
+`authorization_state=UNDECIDED`. ChatGPT conversation text and MCP calls do
+not create execution authority.
 
-## Persistence boundary
+## Local transport trust boundary
 
-Each accepted write is create-only in two bounded locations:
+The MCP HTTP listener remains loopback-only, but loopback is not itself an
+authentication boundary. Persistent installation therefore creates separate
+`wc-frontdoor-mcp` and `wc-frontdoor-tunnel` service identities plus a
+root-owned shared hop secret. `tunnel-client` injects that secret through its
+supported MCP static-header mechanism using a `file:` reference. The MCP
+server rejects every `/mcp` request that lacks the matching secret before it
+examines request metadata.
 
-1. durable host outbox under `WORKSPACE_CONTROL_FRONTDOOR_STATE`
-   (persistent default `/var/lib/workspace-control-frontdoor/outbox`);
-2. fixed Workspace Control file candidate path
-   `<WORKSPACE_CONTROL_ROOT>/tasks/intake/`.
+The health endpoint is intentionally unauthenticated and contains no sensitive
+state.
+
+## Persistence boundary and recovery
+
+The canonical commit point is the durable host outbox under
+`WORKSPACE_CONTROL_FRONTDOOR_STATE` (persistent default
+`/var/lib/workspace-control-frontdoor/outbox`). Canonical records are written
+with same-directory temp files, file fsync, atomic rename, and directory fsync.
+
+The Workspace Control candidate under
+`<WORKSPACE_CONTROL_ROOT>/tasks/intake/` is a deterministic mirror of the
+canonical outbox record. Startup and subsequent writes reconcile any committed
+outbox record whose mirror is missing. A failure between the two locations
+therefore leaves a recoverable canonical record rather than an ambiguous split
+commit.
 
 The MCP process has no generic Git, shell, task-execution, or authority-minting
 surface. The candidate remains `UNDECIDED`; a separate Workspace Control
 promotion/policy step must decide whether and how it affects authoritative task
-state. The file candidate is a durable filesystem handoff, not a claim that the
-record has already been committed to Git.
+state.
+
+## Dependency and runtime binding
+
+Production installation is built from the committed `package-lock.json` with
+`npm ci --ignore-scripts --omit=dev` in a clean staging directory. The
+installer never copies ambient `node_modules` from the operator checkout.
+
+Workspace Control CI installs from the same lockfile and runs `npm test` when
+the front-door package changes.
+
+## Service sandbox
+
+Persistent installation runs the MCP and tunnel processes under separate
+system users. The MCP service sees the Workspace Control checkout read-only
+except `tasks/intake`, and only the outbox is writable under its state root.
+The service performs a startup sandbox self-test that requires a write outside
+the candidate path to fail while candidate/outbox writes succeed. Tunnel
+runtime keys, profile bytes, and the local hop secret are root-owned with
+minimum service-group read access.
 
 ## Development
 
 ```bash
 export PATH=/opt/workspace-shell/node/bin:$PATH
-npm install
+npm ci --ignore-scripts
 npm test
 ```
 
