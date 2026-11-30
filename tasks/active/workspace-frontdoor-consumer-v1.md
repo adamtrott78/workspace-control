@@ -11,7 +11,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-frontdoor-consumer-v1
 - Title: Workspace Control front-door candidate consumer and production deployment v1
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Capsule schema: v2
 
 ## Goal
@@ -24,24 +24,20 @@ Implement and validate a deterministic fail-closed consumer for FRONTDOOR_MCP_* 
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 0d3914380e987ecb24c589c61d1603ae372c1f43
+- Remote checkpoint: deff4ee22207e10e9f494649bf2637db65cade50
 - Remote verified: true
 
 ## Next safe action
 
-Use the explicit operator-authorized HUMAN_TERMINAL root path to deploy exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree, start the reviewed front-door services, and run verify_persistent.sh. Do not reuse an older Workspace Shell task or widen its helper/trust registry.
+Task complete. Continue workspace-chat-executor-compatibility-v1 with consumer/deployment blockers cleared; the broader frozen ordinary-Chat baseline/candidate comparison remains a separate compatibility gate.
 
 ## Remaining work
 
-- Perform a bounded human-terminal deployment from exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree.
-- Run install_persistent.sh and verify_persistent.sh with the reviewed v0.3.0 service/tunnel packaging.
-- Re-run Workspace Control QUERY_STATUS and bounded UNDECIDED write smoke through ChatGPT after deployment.
-- Update the parent compatibility task from verified deployment/consumer evidence.
+- None.
 
 ## Blockers / gates
 
-- Workspace Shell's trusted authority root does not yet contain workspace-frontdoor-consumer-v1, so its privileged/runtime surfaces fail closed with TASK_NOT_FOUND.
-- Production v0.3.0 deployment therefore requires the existing HUMAN_TERMINAL root path unless Workspace Shell is independently refreshed by another already-authorized mechanism.
+- None.
 
 ## Fresh-chat initialization
 

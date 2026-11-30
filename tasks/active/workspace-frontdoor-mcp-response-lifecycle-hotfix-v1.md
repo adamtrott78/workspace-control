@@ -11,7 +11,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-frontdoor-mcp-response-lifecycle-hotfix-v1
 - Title: Workspace Control front-door MCP v0.3 response lifecycle hotfix
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Capsule schema: v2
 
 ## Goal
@@ -24,23 +24,20 @@ Fix the front-door MCP v0.3 authenticated Streamable HTTP response lifecycle so 
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 01b8c52524b81be52318ba4c3c12dcc7e071fe49
+- Remote checkpoint: deff4ee22207e10e9f494649bf2637db65cade50
 - Remote verified: true
 
 ## Next safe action
 
-Implement only the authorized server.js response-lifecycle cleanup change and focused test assertions, validate the exact head, then request fresh independent authority-sensitive review. Do not merge or redeploy before a consumed NO_BLOCKING_FINDING.
+Task complete. Return control to workspace-frontdoor-consumer-v1 / workspace-chat-executor-compatibility-v1 using the verified production acceptance evidence.
 
 ## Remaining work
 
-- Implement the minimal response-lifecycle cleanup fix and strengthen the authenticated initialize regression test.
-- Run Workspace Control Validation on the exact implementation head.
-- Request and consume a fresh independent authority-sensitive review bound to the exact validated head/tree.
-- Merge only after NO_BLOCKING_FINDING is consumed, then redeploy exact reviewed bytes and run production acceptance.
+- None.
 
 ## Blockers / gates
 
-- Implementation must pass exact-head validation and fresh independent authority-sensitive review before merge/redeployment.
+- None.
 
 ## Fresh-chat initialization
 

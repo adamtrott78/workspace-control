@@ -29,19 +29,15 @@ Empirically verify that future Chat-mode model transitions preserve the full wor
 
 ## Next safe action
 
-PR #727 front-door mainline promotion is merged and independently accepted. Next, process the already-persisted consumer implementation intake candidate through the normal policy/authority path; do not implement the consumer under this task because its allowed mutation scope does not include plugin/policy/runtime code. In parallel, refresh the live MCP deployment from reviewed mainline only through an authorized runtime-deployment path. Preserve UNDECIDED candidate semantics and do not infer execution authority from chat.
+Consumer implementation and production front-door deployment are PASS. The remaining Dec-1 compatibility gate is the minimal frozen ordinary-Chat baseline/candidate comparison needed for PROMOTE_V0/HOLD; preserve the existing Instant front-door acceptance cases and authority invariants.
 
 ## Remaining work
 
-- Process the separately queued consumer implementation candidate through the normal authority/policy path and, if authorized, implement and validate a deterministic consumer for FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE and FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE records.
-- Refresh/deploy the reviewed Workspace Control front-door MCP v0.3.0 mainline implementation to the production host through an authorized runtime-deployment path; then re-run QUERY_STATUS/SUBMIT_TASK/PROVIDE_DECISION regression acceptance.
 - Preserve Instant QUERY_STATUS, SUBMIT_TASK, and PROVIDE_DECISION as regression acceptance cases; optionally add Instant CANCEL_REQUEST as a complete four-tool surface check.
 - Capture the minimal frozen ordinary-Chat compatibility baseline and produce the Dec-1 PROMOTE_V0/HOLD disposition without conflating front-door PASS with the broader GPT-5.6/GPT-6 transition benchmark.
 
 ## Blockers / gates
 
-- A deterministic policy-owned consumer/promotion path for FRONTDOOR_MCP_* UNDECIDED candidates is not yet implemented or separately authorized; candidate persistence is working, but authoritative task-state consumption remains a distinct authority gate.
-- The live Workspace Control MCP service is still reporting a stale local task capsule and must be refreshed/deployed from reviewed mainline under an authorized runtime-deployment path before its QUERY_STATUS projection can be treated as current.
 - Broader CHAT_EXECUTOR_COMPATIBILITY_V1 transition certification still requires the frozen ordinary-Chat baseline/candidate comparison; INST-07 front-door certification is PASS but does not by itself certify the full model transition.
 
 ## Fresh-chat initialization
