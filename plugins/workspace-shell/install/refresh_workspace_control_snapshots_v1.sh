@@ -308,8 +308,9 @@ job=structured.get("result")
 if not isinstance(job, dict):
     raise SystemExit(f"{task_id}: missing Git inspection result")
 stdout=job.get("stdout")
-if stdout != expected:
-    raise SystemExit(f"{task_id}: git_head returned {stdout!r}, expected {expected}")
+allowed={expected, expected + "\n", expected + "\r\n"}
+if not isinstance(stdout, str) or stdout not in allowed:
+    raise SystemExit(f"{task_id}: git_head returned {stdout!r}, expected {expected} with optional terminal newline")
 print(f"LOCAL_TASK_ACCEPTANCE=PASS task_id={task_id}")
 PY
 done
