@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://workspace-control.local/schemas/frontdoor_mcp_consumer_authority.v1.schema.json",
+  "title": "Workspace Control front-door consumer one-shot authority v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "authority_id",
+    "authorization_state",
+    "issued_by",
+    "issued_at",
+    "expires_at",
+    "policy_sha256",
+    "candidate_sha256",
+    "candidate_event_id",
+    "target_task_id",
+    "expected_task_sha256",
+    "effect",
+    "nonce",
+    "idempotency_key",
+    "max_uses"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "kind": {"const": "FRONTDOOR_MCP_CONSUMER_AUTHORITY"},
+    "authority_id": {"type": "string", "pattern": "^[a-zA-Z0-9._:-]{8,160}$"},
+    "authorization_state": {"const": "ALLOW"},
+    "issued_by": {"const": "operator"},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "policy_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidate_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "candidate_event_id": {"type": "string", "format": "uuid"},
+    "target_task_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "expected_task_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "effect": {"enum": ["APPEND_DECISION_CHECKPOINT"]},
+    "nonce": {"type": "string", "minLength": 8, "maxLength": 128},
+    "idempotency_key": {"type": "string", "minLength": 8, "maxLength": 160},
+    "max_uses": {"const": 1}
+  }
+}

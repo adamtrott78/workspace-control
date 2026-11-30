@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-chat-executor-compatibility-v1",
-  "current_stage": "freeze_consumer_contract",
+  "current_stage": "validate_and_merge_consumer",
   "acceptance_criteria": [
     "A dedicated durable task owns the consumer/deployment work rather than widening workspace-chat-executor-compatibility-v1.",
     "The consumer validates exact candidate schema, provenance, event identity, immutable canonical outbox/mirror equivalence, target task existence, replay state, and policy binding before any promotion decision.",
@@ -54,7 +54,7 @@
   "stages": [
     {
       "id": "freeze_consumer_contract",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -69,12 +69,22 @@
         "authority-artifact schema",
         "deterministic consumer implementation and tests"
       ],
-      "validation": [],
-      "resume_condition": "Consumer contract is versioned, testable, and grants no authority from candidate existence alone."
+      "validation": [
+        {
+          "check": "Fail-closed consumer contract frozen",
+          "result": "PASS",
+          "evidence": [
+            "v1 policy defaults HOLD and PLAN_ONLY.",
+            "One-shot operator authority binds exact policy/candidate/task/effect/replay identities.",
+            "Consumer cannot mutate authoritative task state or execute work."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "validate_and_merge_consumer",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -136,14 +146,14 @@
   "validation": [],
   "blockers": [],
   "remaining_work": [
-    "Implement the fail-closed consumer contract, authority schema, procedure, and tests.",
-    "Validate and merge the consumer implementation.",
+    "Run exact-head validation for the consumer implementation and inspect the targeted diff.",
+    "Merge the validated consumer implementation.",
     "Attest the production host and determine whether an admitted privileged deployment helper exists.",
     "Deploy reviewed v0.3.0 through an authorized host surface and run post-deployment acceptance.",
     "Update the parent compatibility task from verified evidence."
   ],
-  "next_safe_action": "Create and validate the fail-closed consumer implementation under the exact allowed mutation scope. Do not deploy or mutate authoritative target tasks until the consumer contract is validated and the host privilege boundary is satisfied.",
+  "next_safe_action": "Run exact-head Workspace Control validation for the consumer implementation. If green, merge the bounded implementation and proceed to production host attestation; do not perform root deployment until the existing privileged boundary is satisfied.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority."
-}
+  "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority.\\n2026-11-30 consumer contract implementation prepared under explicit operator authorization. v1 is deliberately PLAN_ONLY: it validates candidates and one-shot authority, persists replay receipts, and emits an exact promotion plan without editing authoritative tasks."
+}\n
