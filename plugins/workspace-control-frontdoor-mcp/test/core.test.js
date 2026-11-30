@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import {
   FrontDoorPolicyError,
@@ -101,12 +101,16 @@ test("first canonical lane directory is durably committed through its parent", (
   assert.equal(created, true);
   assert.equal(existsSync(stateRoot), true);
   assert.equal(existsSync(lane), true);
-  assert.deepEqual(synced, [
+  assert.deepEqual(synced.slice(-4), [
     stateRoot,
     root,
     lane,
     stateRoot,
   ]);
+  assert.ok(
+    synced.includes(dirname(root)),
+    "ancestor replay must include the parent of the pre-existing test root",
+  );
 });
 
 test("persistEnvelope creates the first canonical lane before committing the record", () => {
