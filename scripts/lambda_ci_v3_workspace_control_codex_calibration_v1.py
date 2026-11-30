@@ -581,6 +581,10 @@ def _tool_free_model_catalog() -> dict[str, Any]:
                 "slug": CALIBRATION_MODEL,
                 "display_name": "GPT-6-Astra",
                 "description": "Workspace Control bounded allowance calibration",
+                "base_instructions": (
+                    "Follow only the caller's bounded calibration instruction. "
+                    "Do not invoke tools. Return only the requested structured response."
+                ),
                 "default_reasoning_level": "low",
                 "supported_reasoning_levels": [
                     {
@@ -607,7 +611,7 @@ def _tool_free_model_catalog() -> dict[str, Any]:
                 "experimental_supported_tools": [],
                 "input_modalities": ["text"],
                 "supports_search_tool": False,
-                "use_responses_lite": True,
+                "use_responses_lite": False,
                 "node_repl_disabled": True,
                 "tool_mode": "direct",
                 "multi_agent_version": "disabled",
