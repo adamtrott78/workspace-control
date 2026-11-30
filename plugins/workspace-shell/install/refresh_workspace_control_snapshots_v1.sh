@@ -167,15 +167,11 @@ rollback() {
 }
 
 recover_receipt_state() {
-  set +e
   sudo /usr/bin/python3 -I "$TXN_HELPER" recover-receipt \
     --destination "$RECEIPT" \
     --transaction-id "$TX_ID" \
     --authority-sha "$EXPECTED_AUTHORITY_SHA" \
     --execution-sha "$EXPECTED_EXEC_SHA"
-  recovery_rc=$?
-  set -e
-  return "$recovery_rc"
 }
 
 on_exit() {
