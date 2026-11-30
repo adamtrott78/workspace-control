@@ -335,6 +335,14 @@ class WorkspaceShellSnapshotRefreshTests(unittest.TestCase):
                 mod.NOT_COMMITTED,
             )
 
+    def test_git_head_acceptance_allows_only_exact_sha_or_one_terminal_newline(self):
+        source = SCRIPT.read_text()
+        self.assertIn('allowed={expected, expected + "\\n", expected + "\\r\\n"}', source)
+        self.assertIn('stdout not in allowed', source)
+        self.assertIn('optional terminal newline', source)
+        self.assertNotIn('stdout.strip()', source)
+        self.assertNotIn('stdout.rstrip()', source)
+
     def test_refresh_preserves_live_frontend_and_launcher_root_contract(self):
         source = SCRIPT.read_text()
         self.assertIn('frontend.get("authority_root","")', source)
