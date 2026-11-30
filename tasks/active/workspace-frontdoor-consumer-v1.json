@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-chat-executor-compatibility-v1",
-  "current_stage": "validate_and_merge_consumer",
+  "current_stage": "production_host_attestation_and_deploy",
   "acceptance_criteria": [
     "A dedicated durable task owns the consumer/deployment work rather than widening workspace-chat-executor-compatibility-v1.",
     "The consumer validates exact candidate schema, provenance, event identity, immutable canonical outbox/mirror equivalence, target task existence, replay state, and policy binding before any promotion decision.",
@@ -33,10 +33,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "7fedeaef61516b18150e53ad735ca179e44d85b4",
+      "base_sha": "a2400bffdf139d8ecadc18a27b690cbdaa8b21b6",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "7fedeaef61516b18150e53ad735ca179e44d85b4",
+        "checkpoint_sha": "0d3914380e987ecb24c589c61d1603ae372c1f43",
         "verified": true
       },
       "local": null,
@@ -84,7 +84,7 @@
     },
     {
       "id": "validate_and_merge_consumer",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -94,12 +94,22 @@
       "outputs": [
         "validated consumer implementation on workspace-control main"
       ],
-      "validation": [],
-      "resume_condition": "Exact-head validation passes and targeted diff contains only authorized paths."
+      "validation": [
+        {
+          "check": "Consumer implementation exact-head validation and merge",
+          "result": "PASS",
+          "evidence": [
+            "PR #730 merged to main as 0d3914380e987ecb24c589c61d1603ae372c1f43.",
+            "Workspace Control Validation run 46493679658 completed SUCCESS for head 1747a71cb63b7993255e0b9ec24ee371507156d9.",
+            "Consumer v1 remains PLAN_ONLY and cannot directly mutate authoritative task state."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "production_host_attestation_and_deploy",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "operator+chatgpt",
       "selected_executor": null,
       "selected_surface": "workspace-shell+human-terminal",
@@ -111,7 +121,16 @@
         "production deployment receipt/evidence",
         "post-deployment front-door acceptance"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Workspace Shell trusted task visibility",
+          "result": "FAIL",
+          "evidence": [
+            "workspace_shell_inspect returned TASK_NOT_FOUND for workspace-frontdoor-consumer-v1 across git/runtime/unit inspection operations.",
+            "The new task exists and is merged on GitHub main, so Workspace Shell's trusted authority root is stale and cannot authorize deployment without circular trust expansion."
+          ]
+        }
+      ],
       "resume_condition": "Host state is attested and an authorized privileged deployment surface is available."
     },
     {
@@ -144,16 +163,18 @@
   ],
   "artifacts": [],
   "validation": [],
-  "blockers": [],
-  "remaining_work": [
-    "Run exact-head validation for the consumer implementation and inspect the targeted diff.",
-    "Merge the validated consumer implementation.",
-    "Attest the production host and determine whether an admitted privileged deployment helper exists.",
-    "Deploy reviewed v0.3.0 through an authorized host surface and run post-deployment acceptance.",
-    "Update the parent compatibility task from verified evidence."
+  "blockers": [
+    "Workspace Shell's trusted authority root does not yet contain workspace-frontdoor-consumer-v1, so its privileged/runtime surfaces fail closed with TASK_NOT_FOUND.",
+    "Production v0.3.0 deployment therefore requires the existing HUMAN_TERMINAL root path unless Workspace Shell is independently refreshed by another already-authorized mechanism."
   ],
-  "next_safe_action": "Run exact-head Workspace Control validation for the consumer implementation. If green, merge the bounded implementation and proceed to production host attestation; do not perform root deployment until the existing privileged boundary is satisfied.",
+  "remaining_work": [
+    "Perform a bounded human-terminal deployment from exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree.",
+    "Run install_persistent.sh and verify_persistent.sh with the reviewed v0.3.0 service/tunnel packaging.",
+    "Re-run Workspace Control QUERY_STATUS and bounded UNDECIDED write smoke through ChatGPT after deployment.",
+    "Update the parent compatibility task from verified deployment/consumer evidence."
+  ],
+  "next_safe_action": "Use the explicit operator-authorized HUMAN_TERMINAL root path to deploy exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree, start the reviewed front-door services, and run verify_persistent.sh. Do not reuse an older Workspace Shell task or widen its helper/trust registry.",
   "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority.\\n2026-11-30 consumer contract implementation prepared under explicit operator authorization. v1 is deliberately PLAN_ONLY: it validates candidates and one-shot authority, persists replay receipts, and emits an exact promotion plan without editing authoritative tasks."
+  "last_surface": "github+workspace-shell",
+  "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority.\\n2026-11-30 consumer contract implementation prepared under explicit operator authorization. v1 is deliberately PLAN_ONLY: it validates candidates and one-shot authority, persists replay receipts, and emits an exact promotion plan without editing authoritative tasks.\n2026-11-30 consumer implementation merged: PR #730 -> main 0d3914380e987ecb24c589c61d1603ae372c1f43, validation 46493679658 SUCCESS. Workspace Shell attestation then failed closed with TASK_NOT_FOUND because its trusted authority root has not refreshed to the new task; deployment is therefore at the authorized HUMAN_TERMINAL root boundary."
 }
