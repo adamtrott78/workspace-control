@@ -1,0 +1,128 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-frontdoor-mcp-response-lifecycle-hotfix-v1",
+  "title": "Workspace Control front-door MCP v0.3 response lifecycle hotfix",
+  "status": "IN_PROGRESS",
+  "goal": "Fix the front-door MCP v0.3 authenticated Streamable HTTP response lifecycle so initialize/tool requests return complete protocol-valid JSON responses before per-request server/transport cleanup, then validate, obtain fresh independent authority-sensitive review, merge, and redeploy without changing provenance, persistence, sandbox, or UNDECIDED authority semantics.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "workspace-frontdoor-consumer-v1",
+  "current_stage": "implement_and_validate_response_lifecycle_hotfix",
+  "acceptance_criteria": [
+    "Authenticated MCP initialize returns HTTP 200 with Content-Type application/json and a non-empty valid JSON-RPC initialize response.",
+    "Per-request MCP server/transport cleanup occurs only after the HTTP response is finished or closed, without leaking per-request resources.",
+    "Unauthenticated loopback traffic remains rejected before MCP parsing.",
+    "No change is made to candidate provenance, canonical outbox semantics, mirror recovery, sandbox boundaries, execution authority, or UNDECIDED-only write semantics.",
+    "Regression tests assert response status, content type, non-empty JSON body, matching JSON-RPC id, and valid initialize result.",
+    "Workspace Control Validation succeeds on the exact implementation head.",
+    "A fresh independent authority-sensitive review is bound to the exact validated head/tree before merge.",
+    "Production redeployment uses only the independently reviewed merged hotfix bytes and re-runs tunnel readiness, QUERY_STATUS, and bounded UNDECIDED write smoke."
+  ],
+  "constraints": [
+    "Mutation scope is limited to this task capsule/handoff plus the front-door server response lifecycle and its focused tests.",
+    "Do not change installer, systemd sandbox, tunnel profile, hop-auth model, consumer policy, authority schemas, Workspace Shell trust, or unrelated code.",
+    "Do not treat the operator authorization, ChatGPT text, MCP provenance, or candidate persistence as authority to promote or execute front-door candidates.",
+    "Preserve transport-authenticated openai/session provenance and fail-closed behavior.",
+    "Fresh independent review must be performed by a separate reviewer after validation and must bind the exact current head/tree."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "01b8c52524b81be52318ba4c3c12dcc7e071fe49",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "01b8c52524b81be52318ba4c3c12dcc7e071fe49",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-frontdoor-mcp-response-lifecycle-hotfix-v1.json",
+        "tasks/active/workspace-frontdoor-mcp-response-lifecycle-hotfix-v1.md",
+        "plugins/workspace-control-frontdoor-mcp/server.js",
+        "plugins/workspace-control-frontdoor-mcp/test/core.test.js"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "implement_and_validate_response_lifecycle_hotfix",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "workspace-control@01b8c52524b81be52318ba4c3c12dcc7e071fe49",
+        "production diagnostic: authenticated initialize returned 200 with Content-Length 0 and no Content-Type",
+        "@modelcontextprotocol/sdk 1.20.2 transport send() emits application/json asynchronously after handleRequest() dispatch",
+        "explicit operator authorization in current conversation"
+      ],
+      "outputs": [
+        "minimal server lifecycle fix",
+        "regression tests",
+        "exact-head validation evidence"
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "fresh_independent_authority_sensitive_review",
+      "status": "PLANNED",
+      "execution_owner": "independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "validated exact implementation head/tree"
+      ],
+      "outputs": [
+        "WORKSPACE_CONTROL_REVIEW_DISPOSITION_V1 bound to exact head/tree"
+      ],
+      "validation": [],
+      "resume_condition": "Implementation validation succeeds."
+    },
+    {
+      "id": "merge_and_redeploy",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "github+human-terminal",
+      "inputs": [
+        "consumed NO_BLOCKING_FINDING disposition"
+      ],
+      "outputs": [
+        "merged hotfix",
+        "production redeployment",
+        "post-deployment acceptance"
+      ],
+      "validation": [],
+      "resume_condition": "Fresh independent review is consumed with NO_BLOCKING_FINDING."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "authorization-2026-11-30-response-lifecycle-hotfix",
+      "kind": "operator_authorization",
+      "identity": "explicit-user-go-frontdoor-v03-response-lifecycle-hotfix",
+      "required_for_resume": true,
+      "evidence": [
+        "Operator explicitly authorized a narrowly scoped Workspace Control front-door MCP v0.3 response-lifecycle hotfix task covering server.js, its tests, validation, fresh independent review, merge, and production redeployment.",
+        "Operator explicitly preserved all existing authority and UNDECIDED semantics."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [
+    "Implementation must pass exact-head validation and fresh independent authority-sensitive review before merge/redeployment."
+  ],
+  "remaining_work": [
+    "Implement the minimal response-lifecycle cleanup fix and strengthen the authenticated initialize regression test.",
+    "Run Workspace Control Validation on the exact implementation head.",
+    "Request and consume a fresh independent authority-sensitive review bound to the exact validated head/tree.",
+    "Merge only after NO_BLOCKING_FINDING is consumed, then redeploy exact reviewed bytes and run production acceptance."
+  ],
+  "next_safe_action": "Implement only the authorized server.js response-lifecycle cleanup change and focused test assertions, validate the exact head, then request fresh independent authority-sensitive review. Do not merge or redeploy before a consumed NO_BLOCKING_FINDING.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "Created from explicit operator authorization after production diagnostics proved that authenticated initialize returned HTTP 200 with Content-Length 0 and no Content-Type while the tunnel and MCP services were otherwise healthy."
+}
