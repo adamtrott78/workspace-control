@@ -2,16 +2,14 @@
 
 ## Problem
 
-Workspace Shell intentionally separates:
+Workspace Shell separates the root-owned task-authority snapshot at
+`/etc/workspace-shell/authority` from the root-owned executable
+workspace-control snapshot at `/srv/workspace-shell/workspace-control`.
+Both are immutable between operator refreshes. Without a bounded refresh,
+new tasks can return `TASK_NOT_FOUND` and existing tasks can bind a source
+SHA that is absent from the installed execution snapshot.
 
-- the root-owned task-authority snapshot at `/etc/workspace-shell/authority`; and
-- the root-owned executable workspace-control snapshot at `/srv/workspace-shell/workspace-control`.
-
-Both are immutable between operator refreshes. That preserves provenance, but it also means a newly-created durable task can return `TASK_NOT_FOUND`, and a task whose exact repository checkpoint differs from the installed execution snapshot can return `SOURCE_SHA_MISMATCH`.
-
-The old multirepo upgrade path could refresh these snapshots, but it was coupled to PADataset/runtime migration and was too broad for routine workspace-control task turnover.
-
-## Supported refresh
+## Transaction model
 
 Use:
 
@@ -22,16 +20,45 @@ bash plugins/workspace-shell/install/refresh_workspace_control_snapshots_v1.sh \
   <task-id> [task-id ...]
 ```
 
-The operator checkout must be clean and exactly at `<authority-sha>`. The requested execution commit must already exist in that checkout.
+The command must be launched by the normal operator user. Before any live
+prestate SHA is read or any backup is created, it relaunches through the
+root transaction runner in
+`workspace_shell_snapshot_refresh_txn.py`. The root parent:
 
-Every requested task must:
+1. creates/verifies the fixed root-owned host lock at
+   `/run/workspace-shell-control/workspace-control-snapshot-refresh.lock`;
+2. acquires a nonblocking exclusive `flock`;
+3. keeps that lock in the root parent for the full child lifetime; and
+4. drops the child back to the original operator UID/GID.
 
-- exist at `tasks/active/<task-id>.json`;
-- be `IN_PROGRESS`;
-- contain exactly one `workspace-control` repository binding; and
-- bind that repository to the requested execution SHA.
+The child verifies that a different process still holds the lock. A caller
+cannot bypass serialization merely by setting the lock-held environment flag.
 
-All requested tasks therefore share one exact workspace-control execution snapshot. The current Workspace Shell launcher still has one execution snapshot per target repository; this command does not pretend otherwise.
+Only one refresh can therefore enter live prestate read, backup, service
+stop/swap, local acceptance, receipt commit, cleanup, or rollback at a time.
+Rollback finishes before the root lock is released, so a stale rollback cannot
+clobber a later committed refresh.
+
+## Task/source binding
+
+The operator checkout must be clean and exactly at `<authority-sha>`.
+Every requested task must be `IN_PROGRESS`, have exactly one
+`workspace-control` repository binding, and bind that repository to the
+requested execution SHA.
+
+The launcher still has one workspace-control execution snapshot, so every task
+in one refresh must agree on that exact execution SHA.
+
+## Collision-proof transaction identity
+
+After acquiring the host lock, the refresh creates a root-owned randomized
+transaction directory with `tempfile.mkdtemp` under
+`/var/lib/workspace-shell/upgrades/`. Its basename is the transaction ID.
+
+The backup is stored inside that unique directory. The receipt is named from
+the same transaction ID under `/var/lib/workspace-shell/commissioning/` and
+is committed with `O_CREAT|O_EXCL|O_NOFOLLOW`, followed by file and directory
+`fsync`. Existing receipts are never overwritten.
 
 ## Mutation scope
 
@@ -40,31 +67,29 @@ The refresh changes only:
 - `/etc/workspace-shell/authority`
 - `/srv/workspace-shell/workspace-control`
 
-It does **not** modify:
+It does not modify runtime/plugin code, helper registry, operator trust stores,
+PADataset/scientific state, or boot enablement.
 
-- Workspace Shell runtime/plugin code;
-- helper registry;
-- operator trusted issuers or revocations;
-- PADataset or scientific state;
-- boot enablement.
+The four Workspace Shell services are stopped only for the atomic snapshot
+swap and restarted before acceptance.
 
-The four Workspace Shell services are stopped only for the atomic snapshot swap, then restarted. A pre-refresh backup is retained under `/var/lib/workspace-shell/upgrades/`.
+## Acceptance and rollback
 
-## Acceptance
+After the swap, every requested task must pass the local mTLS
+`workspace_shell_inspect` / `git_head` call against the exact requested
+execution SHA. Any failure before receipt commit rolls back to the transaction's
+private backup while the host-wide lock is still held.
 
-After the swap, the script calls the local mTLS Workspace Shell endpoint for every requested task using:
+The regression harness covers:
 
-- tool: `workspace_shell_inspect`
-- target: `workspace-control`
-- operation: `git_head`
-- expected SHA: the exact requested execution SHA
-
-The refresh is accepted only if each task passes both the authority gate and the execution-source SHA gate. Any failure before commit triggers rollback to the previous snapshots.
-
-A root-owned 0600 receipt is written under `/var/lib/workspace-shell/commissioning/`.
+- a second concurrent refresh being denied entry to the mutation window;
+- rollback completing before the lock is released, preventing stale rollback
+  from overwriting a later transaction;
+- unique transaction IDs even for immediate same-time allocations; and
+- exclusive, non-overwriting receipt commit.
 
 ## Security boundary
 
-This is an operator-side synchronization primitive, not an execution-authority minting primitive. It does not create tasks, alter task contents, enable privileged helpers, or make ChatGPT/MCP capable of signing root approvals.
-
-Future work may expose this exact operation through a separately reviewed operator-signed helper, but that requires an explicit authority design and must not be smuggled into this refresh.
+This remains an operator-side synchronization primitive. It does not create or
+change task authority, enable privileged helpers, alter trusted issuers, or
+give ChatGPT/MCP a root-signing capability.

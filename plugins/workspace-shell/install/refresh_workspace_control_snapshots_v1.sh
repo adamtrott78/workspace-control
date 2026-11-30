@@ -14,16 +14,35 @@ TASK_IDS=("$@")
 [[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected authority SHA must be a full lowercase Git SHA"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected execution SHA must be a full lowercase Git SHA"
 [ "${#TASK_IDS[@]}" -gt 0 ] || fail "usage: refresh_workspace_control_snapshots_v1.sh <authority-sha> <execution-sha> <task-id> [task-id ...]"
-
 for task_id in "${TASK_IDS[@]}"; do
   [[ "$task_id" =~ ^[a-z0-9][a-z0-9._-]{2,100}$ ]] || fail "invalid task_id: $task_id"
 done
+[ "$(id -u)" -ne 0 ] || fail "run as the normal operator user, not root"
 
-if [ "$(id -u)" -eq 0 ]; then
-  fail "run as the normal operator user, not root"
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+TXN_HELPER="$SCRIPT_DIR/workspace_shell_snapshot_refresh_txn.py"
+ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd -P)"
+LOCK_FILE="/run/workspace-shell-control/workspace-control-snapshot-refresh.lock"
+
+[ -f "$TXN_HELPER" ] || fail "transaction helper missing"
+
+if [ "${WORKSPACE_SHELL_REFRESH_LOCK_HELD:-}" != "1" ]; then
+  OP_UID="$(id -u)"
+  OP_GID="$(id -g)"
+  set +e
+  sudo /usr/bin/python3 -I "$TXN_HELPER" run     --lock-file "$LOCK_FILE"     --operator-uid "$OP_UID"     --operator-gid "$OP_GID"     --cwd "$ROOT"     --script "$SCRIPT_PATH"     "$EXPECTED_AUTHORITY_SHA" "$EXPECTED_EXEC_SHA" "${TASK_IDS[@]}"
+  rc=$?
+  set -e
+  if [ "$rc" -eq 75 ]; then
+    fail "another workspace-control snapshot refresh already holds the host-wide lock"
+  fi
+  exit "$rc"
 fi
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
+[ "${WORKSPACE_SHELL_REFRESH_LOCK_FILE:-}" = "$LOCK_FILE" ] || fail "transaction lock-file binding mismatch"
+/usr/bin/python3 -I "$TXN_HELPER" check-held --lock-file "$LOCK_FILE"   || fail "host-wide transaction lock is not held by the root transaction runner"
+
 [ -d "$ROOT/.git" ] || [ -f "$ROOT/.git" ] || fail "script must run from a workspace-control Git checkout"
 [ "$(git -C "$ROOT" rev-parse HEAD)" = "$EXPECTED_AUTHORITY_SHA" ] || fail "operator checkout HEAD differs from expected authority SHA"
 [ -z "$(git -C "$ROOT" status --porcelain=v1 --untracked-files=normal)" ] || fail "operator checkout must be clean"
@@ -33,10 +52,8 @@ AUTHORITY_ROOT="/etc/workspace-shell/authority"
 EXECUTION_ROOT="/srv/workspace-shell/workspace-control"
 FRONTEND_CONFIG="/etc/workspace-shell/frontend.json"
 LAUNCHER_CONFIG="/etc/workspace-shell/job-launcher.json"
+UPGRADE_ROOT="/var/lib/workspace-shell/upgrades"
 RECEIPT_ROOT="/var/lib/workspace-shell/commissioning"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-BACKUP="/var/lib/workspace-shell/upgrades/workspace-control-snapshot-refresh-v1-${STAMP}-${EXPECTED_AUTHORITY_SHA:0:12}"
-RECEIPT="$RECEIPT_ROOT/workspace-control-snapshot-refresh-v1-${STAMP}-${EXPECTED_AUTHORITY_SHA:0:12}.json"
 SERVICES=(
   workspace-shell-job-launcher.service
   workspace-shell-root-broker.service
@@ -44,7 +61,7 @@ SERVICES=(
   workspace-shell-tunnel.service
 )
 
-for cmd in git python3 sudo systemctl curl sha256sum mktemp cp mv rm chmod chown install; do
+for cmd in git python3 sudo systemctl curl sha256sum mktemp cp mv rm chmod chown install readlink; do
   command -v "$cmd" >/dev/null 2>&1 || fail "required command missing: $cmd"
 done
 
@@ -105,14 +122,23 @@ for svc in "${SERVICES[@]}"; do
   [ "$enabled" != "enabled" ] || fail "$svc is unexpectedly boot-enabled"
 done
 
+# The root transaction runner already holds the host-wide lock here. No live
+# prestate or backup is read/created before that lock is proven held.
 PRE_AUTHORITY_SHA="$(sudo git -c safe.directory="$AUTHORITY_ROOT" -C "$AUTHORITY_ROOT" rev-parse HEAD)"
 PRE_EXEC_SHA="$(sudo git -c safe.directory="$EXECUTION_ROOT" -C "$EXECUTION_ROOT" rev-parse HEAD)"
+
+sudo install -d -o root -g root -m 0700 "$UPGRADE_ROOT" "$RECEIPT_ROOT"
+TX_ROOT="$(sudo /usr/bin/python3 -I "$TXN_HELPER" allocate --root "$UPGRADE_ROOT")"
+TX_ID="$(basename "$TX_ROOT")"
+BACKUP="$TX_ROOT/backup"
+RECEIPT="$RECEIPT_ROOT/${TX_ID}.json"
+sudo install -d -o root -g root -m 0700 "$BACKUP"
 
 TMP="$(mktemp -d /tmp/workspace-shell-wc-refresh.XXXXXX)"
 AUTH_FETCH="$TMP/authority"
 EXEC_FETCH="$TMP/execution"
-AUTH_NEXT="$AUTHORITY_ROOT.next.$$"
-EXEC_NEXT="$EXECUTION_ROOT.next.$$"
+AUTH_NEXT="$AUTHORITY_ROOT.next.$TX_ID"
+EXEC_NEXT="$EXECUTION_ROOT.next.$TX_ID"
 MUTATION_STARTED=0
 COMMITTED=0
 
@@ -172,7 +198,6 @@ sudo chmod -R a+rX,go-w "$AUTH_NEXT" "$EXEC_NEXT"
 [ "$(sudo git -c safe.directory="$AUTH_NEXT" -C "$AUTH_NEXT" rev-parse HEAD)" = "$EXPECTED_AUTHORITY_SHA" ] || fail "root-owned staged authority SHA mismatch"
 [ "$(sudo git -c safe.directory="$EXEC_NEXT" -C "$EXEC_NEXT" rev-parse HEAD)" = "$EXPECTED_EXEC_SHA" ] || fail "root-owned staged execution SHA mismatch"
 
-sudo install -d -o root -g root -m 0700 "$BACKUP"
 sudo cp -a "$AUTHORITY_ROOT" "$BACKUP/authority"
 sudo cp -a "$EXECUTION_ROOT" "$BACKUP/workspace-control"
 
@@ -256,19 +281,19 @@ POST_EXEC_SHA="$(sudo git -c safe.directory="$EXECUTION_ROOT" -C "$EXECUTION_ROO
 [ "$POST_AUTHORITY_SHA" = "$EXPECTED_AUTHORITY_SHA" ] || fail "post-refresh authority SHA mismatch"
 [ "$POST_EXEC_SHA" = "$EXPECTED_EXEC_SHA" ] || fail "post-refresh execution SHA mismatch"
 
-sudo install -d -o root -g root -m 0700 "$RECEIPT_ROOT"
 TMP_RECEIPT="$(mktemp "$TMP/receipt.XXXXXX.json")"
-python3 -I - "$TMP_RECEIPT" "$PRE_AUTHORITY_SHA" "$PRE_EXEC_SHA" "$POST_AUTHORITY_SHA" "$POST_EXEC_SHA" "$BACKUP" "${TASK_IDS[@]}" <<'PY'
+python3 -I - "$TMP_RECEIPT" "$TX_ID" "$PRE_AUTHORITY_SHA" "$PRE_EXEC_SHA" "$POST_AUTHORITY_SHA" "$POST_EXEC_SHA" "$BACKUP" "${TASK_IDS[@]}" <<'PY'
 import datetime as dt
 import json
 import pathlib
 import sys
 
 out=pathlib.Path(sys.argv[1])
-pre_auth, pre_exec, post_auth, post_exec, backup = sys.argv[2:7]
-tasks=sys.argv[7:]
+tx_id, pre_auth, pre_exec, post_auth, post_exec, backup = sys.argv[2:8]
+tasks=sys.argv[8:]
 payload={
     "schema":"workspace-shell-workspace-control-snapshot-refresh.v1",
+    "transaction_id":tx_id,
     "timestamp_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
     "pre_authority_sha":pre_auth,
     "pre_execution_sha":pre_exec,
@@ -282,14 +307,17 @@ payload={
     "padataset_mutated":False,
     "services_active":True,
     "boot_enablement_changed":False,
+    "host_wide_lock_held":True,
     "local_task_acceptance":"PASS",
 }
 out.write_text(json.dumps(payload, indent=2, sort_keys=True)+"\n")
 PY
-sudo install -o root -g root -m 0600 "$TMP_RECEIPT" "$RECEIPT"
+
+sudo /usr/bin/python3 -I "$TXN_HELPER" commit-receipt   --source "$TMP_RECEIPT"   --destination "$RECEIPT"
 
 COMMITTED=1
 echo "WORKSPACE_SHELL_WORKSPACE_CONTROL_SNAPSHOT_REFRESH=PASS"
+echo "TRANSACTION_ID=$TX_ID"
 echo "AUTHORITY_SHA=$POST_AUTHORITY_SHA"
 echo "EXECUTION_SHA=$POST_EXEC_SHA"
 printf 'TASK_ID=%s\n' "${TASK_IDS[@]}"
