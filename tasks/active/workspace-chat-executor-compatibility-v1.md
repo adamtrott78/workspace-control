@@ -5,7 +5,7 @@ Derived human-readable view.
 
 Authoritative capsule: tasks/active/workspace-chat-executor-compatibility-v1.json
 
-If this view disagrees with the JSON capsule or verified durable evidence, trust the capsule plus verified evidence.
+If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
 
 ## Task
 
