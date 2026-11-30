@@ -365,6 +365,14 @@ test("direct forged loopback MCP traffic is rejected but hop-authenticated traff
       body,
     });
     assert.equal(authenticated.status, 200);
+    assert.match(authenticated.headers.get("content-type") ?? "", /^application\/json\b/);
+    const responseText = await authenticated.text();
+    assert.notEqual(responseText, "");
+    const response = JSON.parse(responseText);
+    assert.equal(response.jsonrpc, "2.0");
+    assert.equal(response.id, 1);
+    assert.equal(response.result?.serverInfo?.name, "workspace-control-frontdoor");
+    assert.equal(response.result?.serverInfo?.version, "0.3.0");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
