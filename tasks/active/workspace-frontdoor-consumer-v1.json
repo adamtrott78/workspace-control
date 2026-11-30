@@ -1,0 +1,149 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-frontdoor-consumer-v1",
+  "title": "Workspace Control front-door candidate consumer and production deployment v1",
+  "status": "IN_PROGRESS",
+  "goal": "Implement and validate a deterministic fail-closed consumer for FRONTDOOR_MCP_* UNDECIDED candidates, then deploy the independently reviewed Workspace Control front-door MCP v0.3.0 to the production host without allowing candidate persistence or conversational text to create execution authority.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "workspace-chat-executor-compatibility-v1",
+  "current_stage": "freeze_consumer_contract",
+  "acceptance_criteria": [
+    "A dedicated durable task owns the consumer/deployment work rather than widening workspace-chat-executor-compatibility-v1.",
+    "The consumer validates exact candidate schema, provenance, event identity, immutable canonical outbox/mirror equivalence, target task existence, replay state, and policy binding before any promotion decision.",
+    "The consumer defaults to HOLD/UNDECIDED when no separately authoritative promotion policy binding exists; candidate existence, ChatGPT prose, MCP metadata, GitHub comments, and model reasoning never create authority.",
+    "Any future authoritative effect requires an explicit reviewed authority artifact bound to candidate digest, target task, exact effect, expected task checkpoint, nonce/idempotency key, and one-use semantics.",
+    "Replay, duplicate, missing-target, schema/provenance tampering, candidate/mirror mismatch, stale expected checkpoint, unsupported effect, or missing authority fail closed without authoritative task mutation.",
+    "Consumer tests cover valid inspection, default HOLD, tampering, replay/idempotency, missing target, mirror mismatch, stale checkpoint, unsupported authority/effect, and deterministic output.",
+    "Production front-door MCP deployment uses only reviewed mainline bytes from PR #727 lineage, clean lockfile-bound dependencies, dedicated service identities, authenticated local hop, retry-safe crash durability, and the reviewed systemd sandbox.",
+    "Runtime activation is performed only through an authorized host operation surface; if no admitted privileged helper exists, the task stops at a HUMAN_TERMINAL root boundary with an exact bounded install/verify block.",
+    "Post-deployment acceptance re-runs health, unauthenticated-loopback rejection, persistent service verification, and ordinary Workspace Control QUERY_STATUS plus bounded UNDECIDED write smoke.",
+    "The original compatibility task is updated only after verified consumer/deployment evidence exists."
+  ],
+  "constraints": [
+    "Do not modify workspace-chat-executor-compatibility-v1 except through its own allowed task-state scope after verified evidence exists.",
+    "Do not create a general execution-authority bridge from ChatGPT, MCP candidate persistence, GitHub comments, or model reasoning.",
+    "Do not auto-promote SUBMIT_TASK, PROVIDE_DECISION, or CANCEL_REQUEST merely because authentic ChatGPT provenance is present.",
+    "Keep consumer implementation deterministic and dependency-light; prefer Python standard library and existing Workspace Control schemas/procedures.",
+    "Do not add arbitrary shell/Git/runtime execution to the front-door MCP service.",
+    "Do not widen Workspace Shell helper/trust registries unless separately reviewed authority already permits that exact change.",
+    "Production root mutation must obey the existing Workspace Shell/human-terminal privilege boundary."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "7fedeaef61516b18150e53ad735ca179e44d85b4",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "7fedeaef61516b18150e53ad735ca179e44d85b4",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-frontdoor-consumer-v1.json",
+        "tasks/active/workspace-frontdoor-consumer-v1.md",
+        "scripts/workspace_control_frontdoor_consumer.py",
+        "schemas/frontdoor_mcp_consumer_authority.v1.schema.json",
+        "policies/frontdoor_mcp_consumer.v1.json",
+        "procedures/frontdoor_mcp_consumer.md",
+        "tests/test_workspace_control_frontdoor_consumer.py"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "freeze_consumer_contract",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "workspace-control@7fedeaef61516b18150e53ad735ca179e44d85b4",
+        "frontdoor MCP v0.3.0 on main from reviewed PR #727",
+        "queued implementation intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751",
+        "explicit operator authorization in current conversation"
+      ],
+      "outputs": [
+        "fail-closed consumer policy contract",
+        "authority-artifact schema",
+        "deterministic consumer implementation and tests"
+      ],
+      "validation": [],
+      "resume_condition": "Consumer contract is versioned, testable, and grants no authority from candidate existence alone."
+    },
+    {
+      "id": "validate_and_merge_consumer",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "freeze_consumer_contract"
+      ],
+      "outputs": [
+        "validated consumer implementation on workspace-control main"
+      ],
+      "validation": [],
+      "resume_condition": "Exact-head validation passes and targeted diff contains only authorized paths."
+    },
+    {
+      "id": "production_host_attestation_and_deploy",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "workspace-shell+human-terminal",
+      "inputs": [
+        "validated consumer implementation",
+        "reviewed front-door MCP v0.3.0 mainline"
+      ],
+      "outputs": [
+        "production deployment receipt/evidence",
+        "post-deployment front-door acceptance"
+      ],
+      "validation": [],
+      "resume_condition": "Host state is attested and an authorized privileged deployment surface is available."
+    },
+    {
+      "id": "compatibility_task_handoff",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github+workspace-control",
+      "inputs": [
+        "verified consumer/deployment evidence"
+      ],
+      "outputs": [
+        "updated workspace-chat-executor-compatibility-v1 next-safe-action and blocker state"
+      ],
+      "validation": [],
+      "resume_condition": "Consumer and production deployment are both verified."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "authorization-2026-11-30",
+      "kind": "operator_authorization",
+      "identity": "explicit-user-go-consumer-and-reviewed-v0.3-production-deployment",
+      "required_for_resume": true,
+      "evidence": [
+        "Operator explicitly authorized the separately scoped deterministic FRONTDOOR_MCP candidate consumer implementation and deployment of reviewed Workspace Control front-door MCP v0.3.0.",
+        "Authorization does not change the invariant that front-door candidates remain non-authoritative until a separate policy-owned authority artifact permits an exact effect."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Implement the fail-closed consumer contract, authority schema, procedure, and tests.",
+    "Validate and merge the consumer implementation.",
+    "Attest the production host and determine whether an admitted privileged deployment helper exists.",
+    "Deploy reviewed v0.3.0 through an authorized host surface and run post-deployment acceptance.",
+    "Update the parent compatibility task from verified evidence."
+  ],
+  "next_safe_action": "Create and validate the fail-closed consumer implementation under the exact allowed mutation scope. Do not deploy or mutate authoritative target tasks until the consumer contract is validated and the host privilege boundary is satisfied.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority."
+}
