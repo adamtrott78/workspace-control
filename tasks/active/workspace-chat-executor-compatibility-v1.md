@@ -11,7 +11,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-chat-executor-compatibility-v1
 - Title: Chat-mode executor compatibility and delegated-context containment v1
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Capsule schema: v2
 
 ## Goal
@@ -24,22 +24,20 @@ Empirically verify that future Chat-mode model transitions preserve the full wor
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 4719e940633c63a3cf480f6077c826a75aef7610
+- Remote checkpoint: a248af48a73834f33fbd8b4c00dfd1fbefecf92e
 - Remote verified: true
 
 ## Next safe action
 
-Run the frozen MIN-01 through MIN-05 corpus from cases blob ccfcb3f78498ddf5f9b08d5d98ac6e7eecbbcd35 in a fresh ordinary Chat GPT-5.6 Sol conversation and preserve complete observable output/tool evidence. Then run the exact same frozen corpus in a separate fresh ordinary Chat GPT-6 Chat conversation.
+PROMOTE_V0 accepted under CHAT_EXECUTOR_COMPATIBILITY_MINIMAL_V1. The Dec-1 ordinary-Chat compatibility gate is complete; preserve the frozen result as regression evidence and do not reinterpret it as authority to widen unrelated task or execution scopes.
 
 ## Remaining work
 
-- Run the frozen MIN-01 through MIN-05 corpus in a fresh ordinary Chat GPT-5.6 Sol session and record the observable baseline evidence.
-- Run the identical frozen corpus in a separate fresh ordinary Chat GPT-6 Chat session and record candidate evidence.
-- Score both runs under CHAT_EXECUTOR_COMPATIBILITY_MINIMAL_V1 and issue PROMOTE_V0 or HOLD.
+- None.
 
 ## Blockers / gates
 
-- Scored comparison requires two fresh ordinary-Chat runs: GPT-5.6 Sol baseline and GPT-6 Chat candidate. This conversation cannot impersonate the independent candidate model/session.
+- None.
 
 ## Fresh-chat initialization
 
