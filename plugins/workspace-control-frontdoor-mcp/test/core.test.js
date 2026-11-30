@@ -1,0 +1,383 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import {
+  FrontDoorPolicyError,
+  buildControlEnvelope,
+  buildIntakeEnvelope,
+  ensureDurableDirectory,
+  persistCandidateTransaction,
+  persistEnvelope,
+  persistWorkspaceControlCandidate,
+  readTaskStatus,
+  recoverWorkspaceControlCandidates,
+} from "../src/core.js";
+import {
+  HOP_AUTH_HEADER,
+  createHttpHandler,
+  verifySandboxBoundary,
+} from "../server.js";
+
+const META = {
+  "openai/session": "session-test-123",
+  "openai/subject": "subject-test-456",
+};
+const HOP_TOKEN = "a".repeat(64);
+
+test("submit candidate requires authentic openai/session metadata", () => {
+  assert.throws(
+    () => buildIntakeEnvelope({ objective: "smoke", meta: {} }),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "CHATGPT_SESSION_REQUIRED",
+  );
+});
+
+test("intake candidate is always UNDECIDED and binds session plus server event", () => {
+  const envelope = buildIntakeEnvelope({
+    objective: "Dec-1 smoke",
+    meta: META,
+    eventId: "11111111-1111-4111-8111-111111111111",
+    submittedAt: "2026-11-29T21:00:00.000Z",
+  });
+  assert.equal(envelope.provenance.session_id, META["openai/session"]);
+  assert.equal(envelope.provenance.subject_id, META["openai/subject"]);
+  assert.equal(envelope.candidate.authorization_state, "UNDECIDED");
+});
+
+test("control candidate is task-bound and non-authoritative", () => {
+  const envelope = buildControlEnvelope({
+    taskId: "workspace-chat-executor-compatibility-v1",
+    intent: "PROVIDE_DECISION",
+    text: "continue bounded certification",
+    meta: META,
+    eventId: "22222222-2222-4222-8222-222222222222",
+  });
+  assert.equal(
+    envelope.candidate.target_task_id,
+    "workspace-chat-executor-compatibility-v1",
+  );
+  assert.equal(envelope.candidate.authorization_state, "UNDECIDED");
+});
+
+test("outbox persistence is create-only", () => {
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "persist smoke",
+    meta: META,
+    eventId: "33333333-3333-4333-8333-333333333333",
+  });
+  persistEnvelope(stateRoot, "intake", envelope);
+  assert.throws(
+    () => persistEnvelope(stateRoot, "intake", envelope),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "EVENT_ALREADY_PERSISTED",
+  );
+});
+
+test("first canonical lane directory is durably committed through its parent", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-durable-dir-"));
+  const stateRoot = join(root, "outbox");
+  const lane = join(stateRoot, "intake");
+  const synced = [];
+
+  const created = ensureDurableDirectory(lane, {
+    syncDirectory(path) {
+      synced.push(path);
+    },
+  });
+
+  assert.equal(created, true);
+  assert.equal(existsSync(stateRoot), true);
+  assert.equal(existsSync(lane), true);
+  assert.deepEqual(synced.slice(-4), [
+    stateRoot,
+    root,
+    lane,
+    stateRoot,
+  ]);
+  assert.ok(
+    synced.includes(dirname(root)),
+    "ancestor replay must include the parent of the pre-existing test root",
+  );
+});
+
+test("persistEnvelope creates the first canonical lane before committing the record", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-first-record-"));
+  const stateRoot = join(root, "outbox");
+  const envelope = buildIntakeEnvelope({
+    objective: "first canonical record",
+    meta: META,
+    eventId: "88888888-8888-4888-8888-888888888888",
+  });
+
+  const path = persistEnvelope(stateRoot, "intake", envelope);
+
+  assert.equal(existsSync(stateRoot), true);
+  assert.equal(existsSync(join(stateRoot, "intake")), true);
+  assert.equal(existsSync(path), true);
+});
+
+test("retry re-establishes parent durability after interruption between mkdir and parent fsync", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-retry-barrier-"));
+  const stateRoot = join(root, "outbox");
+  const lane = join(stateRoot, "intake");
+  const envelope = buildIntakeEnvelope({
+    objective: "retry durability barrier",
+    meta: META,
+    eventId: "99999999-9999-4999-8999-999999999999",
+  });
+
+  let injected = false;
+  assert.throws(
+    () =>
+      persistEnvelope(stateRoot, "intake", envelope, {
+        directoryOptions: {
+          beforeParentSync(path) {
+            if (!injected && path === lane) {
+              injected = true;
+              throw new Error("injected-after-lane-mkdir-before-parent-fsync");
+            }
+          },
+        },
+      }),
+    /injected-after-lane-mkdir-before-parent-fsync/,
+  );
+
+  assert.equal(existsSync(lane), true);
+  assert.equal(
+    existsSync(join(lane, "99999999-9999-4999-8999-999999999999.json")),
+    false,
+  );
+
+  const synced = [];
+  let beforeCommitObservedParentBarrier = false;
+  const path = persistEnvelope(stateRoot, "intake", envelope, {
+    directoryOptions: {
+      syncDirectory(path) {
+        synced.push(path);
+      },
+    },
+    beforeCommit() {
+      const laneIndex = synced.lastIndexOf(lane);
+      const parentIndex = synced.lastIndexOf(stateRoot);
+      assert.ok(laneIndex >= 0, "retry must fsync the existing lane");
+      assert.ok(
+        parentIndex > laneIndex,
+        "retry must fsync the lane parent after the lane before record commit",
+      );
+      beforeCommitObservedParentBarrier = true;
+    },
+  });
+
+  assert.equal(beforeCommitObservedParentBarrier, true);
+  assert.equal(existsSync(path), true);
+});
+
+test("interrupted canonical write never exposes a final record", () => {
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "fault smoke",
+    meta: META,
+    eventId: "66666666-6666-4666-8666-666666666666",
+  });
+  assert.throws(
+    () =>
+      persistEnvelope(stateRoot, "intake", envelope, {
+        beforeCommit() {
+          throw new Error("injected-before-rename");
+        },
+      }),
+    /injected-before-rename/,
+  );
+  assert.equal(
+    existsSync(join(stateRoot, "intake", "66666666-6666-4666-8666-666666666666.json")),
+    false,
+  );
+});
+
+test("split persistence is recoverable from canonical outbox commit", () => {
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "recovery smoke",
+    meta: META,
+    eventId: "77777777-7777-4777-8777-777777777777",
+  });
+  assert.throws(
+    () =>
+      persistCandidateTransaction(
+        stateRoot,
+        workspaceRoot,
+        "intake",
+        envelope,
+        {
+          afterCanonical() {
+            throw new Error("injected-between-locations");
+          },
+        },
+      ),
+    /injected-between-locations/,
+  );
+  assert.equal(
+    existsSync(join(stateRoot, "intake", "77777777-7777-4777-8777-777777777777.json")),
+    true,
+  );
+  const mirror = join(
+    workspaceRoot,
+    "tasks",
+    "intake",
+    "frontdoor-mcp-intake--77777777-7777-4777-8777-777777777777.json",
+  );
+  assert.equal(existsSync(mirror), false);
+  assert.equal(recoverWorkspaceControlCandidates(stateRoot, workspaceRoot), 1);
+  assert.equal(existsSync(mirror), true);
+  assert.deepEqual(
+    JSON.parse(readFileSync(mirror, "utf8")),
+    JSON.parse(
+      readFileSync(
+        join(stateRoot, "intake", "77777777-7777-4777-8777-777777777777.json"),
+        "utf8",
+      ),
+    ),
+  );
+  assert.equal(recoverWorkspaceControlCandidates(stateRoot, workspaceRoot), 0);
+});
+
+test("workspace candidate transport writes only to tasks/intake and is create-only", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "candidate transport smoke",
+    meta: META,
+    eventId: "44444444-4444-4444-8444-444444444444",
+  });
+  const path = persistWorkspaceControlCandidate(workspaceRoot, envelope);
+  assert.equal(
+    path,
+    join(
+      workspaceRoot,
+      "tasks",
+      "intake",
+      "frontdoor-mcp-intake--44444444-4444-4444-8444-444444444444.json",
+    ),
+  );
+  assert.equal(existsSync(path), true);
+  const payload = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(payload.provenance.session_id, META["openai/session"]);
+  assert.equal(payload.candidate.authorization_state, "UNDECIDED");
+  assert.throws(
+    () => persistWorkspaceControlCandidate(workspaceRoot, envelope),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
+  );
+});
+
+test("workspace candidate transport rejects authority tampering", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const envelope = buildIntakeEnvelope({
+    objective: "tamper smoke",
+    meta: META,
+    eventId: "55555555-5555-4555-8555-555555555555",
+  });
+  envelope.candidate.authorization_state = "ALLOW";
+  assert.throws(
+    () => persistWorkspaceControlCandidate(workspaceRoot, envelope),
+    (error) =>
+      error instanceof FrontDoorPolicyError &&
+      error.code === "AUTHORIZATION_STATE_INVALID",
+  );
+});
+
+test("query status reads the exact durable task capsule", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-root-"));
+  mkdirSync(join(root, "tasks", "active"), { recursive: true });
+  writeFileSync(
+    join(root, "tasks", "active", "example-task.json"),
+    JSON.stringify({
+      task_id: "example-task",
+      title: "Example",
+      status: "IN_PROGRESS",
+      current_stage: "test",
+      next_safe_action: "continue",
+      blockers: ["gate"],
+      remaining_work: ["one", "two"],
+      checkpoints: [{ id: "cp-1" }, { id: "cp-2" }],
+    }),
+  );
+  const status = readTaskStatus(root, "example-task");
+  assert.equal(status.status, "IN_PROGRESS");
+  assert.equal(status.remaining_work_count, 2);
+  assert.equal(status.latest_checkpoint_id, "cp-2");
+});
+
+test("direct forged loopback MCP traffic is rejected but hop-authenticated traffic reaches MCP", async () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const server = createServer(
+    createHttpHandler({ workspaceRoot, stateRoot, hopToken: HOP_TOKEN }),
+  );
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const { port } = server.address();
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "frontdoor-test", version: "1" },
+        _meta: { "openai/session": "forged-local-session" },
+      },
+    });
+    const forged = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body,
+    });
+    assert.equal(forged.status, 401);
+
+    const authenticated = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        [HOP_AUTH_HEADER]: HOP_TOKEN,
+      },
+      body,
+    });
+    assert.equal(authenticated.status, 200);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("sandbox verification requires root read-only and only candidate/outbox writes", () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  mkdirSync(join(workspaceRoot, "tasks", "intake"), { recursive: true, mode: 0o700 });
+  chmodSync(workspaceRoot, 0o555);
+  try {
+    assert.equal(verifySandboxBoundary(workspaceRoot, stateRoot, true), true);
+  } finally {
+    chmodSync(workspaceRoot, 0o755);
+  }
+});

@@ -78,6 +78,17 @@ jobs:
           echo "tier=$tier" >> "$GITHUB_OUTPUT"
           echo "Selected validation tier: $tier"
 
+      - name: Validate Workspace Control front-door package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -q '^plugins/workspace-control-frontdoor-mcp/' changed-paths.txt; then
+            pushd plugins/workspace-control-frontdoor-mcp >/dev/null
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm test
+            popd >/dev/null
+          fi
+
       - name: Validate changed task contracts
         shell: bash
         run: |
