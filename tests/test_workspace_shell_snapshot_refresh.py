@@ -80,6 +80,7 @@ class WorkspaceShellSnapshotRefreshTests(unittest.TestCase):
         self.assertIn('fresh transaction receipt path unexpectedly exists', source)
 
         helper = TXN.read_text()
+        self.assertIn('import signal', helper)
         self.assertIn('pass_fds=(lock_fd,)', helper)
         self.assertIn('WORKSPACE_SHELL_REFRESH_LOCK_FD', helper)
         self.assertIn('signal.SIG_IGN', helper)

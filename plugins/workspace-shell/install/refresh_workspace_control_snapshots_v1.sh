@@ -41,7 +41,11 @@ if [ "${WORKSPACE_SHELL_REFRESH_LOCK_HELD:-}" != "1" ]; then
 fi
 
 [ "${WORKSPACE_SHELL_REFRESH_LOCK_FILE:-}" = "$LOCK_FILE" ] || fail "transaction lock-file binding mismatch"
-/usr/bin/python3 -I "$TXN_HELPER" check-held --lock-file "$LOCK_FILE"   || fail "host-wide transaction lock is not held by the root transaction runner"
+[[ "${WORKSPACE_SHELL_REFRESH_LOCK_FD:-}" =~ ^[0-9]+$ ]] || fail "inherited transaction lock fd missing"
+/usr/bin/python3 -I "$TXN_HELPER" check-held \
+  --lock-file "$LOCK_FILE" \
+  --inherited-fd "$WORKSPACE_SHELL_REFRESH_LOCK_FD" \
+  || fail "host-wide transaction lock is not held by the root transaction runner/child"
 
 [ -d "$ROOT/.git" ] || [ -f "$ROOT/.git" ] || fail "script must run from a workspace-control Git checkout"
 [ "$(git -C "$ROOT" rev-parse HEAD)" = "$EXPECTED_AUTHORITY_SHA" ] || fail "operator checkout HEAD differs from expected authority SHA"

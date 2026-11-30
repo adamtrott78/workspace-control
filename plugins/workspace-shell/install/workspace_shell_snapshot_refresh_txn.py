@@ -9,6 +9,7 @@ import fcntl
 import os
 import pathlib
 import pwd
+import signal
 import stat
 import subprocess
 import tempfile
@@ -89,9 +90,18 @@ def commit_receipt_exclusive(source, destination):
         0o600,
     )
     try:
-        os.write(fd, data)
-        os.fsync(fd)
-    finally:
+        with os.fdopen(fd, "wb", closefd=False) as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except Exception:
+        os.close(fd)
+        try:
+            destination.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+    else:
         os.close(fd)
     dfd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
