@@ -26,7 +26,7 @@ root transaction runner in
 `workspace_shell_snapshot_refresh_txn.py`. The root parent:
 
 1. creates/verifies the fixed root-owned host lock at
-   `/run/workspace-shell-control/workspace-control-snapshot-refresh.lock`;
+   `/var/lib/workspace-shell/workspace-control-snapshot-refresh.lock`;
 2. acquires a nonblocking exclusive `flock`;
 3. keeps that lock in the root parent for the full child lifetime; and
 4. drops the child back to the original operator UID/GID.
@@ -58,7 +58,7 @@ transaction directory with `tempfile.mkdtemp` under
 The backup is stored inside that unique directory. The receipt is named from
 the same transaction ID under `/var/lib/workspace-shell/commissioning/` and
 is committed with `O_CREAT|O_EXCL|O_NOFOLLOW`, followed by file and directory
-`fsync`. Existing receipts are never overwritten.
+`fsync`. Existing receipts are never overwritten. The receipt itself is the durable commit point: if an EXIT trap runs after the exclusive fsynced receipt commit but before the shell sets its in-memory committed flag, the trap verifies that the receipt belongs to the current transaction and suppresses rollback.
 
 ## Mutation scope
 

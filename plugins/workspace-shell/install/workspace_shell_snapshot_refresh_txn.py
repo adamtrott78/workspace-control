@@ -102,6 +102,8 @@ def commit_receipt_exclusive(source, destination):
 
 def drop_privileges(uid, gid):
     def inner():
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_DFL)
         os.setgroups([])
         os.setgid(gid)
         os.setuid(uid)
@@ -126,20 +128,43 @@ def command_run(args):
         "WORKSPACE_SHELL_REFRESH_LOCK_HELD": "1",
         "WORKSPACE_SHELL_REFRESH_LOCK_FILE": str(lock),
     }
-    with exclusive_lock(lock):
-        proc = subprocess.run(
-            ["/bin/bash", args.script, *args.script_args],
-            cwd=args.cwd,
-            env=env,
-            preexec_fn=drop_privileges(uid, gid),
-            check=False,
-        )
+    with exclusive_lock(lock) as lock_fd:
+        env["WORKSPACE_SHELL_REFRESH_LOCK_FD"] = str(lock_fd)
+        previous = {}
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            previous[sig] = signal.signal(sig, signal.SIG_IGN)
+        try:
+            proc = subprocess.run(
+                ["/bin/bash", args.script, *args.script_args],
+                cwd=args.cwd,
+                env=env,
+                preexec_fn=drop_privileges(uid, gid),
+                pass_fds=(lock_fd,),
+                check=False,
+            )
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
     return proc.returncode
 
 
 def command_check_held(args):
+    lock_path = pathlib.Path(args.lock_file)
+    inherited_fd = int(args.inherited_fd)
     try:
-        with exclusive_lock(args.lock_file):
+        inherited = os.fstat(inherited_fd)
+        target = lock_path.stat()
+    except (OSError, ValueError):
+        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
+        return 75
+    if not stat.S_ISREG(inherited.st_mode):
+        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
+        return 75
+    if (inherited.st_dev, inherited.st_ino) != (target.st_dev, target.st_ino):
+        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
+        return 75
+    try:
+        with exclusive_lock(lock_path):
             pass
     except Busy:
         print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=PASS")
@@ -174,6 +199,7 @@ def parser():
 
     c = s.add_parser("check-held")
     c.add_argument("--lock-file", required=True)
+    c.add_argument("--inherited-fd", required=True)
     c.set_defaults(func=command_check_held)
 
     a = s.add_parser("allocate")

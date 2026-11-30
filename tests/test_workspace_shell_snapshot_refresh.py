@@ -51,11 +51,12 @@ class WorkspaceShellSnapshotRefreshTests(unittest.TestCase):
 
     def test_refresh_is_bounded_and_fail_closed(self):
         source = SCRIPT.read_text()
-        self.assertIn('LOCK_FILE="/run/workspace-shell-control/workspace-control-snapshot-refresh.lock"', source)
+        self.assertIn('LOCK_FILE="/var/lib/workspace-shell/workspace-control-snapshot-refresh.lock"', source)
         self.assertIn('WORKSPACE_SHELL_REFRESH_LOCK_HELD', source)
-        self.assertIn('check-held --lock-file "$LOCK_FILE"', source)
-        self.assertLess(source.index('check-held --lock-file "$LOCK_FILE"'), source.index('PRE_AUTHORITY_SHA='))
-        self.assertLess(source.index('check-held --lock-file "$LOCK_FILE"'), source.index('TX_ROOT='))
+        self.assertIn('WORKSPACE_SHELL_REFRESH_LOCK_FD', source)
+        self.assertIn('--inherited-fd "$WORKSPACE_SHELL_REFRESH_LOCK_FD"', source)
+        self.assertLess(source.index('check-held \\'), source.index('PRE_AUTHORITY_SHA='))
+        self.assertLess(source.index('check-held \\'), source.index('TX_ROOT='))
 
         self.assertIn('AUTHORITY_ROOT="/etc/workspace-shell/authority"', source)
         self.assertIn('EXECUTION_ROOT="/srv/workspace-shell/workspace-control"', source)
@@ -74,6 +75,15 @@ class WorkspaceShellSnapshotRefreshTests(unittest.TestCase):
         self.assertIn('"operation":"git_head"', source)
         self.assertIn('"expected_sha":sha', source)
         self.assertIn('LOCAL_TASK_ACCEPTANCE=PASS', source)
+        self.assertIn('receipt_is_current_commit()', source)
+        self.assertIn('if receipt_is_current_commit >/dev/null 2>&1; then', source)
+        self.assertIn('fresh transaction receipt path unexpectedly exists', source)
+
+        helper = TXN.read_text()
+        self.assertIn('pass_fds=(lock_fd,)', helper)
+        self.assertIn('WORKSPACE_SHELL_REFRESH_LOCK_FD', helper)
+        self.assertIn('signal.SIG_IGN', helper)
+        self.assertIn('signal.SIG_DFL', helper)
 
         self.assertIn('"helper_registry_mutated":False', source)
         self.assertIn('"operator_trust_store_mutated":False', source)

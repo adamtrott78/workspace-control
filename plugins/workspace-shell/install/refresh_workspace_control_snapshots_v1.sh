@@ -23,7 +23,7 @@ SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 TXN_HELPER="$SCRIPT_DIR/workspace_shell_snapshot_refresh_txn.py"
 ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd -P)"
-LOCK_FILE="/run/workspace-shell-control/workspace-control-snapshot-refresh.lock"
+LOCK_FILE="/var/lib/workspace-shell/workspace-control-snapshot-refresh.lock"
 
 [ -f "$TXN_HELPER" ] || fail "transaction helper missing"
 
@@ -132,6 +132,7 @@ TX_ROOT="$(sudo /usr/bin/python3 -I "$TXN_HELPER" allocate --root "$UPGRADE_ROOT
 TX_ID="$(basename "$TX_ROOT")"
 BACKUP="$TX_ROOT/backup"
 RECEIPT="$RECEIPT_ROOT/${TX_ID}.json"
+sudo test ! -e "$RECEIPT" || fail "fresh transaction receipt path unexpectedly exists"
 sudo install -d -o root -g root -m 0700 "$BACKUP"
 
 TMP="$(mktemp -d /tmp/workspace-shell-wc-refresh.XXXXXX)"
@@ -161,17 +162,46 @@ rollback() {
   sudo systemctl start workspace-shell-tunnel.service >/dev/null 2>&1 || true
 }
 
+receipt_is_current_commit() {
+  sudo /usr/bin/python3 -I - "$RECEIPT" "$TX_ID" "$EXPECTED_AUTHORITY_SHA" "$EXPECTED_EXEC_SHA" <<'PY'
+import json
+import pathlib
+import sys
+path=pathlib.Path(sys.argv[1])
+tx_id, authority_sha, execution_sha = sys.argv[2:]
+try:
+    data=json.loads(path.read_text())
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(1)
+if data.get("schema") != "workspace-shell-workspace-control-snapshot-refresh.v1":
+    raise SystemExit(1)
+if data.get("transaction_id") != tx_id:
+    raise SystemExit(1)
+if data.get("post_authority_sha") != authority_sha:
+    raise SystemExit(1)
+if data.get("post_execution_sha") != execution_sha:
+    raise SystemExit(1)
+raise SystemExit(0)
+PY
+}
+
 on_exit() {
   rc=$?
   trap - EXIT
-  if [ "$rc" -ne 0 ] && [ "$MUTATION_STARTED" = "1" ] && [ "$COMMITTED" != "1" ]; then
-    rollback
+  if [ "$MUTATION_STARTED" = "1" ] && [ "$COMMITTED" != "1" ]; then
+    if receipt_is_current_commit >/dev/null 2>&1; then
+      COMMITTED=1
+    elif [ "$rc" -ne 0 ]; then
+      rollback
+    fi
   fi
   cleanup
   exit "$rc"
 }
 trap on_exit EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
 git clone --quiet --no-hardlinks --no-checkout "$ROOT" "$AUTH_FETCH"
 git -C "$AUTH_FETCH" -c advice.detachedHead=false checkout --quiet --detach "$EXPECTED_AUTHORITY_SHA"
