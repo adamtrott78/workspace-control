@@ -13,17 +13,19 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Title: Workspace Reasoning Economy / Codex Allowance Calibration v1
 - Status: IN_PROGRESS
 - Capsule schema: v2
-- Current stage: trusted_workflow_refresh_v4
 
-## Current durable checkpoint
+## Goal
 
-- PR #725 reviewed head: `ff462e0884756636aa3bbec77c771d49b91a4ffd`
-- Review request: `7261896857`
-- NO_BLOCKING_FINDING disposition: `7292998053`
-- Automated consumption receipt: `7293001971`
-- Merged main: `991e932842c22a0dfd06cf324399d22f742bd32a`
-- Exact-head validation: Workspace Control Validation #672 / run `46304953120` PASS
-- V4 root activation authority: **not yet created/consumed**
+Complete the bounded, security-reviewed Workspace Control Codex allowance calibration using ChatGPT Plus authentication, exactly one real low-reasoning model action, official before/after Codex telemetry, and a redacted durable receipt; then close out what can and cannot be concluded about Codex allowance consumption without widening authority or touching scientific runtime state.
+
+## Repositories
+
+### workspace-control
+
+- Intent: mutate
+- Remote branch: main
+- Remote checkpoint: 991e932842c22a0dfd06cf324399d22f742bd32a
+- Remote verified: true
 
 ## Next safe action
 
@@ -36,11 +38,9 @@ Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 
 - Only after trusted workflow v4 postverify passes, issue exactly one final /workspace-codex-calibrate attempt. The credential-free pinned-runtime zero-tool probe must pass before device authorization.
 - Verify exactly one real model action, exact output contract, telemetry, credential cleanup, redacted receipt, and close the task.
 
-## Hard gates
+## Blockers / gates
 
-- Do not reuse the consumed v3 authority.
-- Do not widen root policy, runner capacity, GPU/scientific authority, or validation-workflow trust.
-- Do not request Codex device authorization or run calibration until v4 refresh and postverify both PASS.
+- None.
 
 ## Fresh-chat initialization
 
@@ -48,8 +48,10 @@ Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 
 
 https://github.com/adamtrott78/workspace-control
 
-Continue durable task `workspace-reasoning-economy-v1` from:
-- `tasks/active/workspace-reasoning-economy-v1.json`
-- `tasks/active/workspace-reasoning-economy-v1.md`
+Continue the durable workspace-control task defined by:
+Task capsule: tasks/active/workspace-reasoning-economy-v1.json
 
-Recover exact Git/runtime state, follow `next_safe_action`, and fail closed on missing authority/provenance.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
+Do not rely on previous conversation state.
+Follow the capsule's next_safe_action.

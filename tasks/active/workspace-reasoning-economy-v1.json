@@ -208,7 +208,7 @@
     },
     {
       "id": "live_calibration",
-      "status": "BLOCKED",
+      "status": "PLANNED",
       "execution_owner": "workspace-control",
       "selected_executor": "github-actions+human-device-auth",
       "selected_surface": "github",
@@ -235,7 +235,7 @@
           ]
         }
       ],
-      "resume_condition": "Do not rerun calibration. A separately reviewed implementation change must make the zero-tool probe pass against the exact pinned Codex runtime before any new device authorization or calibration inference is permitted."
+      "resume_condition": "Run exactly one final calibration only after trusted workflow v4 activation and postverify both PASS; the credential-free zero-tool probe must pass before device authorization."
     }
   ],
   "checkpoints": [
