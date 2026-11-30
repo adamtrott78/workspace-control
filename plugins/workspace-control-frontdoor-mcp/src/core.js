@@ -197,44 +197,58 @@ function fsyncDirectory(path) {
 
 export function ensureDurableDirectory(
   path,
-  { syncDirectory = fsyncDirectory } = {},
+  {
+    syncDirectory = fsyncDirectory,
+    beforeParentSync = null,
+  } = {},
 ) {
-  if (existsSync(path)) return false;
-
   const parent = dirname(path);
   if (parent === path) {
-    throw new FrontDoorPolicyError(
-      "DURABLE_DIRECTORY_ROOT_MISSING",
-      "cannot durably create a filesystem root",
-    );
+    if (!existsSync(path)) {
+      throw new FrontDoorPolicyError(
+        "DURABLE_DIRECTORY_ROOT_MISSING",
+        "filesystem root is missing",
+      );
+    }
+    // Re-establish a durability barrier even for an existing root.
+    syncDirectory(path);
+    return false;
   }
 
-  ensureDurableDirectory(parent, { syncDirectory });
+  // Always recurse, even when the parent already exists. A previous process
+  // may have crashed after mkdir(path) but before fsync(parent); replaying the
+  // chain makes retry/EEXIST paths safe rather than trusting visibility.
+  ensureDurableDirectory(parent, { syncDirectory, beforeParentSync });
 
   let created = false;
-  try {
-    mkdirSync(path, { mode: 0o700 });
-    created = true;
-  } catch (error) {
-    if (error?.code !== "EEXIST") throw error;
+  if (!existsSync(path)) {
+    try {
+      mkdirSync(path, { mode: 0o700 });
+      created = true;
+    } catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+    }
   }
 
-  if (created) {
-    // Persist the new directory's metadata, then persist its directory entry
-    // in the parent before any record inside it can be treated as committed.
-    syncDirectory(path);
-    syncDirectory(parent);
-  }
+  // Both newly-created and already-visible managed directories must pass the
+  // same durability barrier before callers may commit records beneath them.
+  syncDirectory(path);
+  beforeParentSync?.(path, parent, created);
+  syncDirectory(parent);
   return created;
 }
 
 function atomicCreateText(
   finalPath,
   payload,
-  { existingCode, beforeCommit } = {},
+  {
+    existingCode,
+    beforeCommit,
+    directoryOptions,
+  } = {},
 ) {
   const dir = dirname(finalPath);
-  ensureDurableDirectory(dir);
+  ensureDurableDirectory(dir, directoryOptions);
   if (existsSync(finalPath)) {
     throw new FrontDoorPolicyError(existingCode, "immutable record already exists");
   }
@@ -329,6 +343,7 @@ export function persistEnvelope(stateRoot, lane, envelope, options = {}) {
   return atomicCreateText(path, payloadFor(envelope), {
     existingCode: "EVENT_ALREADY_PERSISTED",
     beforeCommit: options.beforeCommit,
+    directoryOptions: options.directoryOptions,
   });
 }
 
@@ -347,6 +362,7 @@ export function persistWorkspaceControlCandidate(
   return atomicCreateText(path, payloadFor(envelope), {
     existingCode: "WORKSPACE_CANDIDATE_ALREADY_EXISTS",
     beforeCommit: options.beforeCommit,
+    directoryOptions: options.directoryOptions,
   });
 }
 

@@ -125,6 +125,62 @@ test("persistEnvelope creates the first canonical lane before committing the rec
   assert.equal(existsSync(path), true);
 });
 
+test("retry re-establishes parent durability after interruption between mkdir and parent fsync", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-retry-barrier-"));
+  const stateRoot = join(root, "outbox");
+  const lane = join(stateRoot, "intake");
+  const envelope = buildIntakeEnvelope({
+    objective: "retry durability barrier",
+    meta: META,
+    eventId: "99999999-9999-4999-8999-999999999999",
+  });
+
+  let injected = false;
+  assert.throws(
+    () =>
+      persistEnvelope(stateRoot, "intake", envelope, {
+        directoryOptions: {
+          beforeParentSync(path) {
+            if (!injected && path === lane) {
+              injected = true;
+              throw new Error("injected-after-lane-mkdir-before-parent-fsync");
+            }
+          },
+        },
+      }),
+    /injected-after-lane-mkdir-before-parent-fsync/,
+  );
+
+  assert.equal(existsSync(lane), true);
+  assert.equal(
+    existsSync(join(lane, "99999999-9999-4999-8999-999999999999.json")),
+    false,
+  );
+
+  const synced = [];
+  let beforeCommitObservedParentBarrier = false;
+  const path = persistEnvelope(stateRoot, "intake", envelope, {
+    directoryOptions: {
+      syncDirectory(path) {
+        synced.push(path);
+      },
+    },
+    beforeCommit() {
+      const laneIndex = synced.lastIndexOf(lane);
+      const parentIndex = synced.lastIndexOf(stateRoot);
+      assert.ok(laneIndex >= 0, "retry must fsync the existing lane");
+      assert.ok(
+        parentIndex > laneIndex,
+        "retry must fsync the lane parent after the lane before record commit",
+      );
+      beforeCommitObservedParentBarrier = true;
+    },
+  });
+
+  assert.equal(beforeCommitObservedParentBarrier, true);
+  assert.equal(existsSync(path), true);
+});
+
 test("interrupted canonical write never exposes a final record", () => {
   const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
   const envelope = buildIntakeEnvelope({
