@@ -225,6 +225,26 @@ class WorkspaceControlCodexWorkflowRefreshV4Tests(unittest.TestCase):
         self.assertLess(v3_call, v4_call)
         self.assertLess(v4_call, effective)
 
+    def test_v4_effective_state_uses_current_validation_workflow_blob(self):
+        self.assertEqual(
+            reconciler._workspace_control_codex_expected_validation_blob(
+                {"mode": "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3"}
+            ),
+            reconciler.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+        )
+        self.assertEqual(
+            reconciler._workspace_control_codex_expected_validation_blob(
+                {"mode": "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4"}
+            ),
+            reconciler.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+        )
+        self.assertEqual(
+            reconciler._workspace_control_codex_expected_validation_blob(
+                {"mode": "V3_WORKSPACE_CONTROL_CODEX_BOOTSTRAP_ROUTE_OVERRIDE"}
+            ),
+            reconciler.WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB,
+        )
+
     def test_v4_refresh_does_not_widen_root_capacity_gpu_or_validation_workflow(self):
         for forbidden in (
             'atomic_file(ROOT_POLICY',

@@ -952,6 +952,18 @@ def _workspace_control_codex_workflow_refresh_v4(
     return refresh
 
 
+def _workspace_control_codex_expected_validation_blob(
+    effective: dict[str, Any],
+) -> str:
+    mode = effective.get("mode")
+    if mode in {
+        "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3",
+        "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4",
+    }:
+        return WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
+    return WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
+
+
 def _verify_workspace_control_codex_route_effective_state(
     active: dict[str, Any],
     refresh: dict[str, Any] | None = None,
@@ -1060,11 +1072,8 @@ def _verify_workspace_control_codex_route_effective_state(
         )
     validation = by_route["control-validation"]
     codex = by_route["codex-bootstrap"]
-    expected_validation_blob = (
-        WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
-        if effective.get("mode")
-        == "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3"
-        else WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
+    expected_validation_blob = _workspace_control_codex_expected_validation_blob(
+        effective
     )
     if (
         validation.get("path") != WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH
