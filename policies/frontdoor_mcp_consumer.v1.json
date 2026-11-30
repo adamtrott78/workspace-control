@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "policy_id": "FRONTDOOR_MCP_CONSUMER_V1",
+  "default_disposition": "HOLD",
+  "promotion_mode": "PLAN_ONLY",
+  "authority_required": true,
+  "max_authority_lifetime_seconds": 900,
+  "max_uses": 1,
+  "supported_candidate_kinds": [
+    "FRONTDOOR_MCP_TASK_INTAKE_CANDIDATE",
+    "FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE"
+  ],
+  "supported_authorized_effects": [
+    {
+      "candidate_kind": "FRONTDOOR_MCP_TASK_CONTROL_CANDIDATE",
+      "candidate_intent": "PROVIDE_DECISION",
+      "effect": "APPEND_DECISION_CHECKPOINT",
+      "output": "promotion plan only; no task mutation"
+    }
+  ],
+  "invariants": [
+    "Candidate authorization_state must remain UNDECIDED.",
+    "Candidate existence, ChatGPT prose, MCP metadata, GitHub comments, and model reasoning never imply ALLOW.",
+    "An ALLOW plan requires an exact authority artifact bound to policy digest, candidate digest/event, target task, expected task digest, effect, nonce, idempotency key, expiry, and max_uses=1.",
+    "CANCEL_REQUEST and SUBMIT_TASK remain HOLD in v1 even when structurally valid.",
+    "The consumer never executes work, edits tasks, commits Git state, changes runtime state, or widens authority."
+  ]
+}

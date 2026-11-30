@@ -29,12 +29,12 @@ Implement and validate a deterministic fail-closed consumer for FRONTDOOR_MCP_* 
 
 ## Next safe action
 
-Create and validate the fail-closed consumer implementation under the exact allowed mutation scope. Do not deploy or mutate authoritative target tasks until the consumer contract is validated and the host privilege boundary is satisfied.
+Run exact-head Workspace Control validation for the consumer implementation. If green, merge the bounded implementation and proceed to production host attestation; do not perform root deployment until the existing privileged boundary is satisfied.
 
 ## Remaining work
 
-- Implement the fail-closed consumer contract, authority schema, procedure, and tests.
-- Validate and merge the consumer implementation.
+- Run exact-head validation for the consumer implementation and inspect the targeted diff.
+- Merge the validated consumer implementation.
 - Attest the production host and determine whether an admitted privileged deployment helper exists.
 - Deploy reviewed v0.3.0 through an authorized host surface and run post-deployment acceptance.
 - Update the parent compatibility task from verified evidence.
