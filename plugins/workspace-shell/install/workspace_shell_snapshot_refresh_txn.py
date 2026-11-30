@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import fcntl
+import json
 import os
 import pathlib
 import pwd
@@ -15,14 +16,23 @@ import subprocess
 import tempfile
 
 
+COMMITTED = "COMMITTED"
+NOT_COMMITTED = "NOT_COMMITTED"
+UNRESOLVED = "UNRESOLVED"
+
+
 class Busy(RuntimeError):
+    pass
+
+
+class PublicationUnresolved(RuntimeError):
     pass
 
 
 def _regular_nofollow(path: pathlib.Path):
     st = path.lstat()
     if not stat.S_ISREG(st.st_mode):
-        raise RuntimeError(f"lock path is not a regular file: {path}")
+        raise RuntimeError(f"path is not a regular file: {path}")
     return st
 
 
@@ -71,6 +81,44 @@ def ensure_root_lock_file(path):
     return path
 
 
+def verify_inherited_lock_owner(lock_path, inherited_fd):
+    """Prove this inherited open file description owns the host lock.
+
+    Re-applying LOCK_EX|LOCK_NB to the same locked open file description is
+    idempotent. An independently opened descriptor fails when some other open
+    file description owns the lock. After ownership is established, a fresh
+    contender must also fail, proving the capability excludes other entries.
+    """
+    lock_path = pathlib.Path(lock_path)
+    inherited_fd = int(inherited_fd)
+    inherited = os.fstat(inherited_fd)
+    target = lock_path.stat()
+    if not stat.S_ISREG(inherited.st_mode):
+        return False
+    if (inherited.st_dev, inherited.st_ino) != (target.st_dev, target.st_ino):
+        return False
+
+    try:
+        fcntl.flock(inherited_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+
+    contender = os.open(
+        lock_path,
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0),
+    )
+    try:
+        try:
+            fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        else:
+            fcntl.flock(contender, fcntl.LOCK_UN)
+            return False
+    finally:
+        os.close(contender)
+
+
 def allocate_transaction(root, prefix="workspace-control-snapshot-refresh-v1."):
     root = pathlib.Path(root)
     root.mkdir(parents=True, exist_ok=True)
@@ -79,13 +127,24 @@ def allocate_transaction(root, prefix="workspace-control-snapshot-refresh-v1."):
     return path
 
 
-def commit_receipt_exclusive(source, destination):
-    source = pathlib.Path(source)
+def fsync_directory(path):
+    path = pathlib.Path(path)
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def receipt_stage_path(destination):
     destination = pathlib.Path(destination)
-    data = source.read_bytes()
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    return destination.parent / ("." + destination.name + ".pending")
+
+
+def _write_fsynced_exclusive(path, data):
+    path = pathlib.Path(path)
     fd = os.open(
-        destination,
+        path,
         os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
         0o600,
     )
@@ -94,20 +153,139 @@ def commit_receipt_exclusive(source, destination):
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-    except Exception:
+    except BaseException:
         os.close(fd)
         try:
-            destination.unlink()
+            path.unlink()
         except FileNotFoundError:
             pass
         raise
     else:
         os.close(fd)
-    dfd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
+
+
+def _receipt_identity(destination):
+    destination = pathlib.Path(destination)
+    fd = os.open(
+        destination,
+        os.O_RDWR | getattr(os, "O_NOFOLLOW", 0),
+    )
     try:
-        os.fsync(dfd)
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise RuntimeError("receipt is not a regular file")
+        chunks = []
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        data = json.loads(b"".join(chunks).decode("utf-8"))
+        os.fsync(fd)
+        return data
     finally:
-        os.close(dfd)
+        os.close(fd)
+
+
+def _identity_matches(data, transaction_id, authority_sha, execution_sha):
+    return (
+        isinstance(data, dict)
+        and data.get("schema")
+        == "workspace-shell-workspace-control-snapshot-refresh.v1"
+        and data.get("transaction_id") == transaction_id
+        and data.get("post_authority_sha") == authority_sha
+        and data.get("post_execution_sha") == execution_sha
+    )
+
+
+def publish_receipt_exclusive(source, destination, fault=None):
+    """Publish a receipt with a recoverable durability boundary.
+
+    Content is first written+fsynced to a deterministic per-transaction staging
+    path. The staging directory is fsynced. Publication uses hard-link creation,
+    which is atomic and fails if the final name already exists. The final
+    directory entry is not considered committed until its parent directory
+    fsync succeeds.
+    """
+    source = pathlib.Path(source)
+    destination = pathlib.Path(destination)
+    parent = destination.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    stage = receipt_stage_path(destination)
+    data = source.read_bytes()
+
+    _write_fsynced_exclusive(stage, data)
+    fsync_directory(parent)
+    if fault == "after_stage_fsync":
+        raise InterruptedError("fault after durable staging")
+
+    try:
+        os.link(stage, destination, follow_symlinks=False)
+    except FileExistsError:
+        raise
+    if fault == "after_publish":
+        raise PublicationUnresolved("fault after atomic publication")
+
+    try:
+        fsync_directory(parent)
+    except BaseException as exc:
+        raise PublicationUnresolved(
+            "final receipt publication visibility is unresolved"
+        ) from exc
+
+    if fault == "after_publish_dirsync":
+        raise PublicationUnresolved("fault after durable publication")
+
+    try:
+        stage.unlink()
+        fsync_directory(parent)
+    except (FileNotFoundError, OSError):
+        # Staging cleanup is not part of the commit barrier. The final link is
+        # already durable; a leftover hidden staging name is recoverable debris.
+        pass
+
+
+def recover_receipt(
+    destination,
+    transaction_id,
+    authority_sha,
+    execution_sha,
+    *,
+    fault=None,
+):
+    """Return COMMITTED, NOT_COMMITTED, or UNRESOLVED.
+
+    A visible final receipt is never trusted merely because it parses. Recovery
+    fsyncs the receipt inode and its parent directory before reporting COMMITTED.
+    If that durability barrier cannot be established, callers must preserve the
+    installed state and report UNRESOLVED rather than rolling back.
+    """
+    destination = pathlib.Path(destination)
+    stage = receipt_stage_path(destination)
+    if not destination.exists():
+        return NOT_COMMITTED
+
+    try:
+        data = _receipt_identity(destination)
+        if not _identity_matches(
+            data,
+            transaction_id,
+            authority_sha,
+            execution_sha,
+        ):
+            return UNRESOLVED
+        if fault == "before_directory_fsync":
+            raise OSError("injected directory fsync failure")
+        fsync_directory(destination.parent)
+    except (OSError, RuntimeError, json.JSONDecodeError, UnicodeDecodeError):
+        return UNRESOLVED
+
+    try:
+        stage.unlink()
+        fsync_directory(destination.parent)
+    except (FileNotFoundError, OSError):
+        pass
+    return COMMITTED
 
 
 def drop_privileges(uid, gid):
@@ -159,28 +337,18 @@ def command_run(args):
 
 
 def command_check_held(args):
-    lock_path = pathlib.Path(args.lock_file)
-    inherited_fd = int(args.inherited_fd)
     try:
-        inherited = os.fstat(inherited_fd)
-        target = lock_path.stat()
+        owned = verify_inherited_lock_owner(
+            args.lock_file,
+            int(args.inherited_fd),
+        )
     except (OSError, ValueError):
-        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
+        owned = False
+    if not owned:
+        print("WORKSPACE_SHELL_REFRESH_LOCK_OWNERSHIP=FAIL")
         return 75
-    if not stat.S_ISREG(inherited.st_mode):
-        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
-        return 75
-    if (inherited.st_dev, inherited.st_ino) != (target.st_dev, target.st_ino):
-        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
-        return 75
-    try:
-        with exclusive_lock(lock_path):
-            pass
-    except Busy:
-        print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=PASS")
-        return 0
-    print("WORKSPACE_SHELL_REFRESH_LOCK_HELD=FAIL")
-    return 75
+    print("WORKSPACE_SHELL_REFRESH_LOCK_OWNERSHIP=PASS")
+    return 0
 
 
 def command_allocate(args):
@@ -189,9 +357,38 @@ def command_allocate(args):
     return 0
 
 
+def _recovery_code(state):
+    if state == COMMITTED:
+        return 0
+    if state == NOT_COMMITTED:
+        return 75
+    return 76
+
+
 def command_commit_receipt(args):
-    commit_receipt_exclusive(args.source, args.destination)
+    try:
+        publish_receipt_exclusive(args.source, args.destination)
+    except (PublicationUnresolved, FileExistsError):
+        state = recover_receipt(
+            args.destination,
+            args.transaction_id,
+            args.authority_sha,
+            args.execution_sha,
+        )
+        print("WORKSPACE_SHELL_RECEIPT_RECOVERY=" + state)
+        return _recovery_code(state)
     return 0
+
+
+def command_recover_receipt(args):
+    state = recover_receipt(
+        args.destination,
+        args.transaction_id,
+        args.authority_sha,
+        args.execution_sha,
+    )
+    print("WORKSPACE_SHELL_RECEIPT_RECOVERY=" + state)
+    return _recovery_code(state)
 
 
 def parser():
@@ -219,7 +416,17 @@ def parser():
     w = s.add_parser("commit-receipt")
     w.add_argument("--source", required=True)
     w.add_argument("--destination", required=True)
+    w.add_argument("--transaction-id", required=True)
+    w.add_argument("--authority-sha", required=True)
+    w.add_argument("--execution-sha", required=True)
     w.set_defaults(func=command_commit_receipt)
+
+    q = s.add_parser("recover-receipt")
+    q.add_argument("--destination", required=True)
+    q.add_argument("--transaction-id", required=True)
+    q.add_argument("--authority-sha", required=True)
+    q.add_argument("--execution-sha", required=True)
+    q.set_defaults(func=command_recover_receipt)
 
     return p
 

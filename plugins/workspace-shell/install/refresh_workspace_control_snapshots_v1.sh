@@ -166,38 +166,46 @@ rollback() {
   sudo systemctl start workspace-shell-tunnel.service >/dev/null 2>&1 || true
 }
 
-receipt_is_current_commit() {
-  sudo /usr/bin/python3 -I - "$RECEIPT" "$TX_ID" "$EXPECTED_AUTHORITY_SHA" "$EXPECTED_EXEC_SHA" <<'PY'
-import json
-import pathlib
-import sys
-path=pathlib.Path(sys.argv[1])
-tx_id, authority_sha, execution_sha = sys.argv[2:]
-try:
-    data=json.loads(path.read_text())
-except (OSError, json.JSONDecodeError):
-    raise SystemExit(1)
-if data.get("schema") != "workspace-shell-workspace-control-snapshot-refresh.v1":
-    raise SystemExit(1)
-if data.get("transaction_id") != tx_id:
-    raise SystemExit(1)
-if data.get("post_authority_sha") != authority_sha:
-    raise SystemExit(1)
-if data.get("post_execution_sha") != execution_sha:
-    raise SystemExit(1)
-raise SystemExit(0)
-PY
+recover_receipt_state() {
+  set +e
+  sudo /usr/bin/python3 -I "$TXN_HELPER" recover-receipt \
+    --destination "$RECEIPT" \
+    --transaction-id "$TX_ID" \
+    --authority-sha "$EXPECTED_AUTHORITY_SHA" \
+    --execution-sha "$EXPECTED_EXEC_SHA"
+  recovery_rc=$?
+  set -e
+  return "$recovery_rc"
 }
 
 on_exit() {
   rc=$?
   trap - EXIT
   if [ "$MUTATION_STARTED" = "1" ] && [ "$COMMITTED" != "1" ]; then
-    if receipt_is_current_commit >/dev/null 2>&1; then
-      COMMITTED=1
-    elif [ "$rc" -ne 0 ]; then
-      rollback
-    fi
+    set +e
+    recover_receipt_state
+    recovery_rc=$?
+    set -e
+    case "$recovery_rc" in
+      0)
+        COMMITTED=1
+        echo "WORKSPACE_SHELL_RECEIPT_RECOVERY=COMMITTED"
+        rc=0
+        ;;
+      75)
+        rollback
+        ;;
+      76)
+        echo "WORKSPACE_SHELL_RECEIPT_RECOVERY=UNRESOLVED" >&2
+        echo "WORKSPACE_SHELL_WORKSPACE_CONTROL_SNAPSHOT_REFRESH=UNRESOLVED" >&2
+        rc=76
+        ;;
+      *)
+        echo "WORKSPACE_SHELL_RECEIPT_RECOVERY=UNRESOLVED unexpected_rc=$recovery_rc" >&2
+        echo "WORKSPACE_SHELL_WORKSPACE_CONTROL_SNAPSHOT_REFRESH=UNRESOLVED" >&2
+        rc=76
+        ;;
+    esac
   fi
   cleanup
   exit "$rc"
@@ -342,12 +350,18 @@ payload={
     "services_active":True,
     "boot_enablement_changed":False,
     "host_wide_lock_held":True,
+    "receipt_protocol":"staged-link-dirfsync-v1",
     "local_task_acceptance":"PASS",
 }
 out.write_text(json.dumps(payload, indent=2, sort_keys=True)+"\n")
 PY
 
-sudo /usr/bin/python3 -I "$TXN_HELPER" commit-receipt   --source "$TMP_RECEIPT"   --destination "$RECEIPT"
+sudo /usr/bin/python3 -I "$TXN_HELPER" commit-receipt \
+  --source "$TMP_RECEIPT" \
+  --destination "$RECEIPT" \
+  --transaction-id "$TX_ID" \
+  --authority-sha "$EXPECTED_AUTHORITY_SHA" \
+  --execution-sha "$EXPECTED_EXEC_SHA"
 
 COMMITTED=1
 echo "WORKSPACE_SHELL_WORKSPACE_CONTROL_SNAPSHOT_REFRESH=PASS"
