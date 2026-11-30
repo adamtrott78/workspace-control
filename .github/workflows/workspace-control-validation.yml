@@ -82,8 +82,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q '^plugins/workspace-control-frontdoor-mcp/' changed-paths.txt || \
-             grep -q '^.github/workflows/workspace-control-validation.yml      - name: Validate changed task contracts
+          if grep -q '^plugins/workspace-control-frontdoor-mcp/' changed-paths.txt; then
+            pushd plugins/workspace-control-frontdoor-mcp >/dev/null
+            npm ci --ignore-scripts --no-audit --no-fund
+            npm test
+            popd >/dev/null
+          fi
+
+      - name: Validate changed task contracts
         shell: bash
         run: |
           set -euo pipefail
