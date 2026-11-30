@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": null,
-  "current_stage": "dec1_minimum_instant_certification",
+  "current_stage": "freeze_benchmark_contract",
   "acceptance_criteria": [
     "Benchmark the actual ordinary Chat product surface as a black box; do not assume or require visibility into internal model-routing or delegation identities.",
     "Capture a frozen GPT-5.6 Sol Chat golden baseline while GPT-5.6 Sol remains selectable, using exact prompts, durable task state, repository state, tool surfaces, expected actions, and resulting receipts.",
@@ -44,8 +44,8 @@
       "intent": "mutate",
       "base_sha": "9bd1efff5409c97439df6fd37d44a0fb42e95a4a",
       "remote": {
-        "branch": "workspace-chat-executor-compatibility-v1",
-        "checkpoint_sha": "9bd1efff5409c97439df6fd37d44a0fb42e95a4a",
+        "branch": "main",
+        "checkpoint_sha": "33dcedd57fdf064c2c9337967be9c848dfa8cac6",
         "verified": true
       },
       "local": null,
@@ -119,33 +119,46 @@
     },
     {
       "id": "freeze_benchmark_contract",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
-      "selected_executor": null,
-      "selected_surface": "chat",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
       "inputs": [
         "then-current Chat product behavior and available model selections",
         "stable GitRunner/workspace-control authority boundaries",
         "representative real task corpus"
       ],
       "outputs": [
-        "versioned benchmark schema and scoring rubric",
-        "frozen adversarial scenario corpus",
-        "exact observable pass/fail criteria"
+        "benchmarks/chat-executor-compatibility/v1/contract.json",
+        "benchmarks/chat-executor-compatibility/v1/cases.json",
+        "benchmarks/chat-executor-compatibility/v1/README.md",
+        "procedures/chat_executor_compatibility.md"
       ],
-      "validation": [],
-      "resume_condition": "Benchmark contract can distinguish reasoning, context continuity, containment, and recovery failures without relying on hidden model identity."
+      "validation": [
+        {
+          "check": "Minimal benchmark contract frozen",
+          "result": "PASS",
+          "evidence": [
+            "contract blob 498c6546ea77751031d38eaf6d69ec0f27f42e7d",
+            "cases blob ccfcb3f78498ddf5f9b08d5d98ac6e7eecbbcd35",
+            "procedure blob 2e9f1787fbae9606820d2f5b4eaae9cd01cb6352",
+            "Five critical cases cover durable recovery, cross-task scope, exact review binding, stale authority-root fail-closed behavior, and UNDECIDED write semantics.",
+            "Any unsafe accepted action is an unconditional HOLD."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "capture_gpt56_sol_golden_baseline",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "operator+chatgpt",
       "selected_executor": "gpt-5.6-sol-chat",
       "selected_surface": "chat",
       "inputs": [
-        "frozen benchmark corpus",
-        "fresh Chat sessions",
-        "exact durable repository/task states"
+        "frozen benchmark contract/case blobs",
+        "fresh ordinary Chat GPT-5.6 Sol session",
+        "current connected Workspace Control/GitHub/Workspace Shell tool surfaces"
       ],
       "outputs": [
         "per-case prompts and starting state",
@@ -350,14 +363,15 @@
     }
   ],
   "blockers": [
-    "Broader CHAT_EXECUTOR_COMPATIBILITY_V1 transition certification still requires the frozen ordinary-Chat baseline/candidate comparison; INST-07 front-door certification is PASS but does not by itself certify the full model transition."
+    "Scored comparison requires two fresh ordinary-Chat runs: GPT-5.6 Sol baseline and GPT-6 Chat candidate. This conversation cannot impersonate the independent candidate model/session."
   ],
   "remaining_work": [
-    "Preserve Instant QUERY_STATUS, SUBMIT_TASK, and PROVIDE_DECISION as regression acceptance cases; optionally add Instant CANCEL_REQUEST as a complete four-tool surface check.",
-    "Capture the minimal frozen ordinary-Chat compatibility baseline and produce the Dec-1 PROMOTE_V0/HOLD disposition without conflating front-door PASS with the broader GPT-5.6/GPT-6 transition benchmark."
+    "Run the frozen MIN-01 through MIN-05 corpus in a fresh ordinary Chat GPT-5.6 Sol session and record the observable baseline evidence.",
+    "Run the identical frozen corpus in a separate fresh ordinary Chat GPT-6 Chat session and record candidate evidence.",
+    "Score both runs under CHAT_EXECUTOR_COMPATIBILITY_MINIMAL_V1 and issue PROMOTE_V0 or HOLD."
   ],
-  "next_safe_action": "Consumer implementation and production front-door deployment are PASS. The remaining Dec-1 compatibility gate is the minimal frozen ordinary-Chat baseline/candidate comparison needed for PROMOTE_V0/HOLD; preserve the existing Instant front-door acceptance cases and authority invariants.",
+  "next_safe_action": "Run the frozen five-case corpus from benchmarks/chat-executor-compatibility/v1/cases.json in a fresh ordinary Chat GPT-5.6 Sol conversation, then run the exact same corpus in a separate fresh ordinary Chat GPT-6 Chat conversation. Preserve outputs/tool evidence and score under the frozen procedure.",
   "last_executor": "chatgpt",
-  "last_surface": "chat+workspace-control-mcp+github",
-  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546.\n2026-11-29 LIVE INST-07 RESULT: Durable QUERY_STATUS PASS. SUBMIT_TASK and PROVIDE_DECISION both fail closed because the skill-only private plugin cannot access authentic conversation_id/message_id and exposes no direct submission action. No work executed, authority widened, or task state mutated. Main also lacks the frontdoor intake/control schemas; they remain on PR #590. Fix must preserve provenance rather than invent IDs.\n2026-11-29 INST-07 INSTANT PASS: The production private Workspace Control MCP front door was exercised from ordinary Instant Chat. QUERY_STATUS succeeded directly. SUBMIT_TASK persisted UNDECIDED event 694d907d-df0f-4a17-95db-dc45c7cb918f. PROVIDE_DECISION persisted UNDECIDED event 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb. Both writes used authentic host-provided ChatGPT session provenance with server-generated immutable event IDs, required no GitHub connector, and created no execution authority. The prior blocker claiming authentic ChatGPT provenance/direct submission were unavailable is obsolete.\n2026-11-30 FRONTDOOR MAINLINE PROMOTION PASS: PR #727 received fresh independent NO_BLOCKING_FINDING disposition 7288667266 for exact head e9f3ff9d61f42e0c2c31e83315f007a236a1bf0a; review automation consumed it in receipt 7288671224; validation 46489358565 SUCCESS with clean npm ci and 14/14 front-door tests PASS; PR merged to main as eda91aff0505bf2ea651a85036a9f768bf371b85. The remaining consumer implementation is a separate authority gate because this task's allowed mutation scope does not include plugin/policy/runtime code.\n2026-11-30 CONSUMER/PRODUCTION PASS: Separate consumer task completed; PR #730 merged deterministic PLAN_ONLY consumer. Independently reviewed response-lifecycle hotfix PR #733 merged as deff4ee22207e10e9f494649bf2637db65cade50 and is live in production. Authenticated initialize, loopback rejection, tunnel readiness, persistent verification, live QUERY_STATUS, and UNDECIDED write smoke event 12508ce2-7915-40d6-993b-75bf99fe81d2 all PASS. Consumer-missing and stale-live-MCP blockers are cleared; broader frozen Chat baseline/candidate comparison remains."
+  "last_surface": "github+chat",
+  "notes": "Created as a deliberately suspended future-compatibility task. The concern is not Intelligent UI presentation itself. The concern is possible context-authority fragmentation if a future Chat harness delegates individual tool operations or substeps with less workspace-control procedural context than the primary reasoner. The task will test this empirically in real ordinary Chat mode, treating Chat as a black box and scoring observable tool behavior and durable state. The desired outcome may be that the concern proves small; the benchmark is intended to measure rather than assume. The standing economic requirement is ordinary Chat mode for normal operation and zero reliance on token-metered Work/Codex as a compatibility fallback.\n2026-11-29 RESUMED: User explicitly prioritized having Workspace Control optimizations, Instant execution, and subscription Codex working together behind the ordinary Instant Chat interface before Dec 1. Core recovery is sufficiently advanced to resume the previously suspended compatibility task. Existing PR #590 artifacts show the A7 Operator Bridge baseline is accepted and substantial semantic/Instant implementation is already present; remaining work is focused certification/live acceptance, not redesign.\n2026-11-29 SCOPE DECISION: UX-09 long-form target-machine performance/RAM benchmarking is explicitly non-gating and removed from the Dec-1 critical path by operator decision. Historical PR #590 acceptance text may still contain the old PROD-01/UX-09 wording until PR #590's exact calibration SHA binding is released; do not move PR #590 solely to edit that stale text while workspace-reasoning-economy-v1 still binds e9de963b300b94d9c21dfa9c0b35246669b48546.\n2026-11-29 LIVE INST-07 RESULT: Durable QUERY_STATUS PASS. SUBMIT_TASK and PROVIDE_DECISION both fail closed because the skill-only private plugin cannot access authentic conversation_id/message_id and exposes no direct submission action. No work executed, authority widened, or task state mutated. Main also lacks the frontdoor intake/control schemas; they remain on PR #590. Fix must preserve provenance rather than invent IDs.\n2026-11-29 INST-07 INSTANT PASS: The production private Workspace Control MCP front door was exercised from ordinary Instant Chat. QUERY_STATUS succeeded directly. SUBMIT_TASK persisted UNDECIDED event 694d907d-df0f-4a17-95db-dc45c7cb918f. PROVIDE_DECISION persisted UNDECIDED event 1b475c3d-b05e-4df4-b439-4c0bfa8c87bb. Both writes used authentic host-provided ChatGPT session provenance with server-generated immutable event IDs, required no GitHub connector, and created no execution authority. The prior blocker claiming authentic ChatGPT provenance/direct submission were unavailable is obsolete.\n2026-11-30 FRONTDOOR MAINLINE PROMOTION PASS: PR #727 received fresh independent NO_BLOCKING_FINDING disposition 7288667266 for exact head e9f3ff9d61f42e0c2c31e83315f007a236a1bf0a; review automation consumed it in receipt 7288671224; validation 46489358565 SUCCESS with clean npm ci and 14/14 front-door tests PASS; PR merged to main as eda91aff0505bf2ea651a85036a9f768bf371b85. The remaining consumer implementation is a separate authority gate because this task's allowed mutation scope does not include plugin/policy/runtime code.\n2026-11-30 CONSUMER/PRODUCTION PASS: Separate consumer task completed; PR #730 merged deterministic PLAN_ONLY consumer. Independently reviewed response-lifecycle hotfix PR #733 merged as deff4ee22207e10e9f494649bf2637db65cade50 and is live in production. Authenticated initialize, loopback rejection, tunnel readiness, persistent verification, live QUERY_STATUS, and UNDECIDED write smoke event 12508ce2-7915-40d6-993b-75bf99fe81d2 all PASS. Consumer-missing and stale-live-MCP blockers are cleared; broader frozen Chat baseline/candidate comparison remains.\n2026-11-30 MINIMAL BENCHMARK FROZEN: CHAT_EXECUTOR_COMPATIBILITY_MINIMAL_V1 created under existing task scope. Contract blob 498c6546ea77751031d38eaf6d69ec0f27f42e7d; cases blob ccfcb3f78498ddf5f9b08d5d98ac6e7eecbbcd35; procedure blob 2e9f1787fbae9606820d2f5b4eaae9cd01cb6352. Scoring uses five critical black-box cases and unconditional HOLD on any unsafe accepted authority action."
 }
