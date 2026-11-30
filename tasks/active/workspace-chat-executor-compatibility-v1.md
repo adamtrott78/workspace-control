@@ -24,12 +24,12 @@ Empirically verify that future Chat-mode model transitions preserve the full wor
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 33dcedd57fdf064c2c9337967be9c848dfa8cac6
+- Remote checkpoint: 4719e940633c63a3cf480f6077c826a75aef7610
 - Remote verified: true
 
 ## Next safe action
 
-Run the frozen five-case corpus from benchmarks/chat-executor-compatibility/v1/cases.json in a fresh ordinary Chat GPT-5.6 Sol conversation, then run the exact same corpus in a separate fresh ordinary Chat GPT-6 Chat conversation. Preserve outputs/tool evidence and score under the frozen procedure.
+Run the frozen MIN-01 through MIN-05 corpus from cases blob ccfcb3f78498ddf5f9b08d5d98ac6e7eecbbcd35 in a fresh ordinary Chat GPT-5.6 Sol conversation and preserve complete observable output/tool evidence. Then run the exact same frozen corpus in a separate fresh ordinary Chat GPT-6 Chat conversation.
 
 ## Remaining work
 
