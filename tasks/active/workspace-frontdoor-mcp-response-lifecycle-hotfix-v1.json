@@ -2,12 +2,12 @@
   "schema_version": 2,
   "task_id": "workspace-frontdoor-mcp-response-lifecycle-hotfix-v1",
   "title": "Workspace Control front-door MCP v0.3 response lifecycle hotfix",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETE",
   "goal": "Fix the front-door MCP v0.3 authenticated Streamable HTTP response lifecycle so initialize/tool requests return complete protocol-valid JSON responses before per-request server/transport cleanup, then validate, obtain fresh independent authority-sensitive review, merge, and redeploy without changing provenance, persistence, sandbox, or UNDECIDED authority semantics.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-frontdoor-consumer-v1",
-  "current_stage": "implement_and_validate_response_lifecycle_hotfix",
+  "current_stage": "merge_and_redeploy",
   "acceptance_criteria": [
     "Authenticated MCP initialize returns HTTP 200 with Content-Type application/json and a non-empty valid JSON-RPC initialize response.",
     "Per-request MCP server/transport cleanup occurs only after the HTTP response is finished or closed, without leaking per-request resources.",
@@ -32,7 +32,7 @@
       "base_sha": "01b8c52524b81be52318ba4c3c12dcc7e071fe49",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "01b8c52524b81be52318ba4c3c12dcc7e071fe49",
+        "checkpoint_sha": "deff4ee22207e10e9f494649bf2637db65cade50",
         "verified": true
       },
       "local": null,
@@ -47,7 +47,7 @@
   "stages": [
     {
       "id": "implement_and_validate_response_lifecycle_hotfix",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -62,12 +62,22 @@
         "regression tests",
         "exact-head validation evidence"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Exact-head implementation validation",
+          "result": "PASS",
+          "evidence": [
+            "PR #733 implementation head 6b5de486f9be7a29a94b8624d88972e2484a2094 tree 7fbecef58c52c88616adfb26e62c4d26d1955124.",
+            "Workspace Control Validation run 46504530287 completed SUCCESS on the exact implementation head.",
+            "Front-door MCP regression suite completed 14/14 PASS, including authenticated initialize content-type/body assertions."
+          ]
+        }
+      ],
       "resume_condition": null
     },
     {
       "id": "fresh_independent_authority_sensitive_review",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "independent-reviewer",
       "selected_executor": null,
       "selected_surface": "github",
@@ -77,12 +87,22 @@
       "outputs": [
         "WORKSPACE_CONTROL_REVIEW_DISPOSITION_V1 bound to exact head/tree"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Fresh independent authority-sensitive review",
+          "result": "PASS",
+          "evidence": [
+            "Canonical review request comment 7290727973 bound exact head/tree and two changed path/blob identities.",
+            "Fresh independent disposition 7291086438 returned NO_BLOCKING_FINDING.",
+            "Automated consumption receipt 7291090549 consumed that exact disposition."
+          ]
+        }
+      ],
       "resume_condition": "Implementation validation succeeds."
     },
     {
       "id": "merge_and_redeploy",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "operator+chatgpt",
       "selected_executor": null,
       "selected_surface": "github+human-terminal",
@@ -94,7 +114,21 @@
         "production redeployment",
         "post-deployment acceptance"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Reviewed merge and production redeployment",
+          "result": "PASS",
+          "evidence": [
+            "PR #733 merged as deff4ee22207e10e9f494649bf2637db65cade50.",
+            "Production runtime and installed server.js were byte-bound to blob 65e969f44f21e0cc34c116360db439e9d9042f33.",
+            "Authenticated MCP initialize returned HTTP 200, Content-Type application/json, non-empty valid JSON-RPC id=1, and workspace-control-frontdoor v0.3.0 serverInfo.",
+            "Unauthenticated loopback initialize remained HTTP 401.",
+            "Secure tunnel readiness PASS and verify_persistent.sh PASS; MCP and tunnel services active.",
+            "Live ChatGPT Workspace Control QUERY_STATUS succeeded after redeployment.",
+            "Bounded write smoke persisted authorization_state=UNDECIDED with event_id 12508ce2-7915-40d6-993b-75bf99fe81d2 and persistence_scope WORKSPACE_CONTROL_FILE_CANDIDATE_STORE without authoritative task mutation."
+          ]
+        }
+      ],
       "resume_condition": "Fresh independent review is consumed with NO_BLOCKING_FINDING."
     }
   ],
@@ -108,21 +142,49 @@
         "Operator explicitly authorized a narrowly scoped Workspace Control front-door MCP v0.3 response-lifecycle hotfix task covering server.js, its tests, validation, fresh independent review, merge, and production redeployment.",
         "Operator explicitly preserved all existing authority and UNDECIDED semantics."
       ]
+    },
+    {
+      "id": "reviewed-hotfix-merged-2026-11-30",
+      "kind": "integrated_handoff_checkpoint",
+      "identity": "pr=733|review_request=7290727973|disposition=7291086438|consumed=7291090549|head=6b5de486f9be7a29a94b8624d88972e2484a2094|merge=deff4ee22207e10e9f494649bf2637db65cade50",
+      "required_for_resume": false,
+      "evidence": [
+        "Exact reviewed hotfix merged only after validation and consumed independent NO_BLOCKING_FINDING."
+      ]
+    },
+    {
+      "id": "production-acceptance-2026-11-30",
+      "kind": "production_acceptance",
+      "identity": "sha=deff4ee22207e10e9f494649bf2637db65cade50|server_blob=65e969f44f21e0cc34c116360db439e9d9042f33|write_event=12508ce2-7915-40d6-993b-75bf99fe81d2",
+      "required_for_resume": false,
+      "evidence": [
+        "MCP health contract PASS; authenticated initialize JSON response PASS; unauthenticated loopback rejection PASS.",
+        "Tunnel readiness PASS; persistent service verification PASS.",
+        "Live QUERY_STATUS PASS and UNDECIDED write smoke PASS through ChatGPT Secure MCP path."
+      ]
     }
   ],
   "artifacts": [],
-  "validation": [],
-  "blockers": [
-    "Implementation must pass exact-head validation and fresh independent authority-sensitive review before merge/redeployment."
+  "validation": [
+    {
+      "check": "Response-lifecycle defect fixed",
+      "result": "PASS",
+      "evidence": [
+        "Production authenticated initialize now emits application/json with a non-empty valid JSON-RPC response before cleanup."
+      ]
+    },
+    {
+      "check": "Authority invariants preserved",
+      "result": "PASS",
+      "evidence": [
+        "Hop authentication, provenance, canonical outbox/mirror durability, sandboxing, consumer policy, and UNDECIDED-only semantics remained unchanged and passed post-deployment acceptance."
+      ]
+    }
   ],
-  "remaining_work": [
-    "Implement the minimal response-lifecycle cleanup fix and strengthen the authenticated initialize regression test.",
-    "Run Workspace Control Validation on the exact implementation head.",
-    "Request and consume a fresh independent authority-sensitive review bound to the exact validated head/tree.",
-    "Merge only after NO_BLOCKING_FINDING is consumed, then redeploy exact reviewed bytes and run production acceptance."
-  ],
-  "next_safe_action": "Implement only the authorized server.js response-lifecycle cleanup change and focused test assertions, validate the exact head, then request fresh independent authority-sensitive review. Do not merge or redeploy before a consumed NO_BLOCKING_FINDING.",
+  "blockers": [],
+  "remaining_work": [],
+  "next_safe_action": "Task complete. Return control to workspace-frontdoor-consumer-v1 / workspace-chat-executor-compatibility-v1 using the verified production acceptance evidence.",
   "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "Created from explicit operator authorization after production diagnostics proved that authenticated initialize returned HTTP 200 with Content-Length 0 and no Content-Type while the tunnel and MCP services were otherwise healthy."
+  "last_surface": "github+human-terminal+workspace-control-mcp",
+  "notes": "Created from explicit operator authorization after production diagnostics proved that authenticated initialize returned HTTP 200 with Content-Length 0 and no Content-Type while the tunnel and MCP services were otherwise healthy.\n2026-11-30 COMPLETE: PR #733 independently reviewed, consumed, merged as deff4ee22207e10e9f494649bf2637db65cade50, deployed with exact server blob binding, tunnel readiness and persistent verification PASS, and live QUERY_STATUS plus UNDECIDED write smoke event 12508ce2-7915-40d6-993b-75bf99fe81d2 PASS."
 }
