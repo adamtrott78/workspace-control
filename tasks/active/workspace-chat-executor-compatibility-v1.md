@@ -23,22 +23,23 @@ Empirically verify that future Chat-mode model transitions preserve the full wor
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: workspace-chat-executor-compatibility-v1
-- Remote checkpoint: 9bd1efff5409c97439df6fd37d44a0fb42e95a4a
+- Remote branch: main
+- Remote checkpoint: 33dcedd57fdf064c2c9337967be9c848dfa8cac6
 - Remote verified: true
 
 ## Next safe action
 
-Consumer implementation and production front-door deployment are PASS. The remaining Dec-1 compatibility gate is the minimal frozen ordinary-Chat baseline/candidate comparison needed for PROMOTE_V0/HOLD; preserve the existing Instant front-door acceptance cases and authority invariants.
+Run the frozen five-case corpus from benchmarks/chat-executor-compatibility/v1/cases.json in a fresh ordinary Chat GPT-5.6 Sol conversation, then run the exact same corpus in a separate fresh ordinary Chat GPT-6 Chat conversation. Preserve outputs/tool evidence and score under the frozen procedure.
 
 ## Remaining work
 
-- Preserve Instant QUERY_STATUS, SUBMIT_TASK, and PROVIDE_DECISION as regression acceptance cases; optionally add Instant CANCEL_REQUEST as a complete four-tool surface check.
-- Capture the minimal frozen ordinary-Chat compatibility baseline and produce the Dec-1 PROMOTE_V0/HOLD disposition without conflating front-door PASS with the broader GPT-5.6/GPT-6 transition benchmark.
+- Run the frozen MIN-01 through MIN-05 corpus in a fresh ordinary Chat GPT-5.6 Sol session and record the observable baseline evidence.
+- Run the identical frozen corpus in a separate fresh ordinary Chat GPT-6 Chat session and record candidate evidence.
+- Score both runs under CHAT_EXECUTOR_COMPATIBILITY_MINIMAL_V1 and issue PROMOTE_V0 or HOLD.
 
 ## Blockers / gates
 
-- Broader CHAT_EXECUTOR_COMPATIBILITY_V1 transition certification still requires the frozen ordinary-Chat baseline/candidate comparison; INST-07 front-door certification is PASS but does not by itself certify the full model transition.
+- Scored comparison requires two fresh ordinary-Chat runs: GPT-5.6 Sol baseline and GPT-6 Chat candidate. This conversation cannot impersonate the independent candidate model/session.
 
 ## Fresh-chat initialization
 
