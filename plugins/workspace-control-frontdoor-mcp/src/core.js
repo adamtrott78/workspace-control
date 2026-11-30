@@ -195,13 +195,46 @@ function fsyncDirectory(path) {
   }
 }
 
+export function ensureDurableDirectory(
+  path,
+  { syncDirectory = fsyncDirectory } = {},
+) {
+  if (existsSync(path)) return false;
+
+  const parent = dirname(path);
+  if (parent === path) {
+    throw new FrontDoorPolicyError(
+      "DURABLE_DIRECTORY_ROOT_MISSING",
+      "cannot durably create a filesystem root",
+    );
+  }
+
+  ensureDurableDirectory(parent, { syncDirectory });
+
+  let created = false;
+  try {
+    mkdirSync(path, { mode: 0o700 });
+    created = true;
+  } catch (error) {
+    if (error?.code !== "EEXIST") throw error;
+  }
+
+  if (created) {
+    // Persist the new directory's metadata, then persist its directory entry
+    // in the parent before any record inside it can be treated as committed.
+    syncDirectory(path);
+    syncDirectory(parent);
+  }
+  return created;
+}
+
 function atomicCreateText(
   finalPath,
   payload,
   { existingCode, beforeCommit } = {},
 ) {
   const dir = dirname(finalPath);
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  ensureDurableDirectory(dir);
   if (existsSync(finalPath)) {
     throw new FrontDoorPolicyError(existingCode, "immutable record already exists");
   }

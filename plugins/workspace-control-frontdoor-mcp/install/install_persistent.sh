@@ -65,6 +65,24 @@ sudo install -d -m 0755 /opt/workspace-control-frontdoor/bin
 sudo install -d -m 0750 -o root -g "$TUNNEL_GROUP" /etc/workspace-control-frontdoor/tunnel
 sudo install -d -m 0750 -o root -g "$TUNNEL_GROUP" /etc/workspace-control-frontdoor/tunnel-client-profiles
 sudo install -d -m 0750 -o "$MCP_USER" -g "$MCP_GROUP" /var/lib/workspace-control-frontdoor/outbox
+sudo install -d -m 0750 -o "$MCP_USER" -g "$MCP_GROUP" /var/lib/workspace-control-frontdoor/outbox/intake
+sudo install -d -m 0750 -o "$MCP_USER" -g "$MCP_GROUP" /var/lib/workspace-control-frontdoor/outbox/control
+sudo python3 - <<'PY'
+import os
+root = "/var/lib/workspace-control-frontdoor/outbox"
+for path in (os.path.join(root, "intake"), os.path.join(root, "control"), root):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+parent = os.path.dirname(root)
+fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+try:
+    os.fsync(fd)
+finally:
+    os.close(fd)
+PY
 sudo install -d -m 0750 -o "$TUNNEL_USER" -g "$TUNNEL_GROUP" /var/lib/workspace-control-frontdoor/tunnel
 
 sudo rm -rf /opt/workspace-control-frontdoor/app/*

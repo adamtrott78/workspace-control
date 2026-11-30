@@ -15,6 +15,7 @@ import {
   FrontDoorPolicyError,
   buildControlEnvelope,
   buildIntakeEnvelope,
+  ensureDurableDirectory,
   persistCandidateTransaction,
   persistEnvelope,
   persistWorkspaceControlCandidate,
@@ -83,6 +84,45 @@ test("outbox persistence is create-only", () => {
       error instanceof FrontDoorPolicyError &&
       error.code === "EVENT_ALREADY_PERSISTED",
   );
+});
+
+test("first canonical lane directory is durably committed through its parent", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-durable-dir-"));
+  const stateRoot = join(root, "outbox");
+  const lane = join(stateRoot, "intake");
+  const synced = [];
+
+  const created = ensureDurableDirectory(lane, {
+    syncDirectory(path) {
+      synced.push(path);
+    },
+  });
+
+  assert.equal(created, true);
+  assert.equal(existsSync(stateRoot), true);
+  assert.equal(existsSync(lane), true);
+  assert.deepEqual(synced, [
+    stateRoot,
+    root,
+    lane,
+    stateRoot,
+  ]);
+});
+
+test("persistEnvelope creates the first canonical lane before committing the record", () => {
+  const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-first-record-"));
+  const stateRoot = join(root, "outbox");
+  const envelope = buildIntakeEnvelope({
+    objective: "first canonical record",
+    meta: META,
+    eventId: "88888888-8888-4888-8888-888888888888",
+  });
+
+  const path = persistEnvelope(stateRoot, "intake", envelope);
+
+  assert.equal(existsSync(stateRoot), true);
+  assert.equal(existsSync(join(stateRoot, "intake")), true);
+  assert.equal(existsSync(path), true);
 });
 
 test("interrupted canonical write never exposes a final record", () => {

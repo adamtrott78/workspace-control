@@ -32,8 +32,11 @@ state.
 
 The canonical commit point is the durable host outbox under
 `WORKSPACE_CONTROL_FRONTDOOR_STATE` (persistent default
-`/var/lib/workspace-control-frontdoor/outbox`). Canonical records are written
-with same-directory temp files, file fsync, atomic rename, and directory fsync.
+`/var/lib/workspace-control-frontdoor/outbox`). Before the first record in a
+lane can commit, every newly created directory is fsynced and its parent is
+fsynced so the lane directory entry itself is durable across a host crash.
+Canonical records are then written with same-directory temp files, file fsync,
+atomic rename, and lane-directory fsync.
 
 The Workspace Control candidate under
 `<WORKSPACE_CONTROL_ROOT>/tasks/intake/` is a deterministic mirror of the
