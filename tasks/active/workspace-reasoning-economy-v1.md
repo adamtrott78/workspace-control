@@ -12,30 +12,44 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - ID: workspace-reasoning-economy-v1
 - Title: Workspace Reasoning Economy / Codex Allowance Calibration v1
 - Status: IN_PROGRESS
-- Current stage: independent_authority_sensitive_review
+- Capsule schema: v2
+- Current stage: trusted_workflow_refresh_v4
 
-## Current Codex repair gate
+## Current durable checkpoint
 
-- Draft PR: #725
-- Exact frozen head: `ff462e0884756636aa3bbec77c771d49b91a4ffd`
-- Exact-head Validation #672 / run `46304953120`: **SUCCESS**
-- Pinned Codex 0.155.1 no-auth `tools=[]` integration: **PASS**
-- Repair-validation device logins: **0**
-- Repair-validation real model inferences: **0**
-- Automated authority-sensitive review request comment: `7261896857`
-- Review request digest: `1bbf76d8f99fe27136b74316f04efbbb94bf0a28aaa1a3b08b41c8036fca03d5`
+- PR #725 reviewed head: `ff462e0884756636aa3bbec77c771d49b91a4ffd`
+- Review request: `7261896857`
+- NO_BLOCKING_FINDING disposition: `7292998053`
+- Automated consumption receipt: `7293001971`
+- Merged main: `991e932842c22a0dfd06cf324399d22f742bd32a`
+- Exact-head validation: Workspace Control Validation #672 / run `46304953120` PASS
+- V4 root activation authority: **not yet created/consumed**
 
 ## Next safe action
 
-Fresh independent authority-sensitive review is now the only pre-merge gate. Use automated durable review request comment 7261896857 on PR #725, bound to head ff462e0884756636aa3bbec77c771d49b91a4ffd, base 63064f81a03e7b69fe6ce5ed24993964c7836d81, tree a650119f11f80a0a479ac76285ab7399b9db2177, request digest 1bbf76d8f99fe27136b74316f04efbbb94bf0a28aaa1a3b08b41c8036fca03d5. The fresh reviewer must perform the review itself and post WORKSPACE_CONTROL_REVIEW_DISPOSITION_V1 directly to PR #725. Do not merge, activate v4, request device authorization, or run calibration before an accepted consumed disposition exists.
+Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 root authority for merged main 991e932842c22a0dfd06cf324399d22f742bd32a using the same operator-authority pattern previously used for v3, but recomputing every v4 binding from the live v3 predecessor and reviewed helper. Then run the reviewed v4 helper and exact postverify. Do not reuse v3 authority. Do not request Codex device authorization or run calibration until v4 postverify passes.
 
 ## Remaining work
 
-- Preserve the already-activated v3 refresh lineage unchanged.
-- Create a v4 trusted-workflow refresh candidate whose codex-bootstrap predecessor is 59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc and successor is 5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf; validation workflow remains unchanged.
-- Update only the repository catalog/project/evidence bindings and reconciler lineage needed for that successor; preserve root policy, runner capacity, scientific state, and existing accepted receipts.
-- Add fail-closed v4 refresh tests and run exact-head Workspace Control Validation until fully green.
-- Obtain a fresh independent authority-sensitive review of the exact final repair head.
-- After review, merge and use the designated one-shot reviewed v4 refresh/activation path; do not reuse prior v3 authority.
-- Only after trusted workflow v4 postverify passes, issue exactly one final /workspace-codex-calibrate attempt. The no-auth probe must execute and pass before the job requests device authorization.
+- Create a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 operator authority bound to merged main 991e932842c22a0dfd06cf324399d22f742bd32a and the exact live v3 predecessor state; do not reuse v3 authority.
+- Run scripts/lambda_ci_v3_workspace_control_codex_workflow_refresh_v4.py and require WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4=PASS plus postverify PASS while preserving root policy, capacity, GPU, scientific state, and validation workflow.
+- Only after trusted workflow v4 postverify passes, issue exactly one final /workspace-codex-calibrate attempt. The credential-free pinned-runtime zero-tool probe must pass before device authorization.
 - Verify exactly one real model action, exact output contract, telemetry, credential cleanup, redacted receipt, and close the task.
+
+## Hard gates
+
+- Do not reuse the consumed v3 authority.
+- Do not widen root policy, runner capacity, GPU/scientific authority, or validation-workflow trust.
+- Do not request Codex device authorization or run calibration until v4 refresh and postverify both PASS.
+
+## Fresh-chat initialization
+
+@GitHub
+
+https://github.com/adamtrott78/workspace-control
+
+Continue durable task `workspace-reasoning-economy-v1` from:
+- `tasks/active/workspace-reasoning-economy-v1.json`
+- `tasks/active/workspace-reasoning-economy-v1.md`
+
+Recover exact Git/runtime state, follow `next_safe_action`, and fail closed on missing authority/provenance.
