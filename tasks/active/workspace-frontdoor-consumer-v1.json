@@ -156,4 +156,4 @@
   "last_executor": "chatgpt",
   "last_surface": "github",
   "notes": "This task was opened from explicit operator authorization after PR #727 front-door mainline promotion merged. The pre-existing front-door intake event d89bd7bc-c929-44dd-888a-8f2aefa3e751 is provenance/evidence for the implementation request but is not itself execution authority.\\n2026-11-30 consumer contract implementation prepared under explicit operator authorization. v1 is deliberately PLAN_ONLY: it validates candidates and one-shot authority, persists replay receipts, and emits an exact promotion plan without editing authoritative tasks."
-}\n
+}
