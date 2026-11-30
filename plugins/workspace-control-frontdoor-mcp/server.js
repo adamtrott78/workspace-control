@@ -418,8 +418,28 @@ export function createHttpHandler({
         res.writeHead(status).end("Workspace Control MCP request failed");
       }
     } finally {
-      await transport.close();
-      await server.close();
+      let cleaned = false;
+      const cleanup = async () => {
+        if (cleaned) return;
+        cleaned = true;
+        try {
+          await transport.close();
+        } finally {
+          await server.close();
+        }
+      };
+      const cleanupAfterResponse = () => {
+        void cleanup().catch((error) => {
+          console.error("Workspace Control MCP cleanup failed:", error);
+        });
+      };
+
+      if (res.writableEnded || res.destroyed) {
+        await cleanup();
+      } else {
+        res.once("finish", cleanupAfterResponse);
+        res.once("close", cleanupAfterResponse);
+      }
     }
   };
 }
