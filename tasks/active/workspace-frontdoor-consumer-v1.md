@@ -24,24 +24,24 @@ Implement and validate a deterministic fail-closed consumer for FRONTDOOR_MCP_* 
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 7fedeaef61516b18150e53ad735ca179e44d85b4
+- Remote checkpoint: 0d3914380e987ecb24c589c61d1603ae372c1f43
 - Remote verified: true
 
 ## Next safe action
 
-Run exact-head Workspace Control validation for the consumer implementation. If green, merge the bounded implementation and proceed to production host attestation; do not perform root deployment until the existing privileged boundary is satisfied.
+Use the explicit operator-authorized HUMAN_TERMINAL root path to deploy exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree, start the reviewed front-door services, and run verify_persistent.sh. Do not reuse an older Workspace Shell task or widen its helper/trust registry.
 
 ## Remaining work
 
-- Run exact-head validation for the consumer implementation and inspect the targeted diff.
-- Merge the validated consumer implementation.
-- Attest the production host and determine whether an admitted privileged deployment helper exists.
-- Deploy reviewed v0.3.0 through an authorized host surface and run post-deployment acceptance.
-- Update the parent compatibility task from verified evidence.
+- Perform a bounded human-terminal deployment from exact main SHA 0d3914380e987ecb24c589c61d1603ae372c1f43 into a dedicated clean runtime worktree.
+- Run install_persistent.sh and verify_persistent.sh with the reviewed v0.3.0 service/tunnel packaging.
+- Re-run Workspace Control QUERY_STATUS and bounded UNDECIDED write smoke through ChatGPT after deployment.
+- Update the parent compatibility task from verified deployment/consumer evidence.
 
 ## Blockers / gates
 
-- None.
+- Workspace Shell's trusted authority root does not yet contain workspace-frontdoor-consumer-v1, so its privileged/runtime surfaces fail closed with TASK_NOT_FOUND.
+- Production v0.3.0 deployment therefore requires the existing HUMAN_TERMINAL root path unless Workspace Shell is independently refreshed by another already-authorized mechanism.
 
 ## Fresh-chat initialization
 
