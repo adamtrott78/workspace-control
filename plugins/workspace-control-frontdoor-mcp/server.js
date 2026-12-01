@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -104,6 +104,26 @@ export function readTaskStateSha(taskStateRoot) {
   return value;
 }
 
+export function resolveTaskStateSnapshot(taskStateRoot) {
+  let resolvedRoot;
+  try {
+    resolvedRoot = realpathSync(taskStateRoot);
+  } catch (error) {
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_ROOT_UNRESOLVABLE",
+      `task-state root cannot be resolved: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const sha = readTaskStateSha(resolvedRoot);
+  if (!sha) {
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_IDENTITY_REQUIRED",
+      "active task-state snapshot has no SOURCE_SHA identity",
+    );
+  }
+  return { root: resolvedRoot, sha };
+}
+
 export function verifySandboxBoundary(workspaceRoot, taskStateRoot, stateRoot, enforce) {
   if (!enforce) return false;
 
@@ -165,7 +185,12 @@ export function verifySandboxBoundary(workspaceRoot, taskStateRoot, stateRoot, e
   return true;
 }
 
-function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot }) {
+function createWorkspaceControlServer({
+  workspaceRoot,
+  taskStateRoot,
+  stateRoot,
+  taskSnapshotResolver,
+}) {
   const server = new McpServer(
     { name: "workspace-control-frontdoor", version: "0.3.0" },
     {
@@ -206,16 +231,10 @@ function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot 
     },
     async ({ task_id }) => {
       try {
-        const taskStateSha = readTaskStateSha(taskStateRoot);
-        if (!taskStateSha) {
-          throw new FrontDoorPolicyError(
-            "TASK_STATE_IDENTITY_REQUIRED",
-            "active task-state snapshot has no SOURCE_SHA identity",
-          );
-        }
-        const task = readTaskStatus(taskStateRoot, task_id);
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        const task = readTaskStatus(snapshot.root, task_id);
         return ok(
-          { task, task_state_sha: taskStateSha },
+          { task, task_state_sha: snapshot.sha },
           "Workspace Control durable task status returned with exact task-state identity.",
         );
       } catch (error) {
@@ -302,7 +321,8 @@ function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot 
     },
     async ({ task_id, decision }, { _meta } = {}) => {
       try {
-        readTaskStatus(taskStateRoot, task_id);
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        readTaskStatus(snapshot.root, task_id);
         const envelope = buildControlEnvelope({
           taskId: task_id,
           intent: "PROVIDE_DECISION",
@@ -347,7 +367,8 @@ function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot 
     },
     async ({ task_id, reason }, { _meta } = {}) => {
       try {
-        readTaskStatus(taskStateRoot, task_id);
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        readTaskStatus(snapshot.root, task_id);
         const envelope = buildControlEnvelope({
           taskId: task_id,
           intent: "CANCEL_REQUEST",
@@ -405,6 +426,7 @@ export function createHttpHandler({
   stateRoot = DEFAULT_STATE_ROOT,
   hopToken,
   sandboxVerified = false,
+  taskSnapshotResolver = resolveTaskStateSnapshot,
 } = {}) {
   if (!hopToken) {
     throw new FrontDoorPolicyError(
@@ -430,7 +452,7 @@ export function createHttpHandler({
           canonical_commit_point: "OUTBOX",
           transport_auth: "REQUIRED",
           sandbox_verified: sandboxVerified,
-          task_state_sha: readTaskStateSha(taskStateRoot),
+          task_state_sha: taskSnapshotResolver(taskStateRoot).sha,
         }),
       );
       return;
@@ -455,6 +477,7 @@ export function createHttpHandler({
       workspaceRoot,
       taskStateRoot,
       stateRoot,
+      taskSnapshotResolver,
     });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
