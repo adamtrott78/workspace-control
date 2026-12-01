@@ -322,6 +322,112 @@ test("query status reads the exact durable task capsule", () => {
   assert.equal(status.latest_checkpoint_id, "cp-2");
 });
 
+test("health exposes the exact active task-state SHA", async () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const taskStateRoot = mkdtempSync(join(tmpdir(), "wc-task-state-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  writeFileSync(join(taskStateRoot, "SOURCE_SHA"), sha + "\n");
+  const server = createServer(
+    createHttpHandler({
+      workspaceRoot,
+      taskStateRoot,
+      stateRoot,
+      hopToken: HOP_TOKEN,
+    }),
+  );
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const { port } = server.address();
+    const response = await fetch(`http://127.0.0.1:${port}/healthz`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.task_state_sha, sha);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("query status reads task state from the separate snapshot root", async () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const taskStateRoot = mkdtempSync(join(tmpdir(), "wc-task-state-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  mkdirSync(join(workspaceRoot, "tasks", "active"), { recursive: true });
+  mkdirSync(join(taskStateRoot, "tasks", "active"), { recursive: true });
+  writeFileSync(
+    join(workspaceRoot, "tasks", "active", "example-task.json"),
+    JSON.stringify({
+      task_id: "example-task",
+      title: "Stale",
+      status: "IN_PROGRESS",
+      current_stage: "stale",
+      next_safe_action: "wrong",
+      blockers: [],
+      remaining_work: [],
+      checkpoints: [],
+    }),
+  );
+  writeFileSync(
+    join(taskStateRoot, "tasks", "active", "example-task.json"),
+    JSON.stringify({
+      task_id: "example-task",
+      title: "Fresh",
+      status: "IN_PROGRESS",
+      current_stage: "fresh",
+      next_safe_action: "continue",
+      blockers: [],
+      remaining_work: ["one"],
+      checkpoints: [{ id: "cp-fresh" }],
+    }),
+  );
+  writeFileSync(
+    join(taskStateRoot, "SOURCE_SHA"),
+    "0123456789abcdef0123456789abcdef01234567\n",
+  );
+  const server = createServer(
+    createHttpHandler({
+      workspaceRoot,
+      taskStateRoot,
+      stateRoot,
+      hopToken: HOP_TOKEN,
+    }),
+  );
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const { port } = server.address();
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: {
+        name: "workspace_control_query_status",
+        arguments: { task_id: "example-task" },
+      },
+    });
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        [HOP_AUTH_HEADER]: HOP_TOKEN,
+      },
+      body,
+    });
+    assert.equal(response.status, 200);
+    const value = await response.json();
+    assert.equal(value.result?.structuredContent?.task?.current_stage, "fresh");
+    assert.equal(value.result?.structuredContent?.task?.latest_checkpoint_id, "cp-fresh");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("direct forged loopback MCP traffic is rejected but hop-authenticated traffic reaches MCP", async () => {
   const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
   const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
@@ -378,14 +484,20 @@ test("direct forged loopback MCP traffic is rejected but hop-authenticated traff
   }
 });
 
-test("sandbox verification requires root read-only and only candidate/outbox writes", () => {
+test("sandbox verification requires task state and workspace root read-only with only candidate/outbox writes", () => {
   const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const taskStateRoot = mkdtempSync(join(tmpdir(), "wc-task-state-"));
   const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
   mkdirSync(join(workspaceRoot, "tasks", "intake"), { recursive: true, mode: 0o700 });
   chmodSync(workspaceRoot, 0o555);
+  chmodSync(taskStateRoot, 0o555);
   try {
-    assert.equal(verifySandboxBoundary(workspaceRoot, stateRoot, true), true);
+    assert.equal(
+      verifySandboxBoundary(workspaceRoot, taskStateRoot, stateRoot, true),
+      true,
+    );
   } finally {
+    chmodSync(taskStateRoot, 0o755);
     chmodSync(workspaceRoot, 0o755);
   }
 });
