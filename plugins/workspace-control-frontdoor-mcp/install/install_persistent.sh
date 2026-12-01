@@ -11,6 +11,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(git -C "$PLUGIN_DIR" rev-parse --show-toplevel)"
 WORKSPACE_ROOT="${WORKSPACE_CONTROL_ROOT:-$REPO_ROOT}"
+TASK_STATE_SOURCE_ROOT="${WORKSPACE_CONTROL_TASK_STATE_SOURCE_ROOT:-$REPO_ROOT}"
+TASK_STATE_BASE="${WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE:-/var/lib/workspace-control-frontdoor/task-state}"
 KEY_SRC="$HOME/.config/workspace-control-frontdoor/tunnel/runtime-key"
 PROFILE_SRC="$HOME/.config/tunnel-client/workspace-control-frontdoor.yaml"
 MCP_USER=wc-frontdoor-mcp
@@ -28,6 +30,7 @@ require_file "$PLUGIN_DIR/server.js"
 require_file "$PLUGIN_DIR/src/core.js"
 require_file "$PLUGIN_DIR/package.json"
 require_file "$PLUGIN_DIR/package-lock.json"
+require_file "$SCRIPT_DIR/refresh_task_state_snapshot_v1.sh"
 require_file "$KEY_SRC"
 require_file "$PROFILE_SRC"
 
@@ -111,6 +114,12 @@ else
 fi
 
 sudo install -m 0755 -o root -g root "$SCRIPT_DIR/run-tunnel.sh" /opt/workspace-control-frontdoor/bin/run-tunnel
+sudo install -m 0755 -o root -g root "$SCRIPT_DIR/refresh_task_state_snapshot_v1.sh" /opt/workspace-control-frontdoor/bin/refresh-task-state
+
+TASK_STATE_SOURCE_SHA="$(git -C "$TASK_STATE_SOURCE_ROOT" rev-parse HEAD)"
+WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE="$TASK_STATE_BASE" \
+  bash "$SCRIPT_DIR/refresh_task_state_snapshot_v1.sh" \
+    "$TASK_STATE_SOURCE_ROOT" "$TASK_STATE_SOURCE_SHA" bootstrap
 
 sudo install -d -m 0770 -o root -g "$MCP_GROUP" "$WORKSPACE_ROOT/tasks/intake"
 while IFS= read -r -d '' candidate; do
@@ -131,6 +140,7 @@ Group=$MCP_GROUP
 SupplementaryGroups=$RUN_GROUP $HOP_GROUP
 WorkingDirectory=/opt/workspace-control-frontdoor/app
 Environment=WORKSPACE_CONTROL_ROOT=$WORKSPACE_ROOT
+Environment=WORKSPACE_CONTROL_TASK_STATE_ROOT=$TASK_STATE_BASE/current
 Environment=WORKSPACE_CONTROL_FRONTDOOR_STATE=/var/lib/workspace-control-frontdoor/outbox
 Environment=WORKSPACE_CONTROL_FRONTDOOR_HOP_TOKEN_FILE=$HOP_TOKEN
 Environment=WORKSPACE_CONTROL_ENFORCE_SANDBOX=1
@@ -162,7 +172,7 @@ SystemCallArchitectures=native
 RestrictAddressFamilies=AF_UNIX AF_INET
 IPAddressDeny=any
 IPAddressAllow=localhost
-ReadOnlyPaths=/opt/workspace-control-frontdoor /opt/workspace-shell /etc/workspace-control-frontdoor $WORKSPACE_ROOT
+ReadOnlyPaths=/opt/workspace-control-frontdoor /opt/workspace-shell /etc/workspace-control-frontdoor $WORKSPACE_ROOT $TASK_STATE_BASE
 ReadWritePaths=$WORKSPACE_ROOT/tasks/intake /var/lib/workspace-control-frontdoor/outbox
 InaccessiblePaths=-$WORKSPACE_ROOT/.git
 TasksMax=64

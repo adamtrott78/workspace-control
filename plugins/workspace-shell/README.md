@@ -2,14 +2,15 @@
 
 Workspace Shell has several independent states. **Do not infer one from another.**
 
-## The four states
+## The five states
 
 1. **GitHub source** — reviewed/merged repository commits.
 2. **Installed runtime/plugin code** — code actually used by the live Workspace Shell services.
 3. **Authority snapshot** — root-owned task capsules at `/etc/workspace-shell/authority`.
 4. **workspace-control execution snapshot** — root-owned executable/source snapshot at `/srv/workspace-shell/workspace-control`.
+5. **Workspace Control front-door task-state snapshot** — the exact active-task read snapshot used by the Instant `workspace-control` MCP front door, normally rooted at `/var/lib/workspace-control-frontdoor/task-state/current`.
 
-A merge to GitHub changes only state 1. It does **not** prove that states 2, 3, or 4 changed.
+A merge to GitHub changes only state 1. It does **not** prove that states 2, 3, 4, or 5 changed. Workspace Shell snapshot/runtime transactions and the front-door task-state refresh are independent operations unless a reviewed transaction explicitly covers both.
 
 ## Choose the correct operation
 
@@ -67,7 +68,8 @@ After the exact runtime is deployed and healthy, refresh the existing private Ch
 - A runtime bug persists after GitHub merge: verify installed runtime code. A merge is not deployment.
 - `EVIDENCE_MOUNTPOINT_MISSING` from candidate/research execution is launcher-runtime behavior, not an authority-snapshot failure. If the fix exists only in GitHub, deploy the reviewed runtime first.
 - Stale model-visible tool enums after a schema change: refresh tools only after the MCP frontend/tunnel are healthy.
+- `workspace_control_query_status` returning an older task stage/SHA while Workspace Shell authority is current: inspect the front-door `task_state_sha`; refresh state 5 with `plugins/workspace-control-frontdoor-mcp/install/refresh_task_state_snapshot_v1.sh`. Do not move an unrelated detached checkout or reinterpret Workspace Shell state 3/4 as proof that the front door is current.
 
 ## Non-negotiable invariant
 
-**GitHub head, installed runtime, authority snapshot, and execution snapshot are separate provenance identities. Record and verify each one explicitly before claiming a repair is live.**
+**GitHub head, installed runtime, Workspace Shell authority snapshot, Workspace Shell execution snapshot, and the Workspace Control front-door task-state snapshot are separate provenance identities. Record and verify each one explicitly before claiming a repair is live.**

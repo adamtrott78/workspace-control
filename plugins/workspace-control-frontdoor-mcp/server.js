@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -17,6 +17,9 @@ import {
 
 const DEFAULT_WORKSPACE_ROOT = resolve(
   process.env.WORKSPACE_CONTROL_ROOT ?? process.cwd(),
+);
+const DEFAULT_TASK_STATE_ROOT = resolve(
+  process.env.WORKSPACE_CONTROL_TASK_STATE_ROOT ?? DEFAULT_WORKSPACE_ROOT,
 );
 const DEFAULT_STATE_ROOT = resolve(
   process.env.WORKSPACE_CONTROL_FRONTDOOR_STATE ??
@@ -81,7 +84,47 @@ export function tunnelHopAuthorized(headers, expectedToken) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function verifySandboxBoundary(workspaceRoot, stateRoot, enforce) {
+export function readTaskStateSha(taskStateRoot) {
+  let value;
+  try {
+    value = readFileSync(join(taskStateRoot, "SOURCE_SHA"), "utf8").trim();
+  } catch (error) {
+    if (error?.code === "ENOENT") return null;
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_IDENTITY_UNREADABLE",
+      `task-state identity is unreadable: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (!/^[0-9a-f]{40}$/.test(value)) {
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_IDENTITY_INVALID",
+      "task-state SOURCE_SHA must contain exactly one lowercase Git SHA",
+    );
+  }
+  return value;
+}
+
+export function resolveTaskStateSnapshot(taskStateRoot) {
+  let resolvedRoot;
+  try {
+    resolvedRoot = realpathSync(taskStateRoot);
+  } catch (error) {
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_ROOT_UNRESOLVABLE",
+      `task-state root cannot be resolved: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const sha = readTaskStateSha(resolvedRoot);
+  if (!sha) {
+    throw new FrontDoorPolicyError(
+      "TASK_STATE_IDENTITY_REQUIRED",
+      "active task-state snapshot has no SOURCE_SHA identity",
+    );
+  }
+  return { root: resolvedRoot, sha };
+}
+
+export function verifySandboxBoundary(workspaceRoot, taskStateRoot, stateRoot, enforce) {
   if (!enforce) return false;
 
   const forbidden = join(
@@ -98,6 +141,26 @@ export function verifySandboxBoundary(workspaceRoot, stateRoot, enforce) {
     throw new FrontDoorPolicyError(
       "SANDBOX_BOUNDARY_BROKEN",
       "front-door service can write outside tasks/intake",
+    );
+  } catch (error) {
+    if (error instanceof FrontDoorPolicyError) throw error;
+    if (!["EACCES", "EPERM", "EROFS"].includes(error?.code)) throw error;
+  }
+
+  const taskStateProbe = join(
+    taskStateRoot,
+    `.frontdoor-task-state-write-probe-${process.pid}`,
+  );
+  try {
+    writeFileSync(taskStateProbe, "must-not-write\n", { flag: "wx" });
+    try {
+      unlinkSync(taskStateProbe);
+    } catch {
+      // Preserve the primary failure.
+    }
+    throw new FrontDoorPolicyError(
+      "SANDBOX_TASK_STATE_WRITABLE",
+      "front-door service can write to the task-state snapshot",
     );
   } catch (error) {
     if (error instanceof FrontDoorPolicyError) throw error;
@@ -122,7 +185,12 @@ export function verifySandboxBoundary(workspaceRoot, stateRoot, enforce) {
   return true;
 }
 
-function createWorkspaceControlServer({ workspaceRoot, stateRoot }) {
+function createWorkspaceControlServer({
+  workspaceRoot,
+  taskStateRoot,
+  stateRoot,
+  taskSnapshotResolver,
+}) {
   const server = new McpServer(
     { name: "workspace-control-frontdoor", version: "0.3.0" },
     {
@@ -140,6 +208,7 @@ function createWorkspaceControlServer({ workspaceRoot, stateRoot }) {
       inputSchema: { task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/) },
       outputSchema: {
         ok: z.boolean(),
+        task_state_sha: z.string().regex(/^[0-9a-f]{40}$/),
         task: z
           .object({
             task_id: z.string(),
@@ -162,8 +231,12 @@ function createWorkspaceControlServer({ workspaceRoot, stateRoot }) {
     },
     async ({ task_id }) => {
       try {
-        const task = readTaskStatus(workspaceRoot, task_id);
-        return ok({ task }, "Workspace Control durable task status returned.");
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        const task = readTaskStatus(snapshot.root, task_id);
+        return ok(
+          { task, task_state_sha: snapshot.sha },
+          "Workspace Control durable task status returned with exact task-state identity.",
+        );
       } catch (error) {
         return toolError(error);
       }
@@ -248,7 +321,8 @@ function createWorkspaceControlServer({ workspaceRoot, stateRoot }) {
     },
     async ({ task_id, decision }, { _meta } = {}) => {
       try {
-        readTaskStatus(workspaceRoot, task_id);
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        readTaskStatus(snapshot.root, task_id);
         const envelope = buildControlEnvelope({
           taskId: task_id,
           intent: "PROVIDE_DECISION",
@@ -293,7 +367,8 @@ function createWorkspaceControlServer({ workspaceRoot, stateRoot }) {
     },
     async ({ task_id, reason }, { _meta } = {}) => {
       try {
-        readTaskStatus(workspaceRoot, task_id);
+        const snapshot = taskSnapshotResolver(taskStateRoot);
+        readTaskStatus(snapshot.root, task_id);
         const envelope = buildControlEnvelope({
           taskId: task_id,
           intent: "CANCEL_REQUEST",
@@ -347,9 +422,11 @@ async function readJsonBody(req) {
 
 export function createHttpHandler({
   workspaceRoot = DEFAULT_WORKSPACE_ROOT,
+  taskStateRoot = DEFAULT_TASK_STATE_ROOT,
   stateRoot = DEFAULT_STATE_ROOT,
   hopToken,
   sandboxVerified = false,
+  taskSnapshotResolver = resolveTaskStateSnapshot,
 } = {}) {
   if (!hopToken) {
     throw new FrontDoorPolicyError(
@@ -375,6 +452,7 @@ export function createHttpHandler({
           canonical_commit_point: "OUTBOX",
           transport_auth: "REQUIRED",
           sandbox_verified: sandboxVerified,
+          task_state_sha: taskSnapshotResolver(taskStateRoot).sha,
         }),
       );
       return;
@@ -395,7 +473,12 @@ export function createHttpHandler({
       return;
     }
 
-    const server = createWorkspaceControlServer({ workspaceRoot, stateRoot });
+    const server = createWorkspaceControlServer({
+      workspaceRoot,
+      taskStateRoot,
+      stateRoot,
+      taskSnapshotResolver,
+    });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -446,6 +529,7 @@ export function createHttpHandler({
 
 export function startServer() {
   const workspaceRoot = DEFAULT_WORKSPACE_ROOT;
+  const taskStateRoot = DEFAULT_TASK_STATE_ROOT;
   const stateRoot = DEFAULT_STATE_ROOT;
   const hopToken = loadHopToken(
     process.env.WORKSPACE_CONTROL_FRONTDOOR_HOP_TOKEN_FILE,
@@ -453,11 +537,13 @@ export function startServer() {
   recoverWorkspaceControlCandidates(stateRoot, workspaceRoot);
   const sandboxVerified = verifySandboxBoundary(
     workspaceRoot,
+    taskStateRoot,
     stateRoot,
     process.env.WORKSPACE_CONTROL_ENFORCE_SANDBOX === "1",
   );
   const handler = createHttpHandler({
     workspaceRoot,
+    taskStateRoot,
     stateRoot,
     hopToken,
     sandboxVerified,

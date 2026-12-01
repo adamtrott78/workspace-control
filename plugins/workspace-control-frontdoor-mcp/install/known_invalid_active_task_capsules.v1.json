@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "policy_id": "FRONTDOOR_TASK_STATE_LEGACY_INVALID_ACTIVE_V1",
+  "baseline_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+  "invariant": "Only capsules that still have the exact reviewed baseline blob SHA may bypass task-validate failure. Repair or removal is allowed; any new or changed invalid capsule fails closed.",
+  "capsules": [
+    {
+      "path": "tasks/active/cis560-exam1-preparation-v1.json",
+      "blob_sha": "7fbd5bc786d00ed501314818c1a0c98d79eff0e0"
+    },
+    {
+      "path": "tasks/active/research-engine-local-document-pipeline-v1.json",
+      "blob_sha": "cfe796686b2ecc70571db148c211515b13107f08"
+    },
+    {
+      "path": "tasks/active/research-engine-observability-agent-ops-v1.json",
+      "blob_sha": "9f1875d7dadfd90531bc7f078bc20956f57b21e5"
+    },
+    {
+      "path": "tasks/active/workspace-research-knowledge-ontology-rereview-v02.json",
+      "blob_sha": "6bc8f0e829b61b16b9c1e5066b9df41ead42dae4"
+    },
+    {
+      "path": "tasks/active/workspace-research-knowledge-ontology-review-v1.json",
+      "blob_sha": "d1b8f34daf5e777a41912c3ebc91fd9c27f30bae"
+    },
+    {
+      "path": "tasks/active/workspace-research-knowledge-ontology-v1.json",
+      "blob_sha": "416e0c5b9ac6ce73cb34e8c86a0059a6622d67db"
+    }
+  ]
+}
