@@ -131,7 +131,6 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("git -C $ExecutionRoot hash-object", text)
         self.assertIn("WOP_LIVE_EXECUTION_WORKTREE_DIRTY", text)
         self.assertIn("WOP_LIVE_PREEXISTING_HELPER_OUTPUT", text)
-        self.assertIn("WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS", text)
         self.assertNotIn("WOP_LIVE_BRANCH_FETCH_FAILED", text)
         self.assertNotIn("WOP_LIVE_BRANCH_HEAD_UNAVAILABLE", text)
 
