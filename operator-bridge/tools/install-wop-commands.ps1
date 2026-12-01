@@ -200,6 +200,7 @@ try {
       git -C $ExecutionRoot config --local core.hooksPath NUL
       git -C $ExecutionRoot config --local core.autocrlf false
       git -C $ExecutionRoot config --local core.safecrlf true
+      git -C $ExecutionRoot config --local core.longpaths true
       git -C $ExecutionRoot remote add origin $originUrl
       if ($LASTEXITCODE -ne 0) { throw "WOP_LIVE_REMOTE_ADD_FAILED" }
       git -C $ExecutionRoot fetch --force --depth=1 origin $Sha

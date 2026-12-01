@@ -45,6 +45,10 @@ $autoCrlf = (git -C $repo config --local --get core.autocrlf).Trim().ToLowerInva
 if ($LASTEXITCODE -ne 0 -or $autoCrlf -ne "false") {
   throw "WOP_LIVE_AUTOCRLF_POLICY_MISMATCH:$autoCrlf"
 }
+$longPaths = (git -C $repo config --local --get core.longpaths).Trim().ToLowerInvariant()
+if ($LASTEXITCODE -ne 0 -or $longPaths -ne "true") {
+  throw "WOP_LIVE_LONGPATHS_POLICY_MISMATCH:$longPaths"
+}
 
 $dev = Join-Path $repo "operator-bridge\tools\workspace-operator-dev.ps1"
 if (-not (Test-Path -LiteralPath $dev -PathType Leaf)) {
