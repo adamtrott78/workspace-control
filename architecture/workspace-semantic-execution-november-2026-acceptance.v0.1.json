@@ -199,7 +199,7 @@
     },
     {
       "id": "CODEX-02",
-      "status": "PARTIAL",
+      "status": "PASS",
       "requirement": "Live authentication proves account.type=chatgpt and planType=plus with OPENAI_API_KEY absent and no paid API fallback.",
       "evidence": [
         "Bootstrap run 46036997293 completed ChatGPT device authorization successfully and its redacted receipt records auth_mode=chatgpt and api_key_present=false.",
@@ -209,26 +209,30 @@
         "Lambda CI Workspace Control Validation run 46038749199 reached the reserved control-small runner and passed exact-head and isolation gates.",
         "The zero-inference live Codex preflight failed before account/read because shutil.which('codex') returned None; bootstrap had installed Codex under the persistent Workspace Control project home, but control-validation does not expose that executable on PATH.",
         "The failed validation also encountered unrelated shallow-checkout history-bound test errors, so the generic control-validation workflow is not a valid substitute for a dedicated account/read/calibration route.",
-        "No model inference occurred, account.type and planType were not observed, and no allowance relationship is inferred."
+        "No model inference occurred, account.type and planType were not observed, and no allowance relationship is inferred.",
+        "2026-12-01 final post-v6 calibration run 46736470361 / job 142961596546 independently observed account_type=chatgpt, plan_type=plus, api_key_present=false and requires_openai_auth=true under job-scoped auth; no paid API fallback was used."
       ]
     },
     {
       "id": "CODEX-03",
-      "status": "PARTIAL",
+      "status": "PASS",
       "requirement": "Subscription-only Codex executor performs bounded jobs and returns structured JSONL-derived thread/token/tool/error telemetry.",
       "evidence": [
         "Codex subscription adapter and trace tests exist; Workspace Control live runtime binding remains.",
         "Workspace #2844 full unit regression proves subscription executor auth/command/execution fixtures: ChatGPT Plus accepted; API-key, non-Plus, other-provider, signed-out and unknown auth fail closed; OPENAI_API_KEY is stripped and usage snapshots bracket execution. Live reserved-runner preflight remains pending.",
-        "Token-budgeted subscription-Codex execution path is now merged at 21ab03b57ffa0865f7a37817ba484a0d7bf49ee1. Tests prove explicit budget admission, reasoning-effort mapping, structured MACHINE_MINIMAL output, output-overrun telemetry/fail-closed behavior, subscription-only auth, API-key stripping, and usage snapshots. Live bounded execution remains the final CODEX-03 gate."
+        "Token-budgeted subscription-Codex execution path is now merged at 21ab03b57ffa0865f7a37817ba484a0d7bf49ee1. Tests prove explicit budget admission, reasoning-effort mapping, structured MACHINE_MINIMAL output, output-overrun telemetry/fail-closed behavior, subscription-only auth, API-key stripping, and usage snapshots. Live bounded execution remains the final CODEX-03 gate.",
+        "2026-12-01 run 46736470361 executed exactly one bounded read-only subscription-Codex model action with model_actions=1, output_contract_passed=true, strict_trace_passed=true and structured token/trace telemetry; credential cleanup succeeded."
       ]
     },
     {
       "id": "CODEX-04",
-      "status": "PENDING",
+      "status": "PASS",
       "requirement": "Controlled actions calibrate account/usage/read and rate-limit deltas; unknown allowance mappings remain explicitly unknown.",
       "evidence": [
         "Calibration harness exists at 59d69e0f… and conservatively treats zero movement as below-resolution/UNKNOWN; live controlled Codex/Instant actions remain required.",
-        "Live calibration remains blocked before the first inference because the reserved-runner account/read preflight cannot currently resolve the bootstrap-installed Codex executable in the trusted control-validation execution surface. UNKNOWN remains UNKNOWN."
+        "Live calibration remains blocked before the first inference because the reserved-runner account/read preflight cannot currently resolve the bootstrap-installed Codex executable in the trusted control-validation execution surface. UNKNOWN remains UNKNOWN.",
+        "2026-12-01 controlled calibration captured official Codex usage immediately before/after one bounded action. Primary 300-minute and secondary 10080-minute used_percent both remained 0; this is explicitly recorded as below percentage-resolution/UNKNOWN underlying allowance delta rather than misreported as zero cost.",
+        "Calibration receipt artifact 15534004657 digest sha256:0d619eb4dc5594078c03a259aae66829a98c67ef8e8be8b97b0bc7e23d5d3066 records 394 input + 28 output = 422 total tokens and 0 reasoning-output tokens."
       ]
     },
     {
@@ -357,7 +361,7 @@
     },
     {
       "id": "INST-07",
-      "status": "PARTIAL",
+      "status": "PASS",
       "requirement": "A persistent ChatGPT Instant front door is the primary human Workspace Control interface for natural-language task submission, durable status queries, explicit human decisions and cancellation/revision requests; conversation state is non-authoritative and every operation resolves through durable Workspace Control state.",
       "evidence": [
         "Candidate implementation on workspace-token-economy-frontdoor-v1 adds typed FrontDoorMessage/FrontDoorIntent and InstantFrontDoorIntake contracts.",
@@ -366,7 +370,9 @@
         "PASS still requires durable persistence/task creation-resume integration and bounded live front-door acceptance.",
         "Durable Instant front-door control is now implemented: SUBMIT_TASK persists UNDECIDED intake candidates; QUERY_STATUS reads authoritative active task capsules; resume/decision/cancel persist UNDECIDED task-control candidates against an explicit durable task identity.",
         "Private ChatGPT front-door plugin was created from exact repository source at workspace-control@21ab03b57ffa0865f7a37817ba484a0d7bf49ee1: plugin_id plugins_6b08cf5ea1548191b543faab9952bd26, release pluginrel_6b08cf5f385c8191a51997a2a124e5e6, scope USER, discoverability PRIVATE.",
-        "INST-07 remains PARTIAL only for bounded live acceptance through the created plugin: one new-task candidate, one durable status query, and one explicit decision/cancel-revise candidate must be observed without chat-created authority."
+        "INST-07 remains PARTIAL only for bounded live acceptance through the created plugin: one new-task candidate, one durable status query, and one explicit decision/cancel-revise candidate must be observed without chat-created authority.",
+        "2026-11-29/30 live ordinary Instant front-door acceptance is now durable on main: workspace-chat-executor-compatibility-v1 records QUERY_STATUS PASS plus SUBMIT_TASK and PROVIDE_DECISION UNDECIDED writes with authentic ChatGPT session provenance and no chat-created authority.",
+        "workspace-frontdoor-consumer-v1 is COMPLETE: deterministic PLAN_ONLY consumer merged, reviewed production MCP deployed, authenticated initialize/tunnel/loopback rejection PASS, live QUERY_STATUS and UNDECIDED write smoke PASS."
       ]
     },
     {
@@ -515,6 +521,6 @@
   ],
   "critical_path_rule": "Every implementation item must close or materially advance at least one requirement ID in this matrix. Work that does not map to a requirement is out of the November critical path unless it removes a demonstrated blocker.",
   "completion_rule": "November Integrated v0 is complete only when every mandatory requirement is PASS and PROD-03 records PROMOTE_V0.",
-  "last_updated": "2026-11-27",
-  "latest_validated_checkpoint": "PR #590 zero-inference bootstrap run 46036997293 SUCCESS / CODEX-01 PASS; follow-up account/read preflight run 46038749199 reached control-small but failed before telemetry because Codex executable was not on control-validation PATH; CODEX-02 remains PARTIAL"
+  "last_updated": "2026-12-01",
+  "latest_validated_checkpoint": "dec1-minimum-workable-v0-reconciliation-2026-12-01"
 }
