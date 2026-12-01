@@ -183,6 +183,7 @@ function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot 
       inputSchema: { task_id: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/) },
       outputSchema: {
         ok: z.boolean(),
+        task_state_sha: z.string().regex(/^[0-9a-f]{40}$/),
         task: z
           .object({
             task_id: z.string(),
@@ -205,8 +206,18 @@ function createWorkspaceControlServer({ workspaceRoot, taskStateRoot, stateRoot 
     },
     async ({ task_id }) => {
       try {
+        const taskStateSha = readTaskStateSha(taskStateRoot);
+        if (!taskStateSha) {
+          throw new FrontDoorPolicyError(
+            "TASK_STATE_IDENTITY_REQUIRED",
+            "active task-state snapshot has no SOURCE_SHA identity",
+          );
+        }
         const task = readTaskStatus(taskStateRoot, task_id);
-        return ok({ task }, "Workspace Control durable task status returned.");
+        return ok(
+          { task, task_state_sha: taskStateSha },
+          "Workspace Control durable task status returned with exact task-state identity.",
+        );
       } catch (error) {
         return toolError(error);
       }
