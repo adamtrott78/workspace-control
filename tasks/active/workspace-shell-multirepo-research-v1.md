@@ -16,40 +16,38 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 ## Goal
 
-Extend the live Workspace Shell v1 lineage with a first-class PADataset target that supports exact-SHA/task-bound Git provenance, bounded read-only evidence inspection, and sandboxed network-denied research execution without exposing a generic shell or making the historical PADataset checkout writable.
+Activate the independently reviewed current-main Workspace Shell evidence-mountpoint repair without widening authority, while preserving the existing PADataset target/evidence isolation and exact task/source provenance.
 
 ## Repositories
 
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: workspace-shell-multirepo-research-v1
-- Remote checkpoint: 1a9a24fc1bc6e5cda2984e296151a378138600c8
+- Remote branch: main
+- Remote checkpoint: 70bb62215d698044d0304b13dec27f3835e2a963
 - Remote verified: true
 
 ### PADataset
 
 - Intent: read
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: 17e1147614f27702e43565089d618182ff71c5af
+- Remote checkpoint: befe383fd67c8bca8d8ce370344b33c7e13cd52f
 - Remote verified: true
 
 ## Next safe action
 
-Rerun the validated rollback-capable multirepo upgrade from the exact authority-state branch head produced by this checkpoint, with workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 and PADataset execution SHA 17e1147614f27702e43565089d618182ff71c5af. The upgrader must verify/reuse the existing PADataset evidence mount safely, refresh /etc/workspace-shell/authority separately, and report LOCAL_TASK_AUTHORITY=PASS. Then re-test both durable task IDs through ChatGPT Workspace Shell before any Stage 00 read.
+Run the existing rollback-capable plugins/workspace-shell/install/upgrade_multirepo_padataset_v1.sh from this exact authority-state checkout, with workspace-control execution SHA 70bb62215d698044d0304b13dec27f3835e2a963 and PADataset execution SHA befe383fd67c8bca8d8ce370344b33c7e13cd52f. Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS. Then rerun the exact MTH602 Workspace Shell inspection that previously failed with EVIDENCE_MOUNTPOINT_MISSING.
 
 ## Remaining work
 
-- Deploy the validated multirepo upgrade using the final authority-state head, workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8, and PADataset execution SHA 17e1147614f27702e43565089d618182ff71c5af.
-- Verify live task visibility for workspace-shell-multirepo-research-v1 and mth602-final-multisurrogate-dqnguard-v1.
-- Run positive and negative PADataset Workspace Shell acceptance at exact SHA 17e1147614f27702e43565089d618182ff71c5af.
-- Begin MTH602 Stage 00 provenance recovery from the clean execution snapshot plus the untouched read-only historical evidence checkout.
-- Wire research-bounded to the real DNNs/CUDA runtime internally without changing the external MCP schema.
+- Deploy the exact reviewed Workspace Shell runtime source 70bb62215d698044d0304b13dec27f3835e2a963 through the existing rollback-capable multirepo upgrade path, using PADataset execution befe383fd67c8bca8d8ce370344b33c7e13cd52f.
+- Require durable task-binding and local authority acceptance plus WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS.
+- Rerun the exact MTH602 Workspace Shell call that previously failed with EVIDENCE_MOUNTPOINT_MISSING and verify it proceeds past the bind-target boundary.
+- Return control to the MTH602 surrogate-all B/C gate and final-project closeout.
 
 ## Blockers / gates
 
-- Live trusted task authority is still stale: workspace-shell-multirepo-research-v1 and mth602-final-multisurrogate-dqnguard-v1 return TASK_NOT_FOUND. This remains the sole execution gate before PADataset Stage 00.
-- The validated host upgrade must be rerun from the new authority-state head with workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8. The existing evidence mount may now be reused only if the upgrader verifies its identity and read-only hardening.
+- PR #743 is merged and reviewed, but the installed Workspace Shell runtime has not yet been proven to contain the evidence-mountpoint repair. A GitHub merge is not deployment.
 
 ## Fresh-chat initialization
 
