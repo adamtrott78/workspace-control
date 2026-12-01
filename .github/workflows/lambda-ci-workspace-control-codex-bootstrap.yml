@@ -267,6 +267,12 @@ jobs:
           [orchestrator.mcp]
           enabled = false
 
+          [skills]
+          include_instructions = false
+
+          [skills.bundled]
+          enabled = false
+
           [orchestrator.skills]
           enabled = false
 
@@ -286,14 +292,11 @@ jobs:
           code_mode_host = false
           memories = false
           standalone_web_search = false
-          web_search_request = false
-          web_search_cached = false
           request_permissions_tool = false
           token_budget = false
           goals = false
           skill_search = false
           executor_capability_discovery = false
-          skip_host_skill_discovery = true
           deferred_executor = false
           current_time_reminder = false
 
@@ -327,7 +330,7 @@ jobs:
         if: steps.gate.outputs.mode == 'calibrate'
         env:
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "c75bed586973bd4a29b5239db3c9c62deb3850ca"
+          TRUSTED_HELPER_BLOB: "344759eb3d244cf31abe9c3c066ee52d4446549c"
           TRUSTED_PROBE_BLOB: "9acc14bdb38cd110adfdfdc6de382a6bbbc21a68"
         shell: bash
         run: |
@@ -698,7 +701,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           PROJECT_HOME: "/srv/workspace-ci/workspace-control/home"
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "c75bed586973bd4a29b5239db3c9c62deb3850ca"
+          TRUSTED_HELPER_BLOB: "344759eb3d244cf31abe9c3c066ee52d4446549c"
         shell: bash
         run: |
           set -Eeuo pipefail

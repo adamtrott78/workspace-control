@@ -106,10 +106,13 @@ WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_BLOB = (
     "5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB = (
-    "561ac3909329a2d2e501ac7f629413d75605ba17"
+    "62b6f8f5b100d6bcabe656feffd447a2917c61ce"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5_BLOB = (
     "561ac3909329a2d2e501ac7f629413d75605ba17"
+)
+WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_BLOB = (
+    "62b6f8f5b100d6bcabe656feffd447a2917c61ce"
 )
 WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_ACTIVE_RECEIPT = (
     V3_RUNTIME_STATE_ROOT
@@ -144,6 +147,13 @@ WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5_ACTIVE_RECEIPT = (
     / "workspace-control"
     / "codex-bootstrap-route"
     / "workflow-refresh-v5"
+    / "active.json"
+)
+WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_ACTIVE_RECEIPT = (
+    V3_RUNTIME_STATE_ROOT
+    / "workspace-control"
+    / "codex-bootstrap-route"
+    / "workflow-refresh-v6"
     / "active.json"
 )
 WORKSPACE_CONTROL_VALIDATION_WORKFLOW_PATH = (
@@ -602,6 +612,9 @@ def _workspace_control_codex_route_override(
         WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V2_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3_BLOB,
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_BLOB,
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5_BLOB,
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_BLOB,
         WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB,
     }:
         raise ReconcileError(
@@ -1052,6 +1065,104 @@ def _workspace_control_codex_workflow_refresh_v5(
     return refresh
 
 
+def _workspace_control_codex_workflow_refresh_v6(
+    active: dict[str, Any],
+    prior_v1: dict[str, Any] | None,
+    prior_v2: dict[str, Any] | None,
+    prior_v3: dict[str, Any] | None,
+    prior_v4: dict[str, Any] | None,
+    prior_v5: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    if not _optional_root_receipt_is_file(
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_ACTIVE_RECEIPT
+    ):
+        return None
+    if (
+        prior_v1 is None
+        or prior_v2 is None
+        or prior_v3 is None
+        or prior_v4 is None
+        or prior_v5 is None
+    ):
+        raise ReconcileError(
+            "Workspace Control Codex workflow refresh v6 requires "
+            "v1+v2+v3+v4+v5 predecessors"
+        )
+
+    refresh = _load_override_receipt(
+        WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_ACTIVE_RECEIPT,
+        "active Workspace Control Codex workflow refresh v6",
+    )
+    active_raw = WORKSPACE_CONTROL_CODEX_ROUTE_ACTIVE_RECEIPT.read_bytes()
+    prior_raw = WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5_ACTIVE_RECEIPT.read_bytes()
+    required = {
+        "schema_version": 1,
+        "mode": "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6",
+        "phase": "ACTIVE",
+        "active_route_receipt_sha256": _sha256(active_raw),
+        "previous_refresh_receipt_sha256": _sha256(prior_raw),
+        "target_class_id": WORKSPACE_CONTROL_CODEX_TARGET_CLASS,
+        "workflow_path": WORKSPACE_CONTROL_CODEX_WORKFLOW_PATH,
+        "previous_workflow_blob_sha": prior_v5.get("workflow_blob_sha"),
+        "workflow_blob_sha": WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_BLOB,
+        "previous_validation_workflow_blob_sha":
+            prior_v5.get("validation_workflow_blob_sha"),
+        "validation_workflow_blob_sha":
+            WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB,
+        "previous_controller_policy_sha256": prior_v5.get(
+            "controller_policy_sha256"
+        ),
+        "previous_controller_policy_file_sha256": prior_v5.get(
+            "controller_policy_file_sha256"
+        ),
+    }
+    for key, expected in required.items():
+        if refresh.get(key) != expected:
+            raise ReconcileError(
+                f"Workspace Control Codex workflow refresh v6 binding mismatch: {key}"
+            )
+    if refresh["previous_workflow_blob_sha"] == refresh["workflow_blob_sha"]:
+        raise ReconcileError(
+            "Workspace Control Codex workflow refresh v6 did not change blob"
+        )
+    if (
+        refresh["previous_validation_workflow_blob_sha"]
+        != refresh["validation_workflow_blob_sha"]
+    ):
+        raise ReconcileError(
+            "Workspace Control validation workflow unexpectedly changed in refresh v6"
+        )
+    _require_source_head(
+        refresh.get("source_head"),
+        "Workspace Control Codex workflow refresh v6",
+    )
+    authorization_id = refresh.get("authorization_id")
+    if (
+        not isinstance(authorization_id, str)
+        or re.fullmatch(
+            r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            authorization_id,
+        )
+        is None
+    ):
+        raise ReconcileError(
+            "Workspace Control Codex workflow refresh v6 authorization id invalid"
+        )
+    for key in (
+        "controller_policy_sha256",
+        "controller_policy_file_sha256",
+    ):
+        value = refresh.get(key)
+        if (
+            not isinstance(value, str)
+            or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        ):
+            raise ReconcileError(
+                f"Workspace Control Codex workflow refresh v6 {key} invalid"
+            )
+    return refresh
+
+
 def _workspace_control_codex_expected_validation_blob(
     effective: dict[str, Any],
 ) -> str:
@@ -1060,6 +1171,7 @@ def _workspace_control_codex_expected_validation_blob(
         "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V3",
         "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4",
         "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5",
+        "V3_WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6",
     }:
         return WORKSPACE_CONTROL_VALIDATION_WORKFLOW_BLOB
     return WORKSPACE_CONTROL_VALIDATION_WORKFLOW_INITIAL_BLOB
@@ -3323,11 +3435,26 @@ def verify_installed(manifest_path: pathlib.Path) -> None:
         if workspace_codex_route is not None
         else None
     )
+    workspace_codex_refresh_v6 = (
+        _workspace_control_codex_workflow_refresh_v6(
+            workspace_codex_route,
+            workspace_codex_refresh,
+            workspace_codex_refresh_v2,
+            workspace_codex_refresh_v3,
+            workspace_codex_refresh_v4,
+            workspace_codex_refresh_v5,
+        )
+        if workspace_codex_route is not None
+        else None
+    )
     workspace_codex_effective = (
-        workspace_codex_refresh_v5
-        if workspace_codex_refresh_v5 is not None
+        workspace_codex_refresh_v6
+        if workspace_codex_refresh_v6 is not None
         else (
-            workspace_codex_refresh_v4
+            workspace_codex_refresh_v5
+            if workspace_codex_refresh_v5 is not None
+            else (
+                workspace_codex_refresh_v4
             if workspace_codex_refresh_v4 is not None
             else (
                 workspace_codex_refresh_v3
@@ -3342,6 +3469,7 @@ def verify_installed(manifest_path: pathlib.Path) -> None:
                     )
                 )
             )
+        )
         )
     )
     workspace_codex_overrides = (

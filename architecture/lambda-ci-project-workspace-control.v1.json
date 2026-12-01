@@ -70,7 +70,7 @@
       "trusted_workflow": {
         "path": ".github/workflows/lambda-ci-workspace-control-codex-bootstrap.yml",
         "default_branch": "main",
-        "blob_sha": "561ac3909329a2d2e501ac7f629413d75605ba17"
+        "blob_sha": "62b6f8f5b100d6bcabe656feffd447a2917c61ce"
       },
       "trigger": {
         "event_name": "issue_comment",

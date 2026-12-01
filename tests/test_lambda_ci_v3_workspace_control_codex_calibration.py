@@ -196,60 +196,20 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
         self.assertFalse(receipt["credential_material_in_receipt"])
         self.assertEqual(snapshots_before, "2026-11-27T22:00:00+00:00")
 
-    def test_trace_accepts_only_pinned_web_search_deprecation_diagnostics(self):
-        rows = successful_trace().splitlines()
-        for message in sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS):
-            with self.subTest(message=message):
-                trace = "\n".join(
-                    [
-                        rows[0],
-                        event(
-                            {
-                                "type": "item.completed",
-                                "item": {
-                                    "id": "startup-warning-1",
-                                    "type": "error",
-                                    "message": message,
-                                },
-                            }
-                        ),
-                        *rows[1:],
-                    ]
-                )
-                parsed = calibration.parse_strict_calibration_trace(trace)
-                self.assertEqual(parsed.total_tokens, 19)
+    def test_v6_expected_pre_turn_diagnostic_set_is_empty(self):
+        self.assertEqual(calibration.PINNED_PRE_TURN_DIAGNOSTICS, frozenset())
 
-    def test_trace_rejects_unknown_pre_turn_error(self):
+    def test_trace_rejects_every_pre_turn_error_with_safe_fingerprint(self):
         rows = successful_trace().splitlines()
-        trace = "\n".join(
-            [
-                rows[0],
-                event(
-                    {
-                        "type": "item.completed",
-                        "item": {
-                            "id": "unknown-1",
-                            "type": "error",
-                            "message": "authentication failed",
-                        },
-                    }
-                ),
-                *rows[1:],
-            ]
-        )
-        with self.assertRaisesRegex(
-            calibration.CalibrationError,
-            "unrecognized_pre_turn_diagnostic",
-        ):
-            calibration.parse_strict_calibration_trace(trace)
-
-    def test_trace_rejects_model_reroute_variants_as_unknown_diagnostics(self):
-        rows = successful_trace().splitlines()
-        for message in (
+        messages = (
+            "authentication failed",
+            (
+                "`[features].web_search_request` is deprecated because web "
+                "search is enabled by default."
+            ),
             "model rerouted: gpt-6-astra -> fallback (safety)",
-            " model rerouted: gpt-6-astra -> fallback (safety)",
-            "MODEL REROUTED: gpt-6-astra -> fallback (safety)",
-        ):
+        )
+        for message in messages:
             with self.subTest(message=message):
                 trace = "\n".join(
                     [
@@ -258,7 +218,7 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
                             {
                                 "type": "item.completed",
                                 "item": {
-                                    "id": "reroute-1",
+                                    "id": "pre-turn-1",
                                     "type": "error",
                                     "message": message,
                                 },
@@ -269,13 +229,22 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
                 )
                 with self.assertRaisesRegex(
                     calibration.CalibrationError,
-                    "unrecognized_pre_turn_diagnostic",
-                ):
+                    "pre_turn_diagnostic_not_allowed",
+                ) as raised:
                     calibration.parse_strict_calibration_trace(trace)
+                fingerprint = raised.exception.diagnostic_fingerprint
+                self.assertEqual(fingerprint["phase"], "pre_turn")
+                self.assertEqual(fingerprint["event_type"], "item.completed")
+                self.assertEqual(fingerprint["item_type"], "error")
+                self.assertEqual(
+                    fingerprint["message_utf8_bytes"],
+                    len(message.encode("utf-8")),
+                )
+                self.assertEqual(len(fingerprint["message_sha256"]), 64)
+                self.assertNotIn(message, json.dumps(fingerprint))
 
     def test_trace_rejects_pre_turn_diagnostic_before_thread_started(self):
         rows = successful_trace().splitlines()
-        message = sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS)[0]
         trace = "\n".join(
             [
                 event(
@@ -284,56 +253,29 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
                         "item": {
                             "id": "warning-before-thread",
                             "type": "error",
-                            "message": message,
+                            "message": "startup warning",
                         },
                     }
                 ),
                 *rows,
             ]
         )
+        message = "startup warning"
         with self.assertRaisesRegex(
             calibration.CalibrationError,
             "diagnostic_before_thread_start",
-        ):
+        ) as raised:
             calibration.parse_strict_calibration_trace(trace)
-
-    def test_trace_rejects_duplicate_or_reused_diagnostic_ids(self):
-        rows = successful_trace().splitlines()
-        message = sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS)[0]
-        diagnostic = event(
-            {
-                "type": "item.completed",
-                "item": {
-                    "id": "shared-id",
-                    "type": "error",
-                    "message": message,
-                },
-            }
+        fingerprint = raised.exception.diagnostic_fingerprint
+        self.assertEqual(fingerprint["phase"], "pre_thread")
+        self.assertEqual(fingerprint["event_type"], "item.completed")
+        self.assertEqual(fingerprint["item_type"], "error")
+        self.assertEqual(
+            fingerprint["message_utf8_bytes"],
+            len(message.encode("utf-8")),
         )
-        duplicate_trace = "\n".join(
-            [rows[0], diagnostic, diagnostic, *rows[1:]]
-        )
-        with self.assertRaisesRegex(
-            calibration.CalibrationError,
-            "duplicate_pre_turn_diagnostic_id",
-        ):
-            calibration.parse_strict_calibration_trace(duplicate_trace)
-
-        reused_rows = [json.loads(line) for line in successful_trace().splitlines()]
-        reused_rows[2]["item"]["id"] = "shared-id"
-        reused_rows[3]["item"]["id"] = "shared-id"
-        reused_trace = "\n".join(
-            [
-                event(reused_rows[0]),
-                diagnostic,
-                *[event(row) for row in reused_rows[1:]],
-            ]
-        )
-        with self.assertRaisesRegex(
-            calibration.CalibrationError,
-            "item_type_changed",
-        ):
-            calibration.parse_strict_calibration_trace(reused_trace)
+        self.assertEqual(len(fingerprint["message_sha256"]), 64)
+        self.assertNotIn(message, json.dumps(fingerprint))
 
     def test_trace_still_rejects_pre_turn_tool_activity(self):
         rows = successful_trace().splitlines()
@@ -703,10 +645,63 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
         self.assertEqual(receipt["decision"], "FAIL")
         self.assertFalse(receipt["strict_trace_passed"])
         self.assertIsNotNone(receipt["trace_error"])
+        self.assertIsNone(receipt["trace_diagnostic_fingerprint"])
         self.assertEqual(
             receipt["usage_after"]["captured_at"],
             "2026-11-27T22:00:01+00:00",
         )
+
+    def test_failed_pre_turn_trace_receipt_contains_only_safe_fingerprint(self):
+        rows = successful_trace().splitlines()
+        message = "runtime startup diagnostic"
+        trace = "\n".join(
+            [
+                rows[0],
+                event(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "id": "startup-1",
+                            "type": "error",
+                            "message": message,
+                        },
+                    }
+                ),
+                *rows[1:],
+            ]
+        )
+        snapshots = [usage_snapshot("0"), usage_snapshot("1")]
+        receipt = calibration.execute_calibration(
+            expected_sha="a" * 40,
+            trusted_workflow_sha="b" * 40,
+            trusted_helper_blob="c" * 40,
+            pr_number=590,
+            actor="owner",
+            runner_name=None,
+            runner_user=None,
+            project_home="/project",
+            codex_home="/codex",
+            codex_version="0.155.1",
+            auth_reader=lambda: {
+                "account_type": "chatgpt",
+                "plan_type": "plus",
+                "requires_openai_auth": True,
+            },
+            usage_reader=lambda: snapshots.pop(0),
+            exec_runner=lambda: calibration.ExecResult(
+                returncode=0,
+                stdout=trace,
+            ),
+        )
+        self.assertEqual(receipt["decision"], "FAIL")
+        self.assertEqual(
+            receipt["trace_error"],
+            "pre_turn_diagnostic_not_allowed",
+        )
+        fingerprint = receipt["trace_diagnostic_fingerprint"]
+        self.assertEqual(fingerprint["phase"], "pre_turn")
+        self.assertEqual(len(fingerprint["message_sha256"]), 64)
+        self.assertNotIn(message, json.dumps(receipt))
 
     def test_python_isolated_mode_does_not_execute_candidate_sitecustomize(self):
         with tempfile.TemporaryDirectory() as td:

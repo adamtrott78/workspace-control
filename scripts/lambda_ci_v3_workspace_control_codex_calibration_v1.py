@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,18 @@ from typing import Any, Callable, Mapping, Sequence
 
 
 class CalibrationError(RuntimeError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        *,
+        diagnostic_fingerprint: Mapping[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.diagnostic_fingerprint = (
+            dict(diagnostic_fingerprint)
+            if diagnostic_fingerprint is not None
+            else None
+        )
 
 
 FORBIDDEN_ITEM_TYPES = frozenset(
@@ -70,22 +82,30 @@ EXACT_USAGE_KEYS = frozenset(
     }
 )
 
-# Pinned Codex 0.155.1 records these two legacy feature toggles even when
-# disabled, then emits their deprecation notices before turn.started:
-# codex-rs/features/src/lib.rs::Features::apply_map + legacy_usage_notice.
-# EventProcessorWithJsonOutput flattens those notices into item.completed/error.
-PINNED_PRE_TURN_DIAGNOSTICS = frozenset(
-    {
-        (
-            "`[features].web_search_request` is deprecated because web search "
-            "is enabled by default. (Set `web_search` to `\"live\"`, `\"indexed\"`, `\"cached\"`, or `\"disabled\"` at the top level (or under a profile) in config.toml if you want to override it.)"
-        ),
-        (
-            "`[features].web_search_cached` is deprecated because web search "
-            "is enabled by default. (Set `web_search` to `\"live\"`, `\"indexed\"`, `\"cached\"`, or `\"disabled\"` at the top level (or under a profile) in config.toml if you want to override it.)"
-        ),
+# V6 source-completeness policy: the frozen calibration config contains no
+# deprecated feature toggles. Therefore *no* pre-turn item.completed/error
+# diagnostic is expected or accepted. Any such diagnostic is runtime/config
+# drift and fails closed. The source-derived emitter inventory is recorded in
+# architecture/codex-0.155.1-pre-turn-diagnostic-inventory.v1.json.
+PINNED_PRE_TURN_DIAGNOSTICS = frozenset()
+
+
+def _pre_turn_diagnostic_fingerprint(
+    message: str,
+    *,
+    phase: str,
+) -> dict[str, Any]:
+    if phase not in {"pre_thread", "pre_turn"}:
+        raise CalibrationError("diagnostic_phase_invalid")
+    encoded = message.encode("utf-8")
+    return {
+        "phase": phase,
+        "event_type": "item.completed",
+        "item_type": "error",
+        "message_sha256": hashlib.sha256(encoded).hexdigest(),
+        "message_utf8_bytes": len(encoded),
     }
-)
+
 
 
 @dataclass(frozen=True)
@@ -213,8 +233,6 @@ def parse_strict_calibration_trace(text: str) -> StrictTrace:
                 )
 
             if not seen_turn_start:
-                if not seen_thread:
-                    raise CalibrationError("diagnostic_before_thread_start")
                 if event_type != "item.completed" or item_type != "error":
                     raise CalibrationError("item_before_turn_start")
                 _require_exact_keys(
@@ -232,17 +250,18 @@ def parse_strict_calibration_trace(text: str) -> StrictTrace:
                     raise CalibrationError(
                         f"line_{line_number}:diagnostic_message_required"
                     )
-                if message not in PINNED_PRE_TURN_DIAGNOSTICS:
-                    raise CalibrationError(
-                        "unrecognized_pre_turn_diagnostic"
-                    )
-                if item_id in item_states or item_id in item_types:
-                    raise CalibrationError(
-                        "duplicate_pre_turn_diagnostic_id"
-                    )
-                item_types[item_id] = "error"
-                item_states[item_id] = "completed"
-                continue
+                phase = "pre_turn" if seen_thread else "pre_thread"
+                raise CalibrationError(
+                    (
+                        "pre_turn_diagnostic_not_allowed"
+                        if seen_thread
+                        else "diagnostic_before_thread_start"
+                    ),
+                    diagnostic_fingerprint=_pre_turn_diagnostic_fingerprint(
+                        message,
+                        phase=phase,
+                    ),
+                )
 
             if item_type in FORBIDDEN_ITEM_TYPES:
                 raise CalibrationError(
@@ -780,11 +799,13 @@ def execute_calibration(
         raise CalibrationError("calibration_order_violation")
 
     trace_error: str | None = None
+    trace_diagnostic_fingerprint: dict[str, Any] | None = None
     trace: StrictTrace | None = None
     try:
         trace = parse_strict_calibration_trace(result.stdout)
     except CalibrationError as exc:
         trace_error = str(exc)
+        trace_diagnostic_fingerprint = exc.diagnostic_fingerprint
 
     output_contract_passed = False
     if trace is not None:
@@ -850,6 +871,7 @@ def execute_calibration(
         "strict_trace_passed": trace is not None,
         "output_contract_passed": output_contract_passed,
         "trace_error": trace_error,
+        "trace_diagnostic_fingerprint": trace_diagnostic_fingerprint,
         "token_usage": token_usage,
         "usage_before": before,
         "usage_after": after,

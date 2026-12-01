@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,7 @@ VALIDATION_WORKFLOW = (
     ROOT / ".github" / "workflows" / "lambda-ci-workspace-control-validation.yml"
 )
 RUNTIME = ROOT / "scripts" / "lambda_ci_runtime.py"
+INVENTORY = ROOT / "architecture" / "codex-0.155.1-pre-turn-diagnostic-inventory.v1.json"
 
 
 def _workflow() -> str:
@@ -274,6 +276,12 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertIn("[agents]\n          enabled = false", text)
         self.assertIn("[orchestrator.mcp]\n          enabled = false", text)
         self.assertIn("[orchestrator.skills]\n          enabled = false", text)
+        self.assertIn("[skills]\n          include_instructions = false", text)
+        self.assertIn("[skills.bundled]\n          enabled = false", text)
+        self.assertNotIn("[cloud.skills]", text)
+        self.assertNotIn("skip_host_skill_discovery", text)
+        self.assertNotIn("web_search_request", text)
+        self.assertNotIn("web_search_cached", text)
         for disabled_feature in (
             "apps = false",
             "plugins = false",
@@ -289,7 +297,6 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
             "goals = false",
             "skill_search = false",
             "executor_capability_discovery = false",
-            "skip_host_skill_discovery = true",
             "deferred_executor = false",
             "current_time_reminder = false",
         ):
@@ -352,6 +359,90 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         ):
             self.assertNotIn(forbidden, text)
 
+    def test_codex_v6_pre_turn_inventory_is_source_complete_and_config_bound(self):
+        inventory = json.loads(INVENTORY.read_text(encoding="utf-8"))
+        self.assertEqual(inventory["expected_pre_turn_diagnostics"], [])
+        frozen = inventory["frozen_config"]
+        self.assertEqual(frozen["legacy_feature_aliases_present"], [])
+        self.assertEqual(frozen["under_development_features_enabled"], [])
+        self.assertEqual(
+            frozen["model_visible_skill_controls"],
+            {
+                "orchestrator.skills.enabled": False,
+                "skills.include_instructions": False,
+                "skills.bundled.enabled": False,
+            },
+        )
+        self.assertEqual(frozen["unsupported_controls_absent"], ["cloud.skills"])
+        proof = frozen["orchestrator_skill_exposure_proof"]
+        self.assertTrue(proof["default_if_omitted"])
+        self.assertTrue(proof["provider_installed_in_app_server"])
+        self.assertFalse(proof["frozen_value"])
+        expected_sources = {
+            "codex-rs/exec/src/event_processor_with_jsonl_output.rs": "488cbc52e9ca31cea1203fb8ba923af50e2b39df",
+            "codex-rs/exec/src/lib.rs": "c7c54fe8339c67c4287e10c2deb1bda45d6d5434",
+            "codex-rs/app-server/src/in_process.rs": "20e44d325329f2c02bf40e7ce5c80d5cb768bcbb",
+            "codex-rs/app-server/src/message_processor.rs": "be62b731bf5066877b75c6527c1cdfd6495bc662",
+            "codex-rs/app-server/src/request_processors/initialize_processor.rs": "d6c77f12ebadcf6d6210530bbbad2c1f7ef84061",
+            "codex-rs/app-server/src/request_processors/thread_processor.rs": "172177cdac00ba61229efff35c46fb098b393eac",
+            "codex-rs/app-server/src/extensions.rs": "46af9c9a9c97129833e0749e46bb1410db436961",
+            "codex-rs/app-server/src/bespoke_event_handling.rs": "be146d82c75c86ecf31b142d2d03a7bd64098687",
+            "codex-rs/core/src/session/session.rs": "1f2a4b0517a55960b053340015c70e4b3ccd0362",
+            "codex-rs/core/src/session/mod.rs": "98bfa792b2843b940e2aecadea54f1b80df0d199",
+            "codex-rs/features/src/lib.rs": "1a31316b79aedece3666507d57a10fc60ce71aa6",
+            "codex-rs/features/src/legacy.rs": "3e6df58ed1852665c58c3173550d18dbe43f2d06",
+            "codex-rs/config/src/loader/mod.rs": "82dbcc3d599a7124bdd7ede65ee7d6f9004b5415",
+            "codex-rs/core/src/config/mod.rs": "ffbda1e8e46f83d9e228ba8178db27ca6628e868",
+            "codex-rs/config/src/skills_config.rs": "cc944d817c1a65c8424e069b5a7cd466646f84bf",
+            "codex-rs/config/src/config_toml.rs": "7bf981482f6ade394c484c5794f9bbdb42404b9b",
+            "codex-rs/core/src/exec_policy.rs": "21e414ed01b2040830790e8b486d17edd83309dd",
+            "codex-rs/hooks/src/engine/mod.rs": "deaf29679a8ce5b35af474d4309b52a8a3a72ff7",
+            "codex-rs/ext/skills/src/config.rs": "fe98df93bd368fecc71e4a326d7ab8f660b433f4",
+            "codex-rs/ext/skills/src/state.rs": "bb1361132067978f3a45fd5b59178ed72f2e560e",
+            "codex-rs/ext/skills/src/sources.rs": "691eb3fa869fa20dc197387393537607a6ce127b",
+            "codex-rs/ext/skills/src/extension.rs": "e2400b9db4694cd6d13d177b485b530aa281e30d",
+            "codex-rs/ext/skills/src/provider/orchestrator.rs": "d5b7015e230045dd6a50d227806db883cb01770d",
+        }
+        self.assertEqual(
+            {row["path"]: row["blob_sha"] for row in inventory["source_bindings"]},
+            expected_sources,
+        )
+        self.assertEqual(
+            {row["id"] for row in inventory["emitter_inventory"]},
+            {
+                "initialize_config_startup_warning",
+                "initialize_execpolicy_warning",
+                "thread_start_execpolicy_warning",
+                "session_legacy_feature_deprecation",
+                "session_config_startup_warning",
+                "session_unstable_feature_warning",
+                "session_hook_startup_warning",
+                "extension_warning",
+                "transport_lagged_warning",
+                "model_reroute",
+                "critical_server_error",
+                "system_bwrap_warning",
+            },
+        )
+        text = _workflow()
+        feature_block = text.split("          [features]\n", 1)[1].split(
+            "\n\n", 1
+        )[0]
+        configured = {}
+        for raw_line in feature_block.splitlines():
+            line = raw_line.strip()
+            if not line or "=" not in line:
+                continue
+            key, value = [part.strip() for part in line.split("=", 1)]
+            configured[key] = value
+        expected_keys = set(
+            frozen["configured_feature_registry"]["stable_disabled"]
+            + frozen["configured_feature_registry"]["under_development_disabled"]
+        )
+        self.assertEqual(set(configured), expected_keys)
+        self.assertTrue(configured)
+        self.assertTrue(all(value == "false" for value in configured.values()))
+
     def test_codex_calibration_uses_only_pinned_trusted_source(self):
         text = _workflow()
 
@@ -376,7 +467,7 @@ class WorkspaceReasoningEconomyCodexRuntimeTests(unittest.TestCase):
         self.assertIn("ref: ${{ github.workflow_sha }}", text)
         self.assertIn("path: .trusted-calibration", text)
         self.assertIn(
-            'TRUSTED_HELPER_BLOB: "c75bed586973bd4a29b5239db3c9c62deb3850ca"',
+            'TRUSTED_HELPER_BLOB: "344759eb3d244cf31abe9c3c066ee52d4446549c"',
             text,
         )
         self.assertIn(
