@@ -51,6 +51,24 @@ test("front-door install shell operators have valid Bash syntax", () => {
   }
 });
 
+test("refresh temp snapshot staging path is process-unique", () => {
+  const script = readFileSync(
+    fileURLToPath(
+      new URL("../install/refresh_task_state_snapshot_v1.sh", import.meta.url),
+    ),
+    "utf8",
+  );
+  const tempLine = script
+    .split("\n")
+    .find((line) =>
+      line.includes('NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.'),
+    );
+  assert.equal(
+    tempLine?.trim(),
+    'NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.$$"',
+  );
+});
+
 test(
   "refresh bootstrap is commit-bound across worktree mutation and rejects corrupted reuse",
   { skip: process.env.CI !== "true" },
@@ -119,6 +137,35 @@ test(
     };
 
     try {
+      const staleLiteralTemp = join(
+        stateBase,
+        "snapshots",
+        "." + sha + ".tmp.$",
+      );
+      execFileSync(
+        "sudo",
+        [
+          "-n",
+          "install",
+          "-d",
+          "-m",
+          "0755",
+          "-o",
+          "root",
+          "-g",
+          "root",
+          stateBase,
+          join(stateBase, "snapshots"),
+          staleLiteralTemp,
+        ],
+        { stdio: "pipe" },
+      );
+      assert.equal(
+        existsSync(staleLiteralTemp),
+        true,
+        "test setup must create the root-owned stale literal .tmp.$ path",
+      );
+
       const first = runRefresh({
         WORKSPACE_CONTROL_FRONTDOOR_TEST_SYNC_DIR: syncDir,
       });
@@ -142,6 +189,16 @@ test(
         /FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS .*legacy_invalid=6/,
       );
       assert.match(stdout, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
+      assert.equal(
+        existsSync(staleLiteralTemp),
+        true,
+        "refresh must ignore, not consume, the stale literal .tmp.$ directory",
+      );
+      assert.equal(
+        readFileSync(join(stateBase, "current", "SOURCE_SHA"), "utf8").trim(),
+        sha,
+        "refresh must publish the exact expected snapshot despite stale literal temp state",
+      );
 
       const snapshotTarget = join(stateBase, "current", targetRel);
       assert.deepEqual(readFileSync(snapshotTarget), committed);

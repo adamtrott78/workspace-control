@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator instruction in current ChatGPT session",
-  "current_stage": "correct_second_review_blockers",
+  "current_stage": "post_merge_temp_path_hotfix_behavioral_correction",
   "acceptance_criteria": [
     "workspace_control_query_status reads from an independently identified task-state root rather than the writable candidate mirror root.",
     "The active task-state snapshot is exact-SHA bound, immutable to the MCP service identity, atomically switchable, rollback-capable, and reported by production health/verification.",
@@ -30,8 +30,8 @@
       "intent": "mutate",
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
-        "branch": "workspace-frontdoor-task-state-refresh-v1",
-        "checkpoint_sha": "ae25cd865a893808733fe38a505539bc9e42824a",
+        "branch": "workspace-frontdoor-task-state-temp-path-hotfix-v1",
+        "checkpoint_sha": "d25919601a02b8fc6e62737b05d8d0b3fe272bc9",
         "verified": true
       },
       "local": null,
@@ -116,7 +116,7 @@
     },
     {
       "id": "correct_review_blockers",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -174,7 +174,7 @@
     },
     {
       "id": "correct_second_review_blockers",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -206,7 +206,7 @@
     },
     {
       "id": "fresh_independent_authority_sensitive_rereview_v2",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "independent-reviewer",
       "selected_executor": null,
       "selected_surface": "github",
@@ -216,8 +216,115 @@
       "outputs": [
         "NO_BLOCKING_FINDING or actionable blockers bound to exact head/tree/blobs"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Fresh independent second-corrected review",
+          "result": "PASS",
+          "evidence": [
+            "Request 7319476401 reviewed exact head 655c781982dd7728270f3cf4314ef445ea60b3e5 / tree 332b486e64ad25803029dd2aee761b691ac7f940.",
+            "Disposition 7319583476 = NO_BLOCKING_FINDING; consumption receipt 7319587702 bound the exact reviewed head.",
+            "Validation 46704210983 / job 142845722848 SUCCESS with 19/19 front-door tests PASS."
+          ]
+        }
+      ],
       "resume_condition": "Second-corrected exact-head validation succeeds."
+    },
+    {
+      "id": "post_merge_temp_path_hotfix",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "Merged PR #747 commit dfabe0d3fab352ec256dfeb5782d0bd20625e0a5 with exact reviewed tree 332b486e64ad25803029dd2aee761b691ac7f940",
+        "Pre-deploy exact blob inspection of refresh_task_state_snapshot_v1.sh blob 86882e08d1d0934905f968fadcea5fe50bde7a8a",
+        "Observed literal NEXT=...tmp.$ despite intended tmp.$$"
+      ],
+      "outputs": [
+        "restore per-process unique temp snapshot suffix .tmp.$$",
+        "regression proving stale literal .tmp.$ does not block refresh",
+        "fresh exact-head validation and authority-sensitive review before any production deployment"
+      ],
+      "validation": [
+        {
+          "check": "Exact-head hotfix validation",
+          "result": "PASS",
+          "evidence": [
+            "Workspace Control Validation run 46706088070 / job 142852500046 completed SUCCESS on hotfix code head 1ec184afc758b336be089738890b3cfbfe182c9e.",
+            "Front-door package validation passed, including Bash syntax and the exact process-unique temp suffix regression.",
+            "Changed task contracts, unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts all passed."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "post_merge_temp_path_hotfix_review",
+      "status": "FAILED",
+      "execution_owner": "independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "PR #749 request comment 7319773893",
+        "Exact reviewed head f424066b10024e1cb9ac7be865cc48e936f61794",
+        "Validation 46706396697 / job 142853607328 SUCCESS, 20/20 front-door tests PASS"
+      ],
+      "outputs": [
+        "Disposition 7319829106 = BLOCKING_FINDINGS"
+      ],
+      "validation": [
+        {
+          "check": "Fresh independent authority-sensitive hotfix review",
+          "result": "FAIL",
+          "evidence": [
+            "Reviewed head f424066b10024e1cb9ac7be865cc48e936f61794 / tree 2cf702f392aabdb129a667e7322a5dda41be136d with 4/4 exact bindings.",
+            "Runtime .tmp.$$ correction was confirmed correct.",
+            "Single blocker: claimed stale-literal .tmp.$ end-to-end regression was absent; only source-text assertion existed."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "post_merge_temp_path_hotfix_behavioral_correction",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "Disposition 7319829106"
+      ],
+      "outputs": [
+        "CI-only behavioral regression pre-creating root-owned literal .tmp.$ staging artifact before refresh",
+        "Assertions that refresh succeeds, publishes exact SOURCE_SHA/task bytes, and leaves stale artifact untouched"
+      ],
+      "validation": [
+        {
+          "check": "Exact-head behavioral-correction validation",
+          "result": "PASS",
+          "evidence": [
+            "Workspace Control Validation run 46707239864 completed SUCCESS on code head d25919601a02b8fc6e62737b05d8d0b3fe272bc9.",
+            "Front-door package gate passed with the requested root-owned stale-literal .tmp.$ behavioral regression present.",
+            "No runtime operator code changed in this correction; only test coverage changed."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "post_merge_temp_path_hotfix_rereview",
+      "status": "PLANNED",
+      "execution_owner": "independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "final bookkeeping-synchronized exact hotfix head after validation"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING or exact actionable blocker"
+      ],
+      "validation": [],
+      "resume_condition": "Final exact-head Workspace Control Validation succeeds."
     },
     {
       "id": "deploy_and_accept",
@@ -235,7 +342,7 @@
         "live QUERY_STATUS acceptance"
       ],
       "validation": [],
-      "resume_condition": "Second-corrected fresh independent review is consumed with NO_BLOCKING_FINDING."
+      "resume_condition": "Post-merge temp-path hotfix rereview is consumed with NO_BLOCKING_FINDING and the reviewed hotfix is merged with merge tree equal to reviewed tree."
     }
   ],
   "checkpoints": [
@@ -272,12 +379,34 @@
     {
       "id": "restore-point:latest",
       "kind": "recovery_restore_point",
-      "identity": "ae25cd865a893808733fe38a505539bc9e42824a",
+      "identity": "d25919601a02b8fc6e62737b05d8d0b3fe272bc9",
       "required_for_resume": true,
       "evidence": [
-        "Second-corrected implementation checkpoint ae25cd865a893808733fe38a505539bc9e42824a contains both integrity blocker fixes.",
-        "Front-door package validation on run 46704023184 passed the source TOCTOU and corrupted-reuse regressions.",
-        "Next operation: synchronize handoff, require one full exact-head validation, then issue a new authority-sensitive review request."
+        "Behavioral-correction code checkpoint d25919601a02b8fc6e62737b05d8d0b3fe272bc9 contains the reviewer-requested stale-literal artifact regression.",
+        "Validation run 46707239864 SUCCESS.",
+        "Next operation: synchronize task/handoff once, validate the resulting final head, then request fresh independent hotfix rereview."
+      ]
+    },
+    {
+      "id": "independent-review-blocking-7319829106",
+      "kind": "authority_sensitive_review",
+      "identity": "7319829106",
+      "required_for_resume": true,
+      "evidence": [
+        "Fresh independent review of PR #749 request 7319773893 returned BLOCKING_FINDINGS at exact head f424066b10024e1cb9ac7be865cc48e936f61794.",
+        "Runtime tmp.$$ correction was accepted; only the promised behavioral stale-artifact regression was missing."
+      ]
+    },
+    {
+      "id": "post-merge-predeploy-hotfix",
+      "kind": "predeploy_integrity_check",
+      "identity": "dfabe0d3fab352ec256dfeb5782d0bd20625e0a5",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #747 merged successfully and merge tree exactly matched reviewed tree.",
+        "Pre-deploy blob sanity check detected literal .tmp.$ in reviewed refresh operator.",
+        "Root cause: authoring replacement-string semantics collapsed intended $$ to a single $.",
+        "Production deployment was stopped before any runtime mutation."
       ]
     }
   ],
@@ -364,19 +493,37 @@
         "CI mutation regression holds the checkout dirty after the initial clean check while the operator materializes from Git objects and proves snapshot bytes equal exact commit bytes.",
         "CI reuse regression corrupts a root-owned published snapshot while leaving metadata untouched and proves refresh fails closed."
       ]
+    },
+    {
+      "check": "Independent hotfix review request 7319773893",
+      "result": "FAIL",
+      "evidence": [
+        "Disposition 7319829106 = BLOCKING_FINDINGS.",
+        "Reviewed head/tree and all 4/4 exact bindings matched; validation 46706396697 SUCCESS with 20/20 front-door tests.",
+        "Runtime fix was explicitly accepted; missing behavioral stale-artifact regression was the sole blocker."
+      ]
+    },
+    {
+      "check": "Behavioral stale-artifact regression correction",
+      "result": "PASS",
+      "evidence": [
+        "CI pre-creates <stateBase>/snapshots/.<sha>.tmp.$ as root:root mode 0755 before first bootstrap refresh.",
+        "Refresh must succeed, publish exact expected SOURCE_SHA/task bytes, and leave the stale literal artifact untouched.",
+        "Validation 46707239864 SUCCESS on d25919601a02b8fc6e62737b05d8d0b3fe272bc9."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Run one full Workspace Control Validation on the final second-corrected task/handoff synchronization head.",
-    "Create a new automated authority-sensitive review request bound to that exact final head/tree/blobs and obtain a fresh independent review.",
-    "Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.",
+    "Validate the final bookkeeping-synchronized PR #749 head.",
+    "Issue a fresh authority-sensitive review request bound to that exact head/tree/blobs and obtain independent disposition.",
+    "Merge only after NO_BLOCKING_FINDING is consumed and verify merge-tree identity.",
     "Deploy the reviewed front-door runtime while preserving candidate-write state; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.",
     "Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.",
     "Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha."
   ],
-  "next_safe_action": "After synchronizing this JSON/Markdown handoff, require full exact-head Workspace Control Validation on the second-corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent disposition before merge or production mutation.",
+  "next_safe_action": "After this JSON/Markdown synchronization, require full exact-head Workspace Control Validation on PR #749. If SUCCESS, issue a fresh independent authority-sensitive review request bound to that exact head before merge or production deployment.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Production remains unchanged. First review blockers were fixed and confirmed fixed by second review. Second review (request 7318994224, disposition 7319331894) found two exact-SHA integrity blockers, now corrected on the branch via immutable Git-object materialization, full existing-snapshot rehash, crash-durable publication, and targeted CI regressions. No merge or live front-door mutation has occurred."
+  "notes": "Production remains unchanged. PR #749 runtime correction was confirmed correct by review 7319829106; the only blocker was missing behavioral coverage. The requested regression now pre-creates a root-owned literal .tmp.$ staging artifact and proves refresh ignores it while publishing exact expected snapshot state."
 }

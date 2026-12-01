@@ -298,7 +298,7 @@ PY
   }
   echo "FRONTDOOR_EXISTING_SNAPSHOT_VERIFICATION=PASS sha=$EXPECTED_SHA"
 else
-  NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.$"
+  NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.$$"
   sudo test ! -e "$NEXT"
   sudo install -d -m 0755 -o root -g root "$NEXT"
   sudo cp -a "$STAGE/." "$NEXT/"
