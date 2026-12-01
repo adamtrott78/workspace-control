@@ -31,7 +31,7 @@
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
         "branch": "workspace-frontdoor-task-state-temp-path-hotfix-v1",
-        "checkpoint_sha": "e83b0a325fba4f8a07b9bd7d752ea45650424530",
+        "checkpoint_sha": "1ec184afc758b336be089738890b3cfbfe182c9e",
         "verified": true
       },
       "local": null,
@@ -231,7 +231,7 @@
     },
     {
       "id": "post_merge_temp_path_hotfix",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -245,7 +245,17 @@
         "regression proving stale literal .tmp.$ does not block refresh",
         "fresh exact-head validation and authority-sensitive review before any production deployment"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Exact-head hotfix validation",
+          "result": "PASS",
+          "evidence": [
+            "Workspace Control Validation run 46706088070 / job 142852500046 completed SUCCESS on hotfix code head 1ec184afc758b336be089738890b3cfbfe182c9e.",
+            "Front-door package validation passed, including Bash syntax and the exact process-unique temp suffix regression.",
+            "Changed task contracts, unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts all passed."
+          ]
+        }
+      ],
       "resume_condition": null
     },
     {
@@ -409,14 +419,14 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Open and validate the minimal temp-path hotfix PR from workspace-frontdoor-task-state-temp-path-hotfix-v1.",
-    "Obtain fresh independent authority-sensitive review of the exact hotfix head and consume the disposition.",
-    "Merge only the exact reviewed hotfix head and verify merge-tree identity.",
+    "Validate the final bookkeeping-synchronized hotfix head and issue a fresh authority-sensitive review request bound to its exact tree/blobs.",
+    "Merge only after the hotfix review disposition is NO_BLOCKING_FINDING and consumed.",
+    "Verify the hotfix merge tree exactly matches the reviewed tree.",
     "Deploy the reviewed front-door runtime while preserving candidate-write state; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.",
     "Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.",
     "Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha."
   ],
-  "next_safe_action": "Open the minimal post-merge temp-path hotfix PR, run full exact-head validation including the stale-literal-temp regression, then obtain fresh independent authority-sensitive review before any production deployment.",
+  "next_safe_action": "After this task/handoff synchronization, require full exact-head validation on PR #749. If SUCCESS, issue a fresh independent authority-sensitive review request for that exact head before merge or production deployment.",
   "last_executor": "chatgpt",
   "last_surface": "github",
   "notes": "PR #747 is merged as dfabe0d3fab352ec256dfeb5782d0bd20625e0a5 with the exact reviewed tree. Production remains unchanged because pre-deploy exact-blob inspection found the refresh operator's temp snapshot suffix rendered as literal .tmp.$ rather than .tmp.$$. A minimal hotfix restores process-unique temp paths and adds a regression that leaves a stale literal .tmp.$ directory in place and requires refresh to succeed."
