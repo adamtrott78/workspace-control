@@ -23,19 +23,19 @@ Eliminate silent stale task projections in the Instant Workspace Control front d
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: workspace-frontdoor-task-state-refresh-v1
-- Remote checkpoint: ae25cd865a893808733fe38a505539bc9e42824a
+- Remote branch: workspace-frontdoor-task-state-temp-path-hotfix-v1
+- Remote checkpoint: e83b0a325fba4f8a07b9bd7d752ea45650424530
 - Remote verified: true
 
 ## Next safe action
 
-After synchronizing this JSON/Markdown handoff, require full exact-head Workspace Control Validation on the second-corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent disposition before merge or production mutation.
+Open the minimal post-merge temp-path hotfix PR, run full exact-head validation including the stale-literal-temp regression, then obtain fresh independent authority-sensitive review before any production deployment.
 
 ## Remaining work
 
-- Run one full Workspace Control Validation on the final second-corrected task/handoff synchronization head.
-- Create a new automated authority-sensitive review request bound to that exact final head/tree/blobs and obtain a fresh independent review.
-- Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.
+- Open and validate the minimal temp-path hotfix PR from workspace-frontdoor-task-state-temp-path-hotfix-v1.
+- Obtain fresh independent authority-sensitive review of the exact hotfix head and consume the disposition.
+- Merge only the exact reviewed hotfix head and verify merge-tree identity.
 - Deploy the reviewed front-door runtime while preserving candidate-write state; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.
 - Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.
 - Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha.
