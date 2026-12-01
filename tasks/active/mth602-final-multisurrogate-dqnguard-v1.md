@@ -24,7 +24,7 @@ Produce the MTH602 final report as an IEEE-style journal manuscript draft using 
 
 - Intent: mutate
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52
+- Remote checkpoint: ff8446b43bfa8a550845a9e3be24f9d2287a1a82
 - Remote verified: true
 
 ### workspace-control
@@ -36,20 +36,20 @@ Produce the MTH602 final report as an IEEE-style journal manuscript draft using 
 
 ## Next safe action
 
-Reconcile Workspace Shell authority to PADataset b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52 using the existing rollback-capable multirepo refresh. Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS, clean Workspace Shell PADataset git_head=b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52, current manuscript-stage QUERY_STATUS, and an exact front-door task_state_sha. Then resume the exact-head journal manuscript build/review. Do not reopen experiments.
+Use the stable 10-page manuscript for professor/advisor feedback and begin the ~10-minute MTH602 presentation from the same frozen evidence. Do not reopen experiments. Before any future Workspace Shell execution, refresh its PADataset snapshot to ff8446b43bfa8a550845a9e3be24f9d2287a1a82 through the existing exact-SHA rollback-capable authority workflow.
 
 ## Remaining work
 
-- Treat PADataset papers/dqnguard_journal_extension/HANDOFF_CURRENT.md and PAPER_PRODUCTION_CHECKLIST.md as the paper-production authority.
-- Refresh Workspace Shell and the front-door task-state snapshot to the exact PADataset manuscript checkpoint b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52 through the existing rollback-capable authority workflow; do not bypass the SHA gate.
-- Resume the exact-head manuscript build and page-render review after the authority refresh passes.
-- Complete the manuscript three-view/reviewer/hostile-low-effort-reader clarity passes; do not reopen scientific experiments unless manuscript construction exposes a genuine evidence gap.
-- Obtain advisor/professor feedback, apply targeted revisions, then derive the ~10-minute final presentation from the frozen manuscript evidence/story.
-- Finish mechanical/reproducibility verification and MTH602 closeout.
+- Before any further Workspace Shell execution, perform one bounded final authority/snapshot refresh to PADataset ff8446b43bfa8a550845a9e3be24f9d2287a1a82; this is control-plane housekeeping and does not block GitHub/advisor/presentation work.
+- Generate Mathpix MMD from the exact reviewed final PDF and perform the MMD semantic cross-check if/when a Mathpix/MMD surface is available.
+- Obtain professor/advisor feedback on the stable rendered PDF and classify each comment by scientific correctness, evidence, clarity, claim boundary, visual/layout, or venue/style.
+- Create and rehearse the ~10-minute MTH602 presentation from the same frozen manuscript evidence/story.
+- Apply only targeted manuscript revisions from concrete feedback, then rerun exact-head CI, page-render audit, reviewer/clarity checks, and mechanical verification.
+- Complete final MTH602 closeout without reopening scientific experiments unless a genuine evidence gap is identified.
 
 ## Blockers / gates
 
-- Workspace Shell authority and Workspace Control front-door projection are stale relative to PADataset manuscript checkpoint b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52; exact authority refresh and acceptance are required before Workspace Shell is used again.
+- None.
 
 ## Fresh-chat initialization
 
