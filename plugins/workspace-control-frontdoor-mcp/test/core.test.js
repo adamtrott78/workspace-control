@@ -295,7 +295,7 @@ test(
         child.on("close", (code) => {
           if (code === 0) resolve({ stdout, stderr });
           else reject(new Error(
-            \`restricted-root refresh failed with code \${code}: \${stderr || stdout}\`,
+            `restricted-root refresh failed with code ${code}: ${stderr || stdout}`,
           ));
         });
       });
