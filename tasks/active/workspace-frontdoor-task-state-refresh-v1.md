@@ -24,12 +24,12 @@ Eliminate silent stale task projections in the Instant Workspace Control front d
 
 - Intent: mutate
 - Remote branch: workspace-frontdoor-task-state-refresh-v1
-- Remote checkpoint: f65cb5dd12270ce77591e4df6b49ea9db64e5cf5
+- Remote checkpoint: 3c2140a5eaf9052f65b9b3d540d8304a6366fad9
 - Remote verified: true
 
 ## Next safe action
 
-Implement the bounded front-door task-state read/write split and refresh operator on branch workspace-frontdoor-task-state-refresh-v1, then run exact-head validation before requesting fresh independent authority-sensitive review.
+Open a pull request from workspace-frontdoor-task-state-refresh-v1, run exact-head Workspace Control validation including the front-door Node suite and task/handoff validation, then correct any demonstrated defect before requesting fresh independent authority-sensitive review.
 
 ## Remaining work
 
