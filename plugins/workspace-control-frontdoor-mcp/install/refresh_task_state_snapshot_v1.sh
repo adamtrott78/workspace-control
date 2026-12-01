@@ -397,7 +397,7 @@ PY
 }
 
 activate "snapshots/$EXPECTED_SHA"
-resolved="$(readlink -f "$STATE_BASE/current")"
+resolved="$(sudo readlink -f "$STATE_BASE/current")"
 [[ "$resolved" == "$SNAPSHOT" ]] || {
   rollback
   echo "TASK_STATE_POINTER_MISMATCH expected=$SNAPSHOT actual=$resolved" >&2
