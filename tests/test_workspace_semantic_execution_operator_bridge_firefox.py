@@ -9,6 +9,7 @@ MANIFEST = FIREFOX / "manifest.json"
 CORE = FIREFOX / "adapter_core.js"
 BACKGROUND = FIREFOX / "background.js"
 DEV_RUNTIME = ROOT / "operator-bridge/tools/workspace-operator-dev.ps1"
+LIVE_WOP = ROOT / "operator-bridge/tools/run-live-wop.ps1"
 COMMAND_INSTALLER = ROOT / "operator-bridge/tools/install-wop-commands.ps1"
 STAGE12 = ROOT / "operator-bridge/tools/run-stage12-real-instant.ps1"
 
@@ -95,6 +96,7 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("workspace-control-owned:wop-driver-v2", text)
         for command in (
             "wop",
+            "wop-live",
             "wop-up",
             "wop-down",
             "wop-reset",
@@ -116,6 +118,16 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("fetch --force --depth=1 origin workspace-semantic-execution-migration-v1", text)
         self.assertIn("WOP_EXACT_FETCH_FAILED", text)
         self.assertIn("WOP_CHECKOUT_TREE_UNAVAILABLE", text)
+
+    def test_wop_live_reuses_accepted_a7_frontend_without_benchmark_harness(self):
+        text = LIVE_WOP.read_text(encoding="utf-8")
+        self.assertIn("ac035d2fc898274c32cad43954ce44c15b198207", text)
+        self.assertIn("workspace-operator-dev.ps1", text)
+        self.assertIn("-OperatorBridgeUrl $OperatorBridgeUrl", text)
+        self.assertIn("/operator-bridge/v1/status", text)
+        self.assertIn("WOP_LIVE_ONLINE=PASS", text)
+        self.assertNotIn("run-stage12-wop.ps1", text)
+        self.assertNotIn("run-research-iterate-e", text)
 
     def test_dedicated_firefox_launchers_suppress_session_restore(self):
         dev = DEV_RUNTIME.read_text(encoding="utf-8")

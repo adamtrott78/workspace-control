@@ -49,7 +49,8 @@ or execution policy.
 
 Installed commands:
 
-- `wop-up [sha]` — start the existing Workspace Operator dev lifecycle.
+- `wop-live [sha]` — start the accepted A7 frontend against the reviewed private production Operator Bridge route; it does not launch a benchmark backend.
+- `wop-up [sha]` — start the existing Workspace Operator dev lifecycle (local smoke when no backend URL is supplied).
 - `wop-down` — stop only the recorded runtime-owned helper/Firefox tree.
 - `wop-reset [sha]` — reset into the existing local smoke lifecycle.
 - `wop-status` — report current content-free runtime status.
