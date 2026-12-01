@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator instruction in current ChatGPT session",
-  "current_stage": "design_and_implement",
+  "current_stage": "fresh_independent_authority_sensitive_review",
   "acceptance_criteria": [
     "workspace_control_query_status reads from an independently identified task-state root rather than the writable candidate mirror root.",
     "The active task-state snapshot is exact-SHA bound, immutable to the MCP service identity, atomically switchable, rollback-capable, and reported by production health/verification.",
@@ -31,7 +31,7 @@
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
         "branch": "workspace-frontdoor-task-state-refresh-v1",
-        "checkpoint_sha": "3c2140a5eaf9052f65b9b3d540d8304a6366fad9",
+        "checkpoint_sha": "92ecec83b0518ccbfa1f50399e4165f1e9b63901",
         "verified": true
       },
       "local": null,
@@ -46,7 +46,7 @@
   "stages": [
     {
       "id": "design_and_implement",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -74,18 +74,28 @@
             "Changed paths are limited to front-door runtime/install/tests/docs, Workspace Shell state-model documentation, and this task capsule/handoff.",
             "Candidate persistence/outbox authority semantics are unchanged; task reads are split to an independently identified read-only snapshot root."
           ]
+        },
+        {
+          "check": "Exact-head implementation validation",
+          "result": "PASS",
+          "evidence": [
+            "Workspace Control Validation run 46602293406 / job 142486328411 completed SUCCESS on exact implementation head 92ecec83b0518ccbfa1f50399e4165f1e9b63901.",
+            "Front-door package validation PASS, including Node regression tests and embedded bash -n coverage for installer/verifier/refresh operators.",
+            "Changed task-contract regression PASS; repository-wide legacy invalid capsules remained pre-existing baseline debt only.",
+            "Full repository integration contracts PASS."
+          ]
         }
       ],
       "resume_condition": null
     },
     {
       "id": "fresh_independent_authority_sensitive_review",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "independent-reviewer",
       "selected_executor": null,
       "selected_surface": "github",
       "inputs": [
-        "validated exact implementation head/tree"
+        "validated exact implementation head 92ecec83b0518ccbfa1f50399e4165f1e9b63901"
       ],
       "outputs": [
         "NO_BLOCKING_FINDING or actionable blockers bound to exact head/tree"
@@ -126,12 +136,12 @@
     {
       "id": "restore-point:latest",
       "kind": "recovery_restore_point",
-      "identity": "3c2140a5eaf9052f65b9b3d540d8304a6366fad9",
+      "identity": "92ecec83b0518ccbfa1f50399e4165f1e9b63901",
       "required_for_resume": true,
       "evidence": [
-        "Implementation checkpoint 3c2140a5eaf9052f65b9b3d540d8304a6366fad9 contains the complete bounded task-state snapshot fix before task bookkeeping commits.",
-        "Scope review found no unrelated changed paths.",
-        "Next operation: open PR and run exact-head repository validation."
+        "Validated implementation checkpoint 92ecec83b0518ccbfa1f50399e4165f1e9b63901.",
+        "Workspace Control Validation 46602293406 SUCCESS.",
+        "Next operation: obtain fresh independent authority-sensitive exact-head review; do not merge or deploy before NO_BLOCKING_FINDING is consumed."
       ]
     }
   ],
@@ -154,17 +164,26 @@
         "Exactly 9 changed paths; all fall within the task's allowed mutation scope.",
         "No changes to consumer policy, candidate schemas, tunnel provenance, outbox persistence, helper trust, or generic execution surfaces."
       ]
+    },
+    {
+      "check": "Workspace Control exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "Run 46602293406 / job 142486328411 SUCCESS at 92ecec83b0518ccbfa1f50399e4165f1e9b63901.",
+        "No newly invalid task capsule introduced.",
+        "Front-door package, shell syntax coverage, unit regression, and full integration all passed."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Implement separate task-state read root and exact active SHA reporting.",
-    "Implement atomic rollback-capable task-state snapshot refresh and persistent-install bootstrap.",
-    "Add regression tests and fifth-provenance documentation.",
-    "Run exact-head validation and obtain fresh independent authority-sensitive review.",
-    "Merge, deploy reviewed runtime, refresh production task state, and verify live QUERY_STATUS."
+    "Obtain fresh independent authority-sensitive review of the exact validated PR head and consume the disposition.",
+    "Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.",
+    "Deploy reviewed front-door runtime while preserving the existing candidate-write root, bootstrap/refresh the exact task-state snapshot, and verify persistent services against the expected SHA.",
+    "Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.",
+    "Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha."
   ],
-  "next_safe_action": "Open a pull request from workspace-frontdoor-task-state-refresh-v1, run exact-head Workspace Control validation including the front-door Node suite and task/handoff validation, then correct any demonstrated defect before requesting fresh independent authority-sensitive review.",
+  "next_safe_action": "Request a fresh independent authority-sensitive review of PR #747 after the post-validation task/handoff synchronization head itself passes exact-head validation. Do not merge or mutate production before the exact review disposition is consumed.",
   "last_executor": "chatgpt",
   "last_surface": "github",
   "notes": "The production front door is functioning correctly but reads task state from detached runtime root workspace-control-frontdoor-runtime-v03@e04382e0b5487cb841037022ce1badbfc12d61a9, which silently lagged reviewed task state. Workspace Shell runtime repair is independently healthy. This task addresses only the front-door task-state lifecycle."
