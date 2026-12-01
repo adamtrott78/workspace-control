@@ -322,18 +322,150 @@
     }
   ],
   "artifacts": [
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/canonical_final_osr_120_v1.csv",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/final_method_comparison_v1.csv",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_crossfit_v1.csv",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_summary_v1.json",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/bc_gate_explanation_v1.csv",
-    "PADataset:docs/experiments/multisurrogate_dqnguard/results/selector_group_outcomes_v1.csv",
-    "PADataset:papers/dqnguard_journal_extension/DATA_REGISTRY.md",
-    "PADataset:papers/dqnguard_journal_extension/PAPER_GROUND_TRUTH.md",
-    "PADataset:papers/dqnguard_journal_extension/PAPER_EVIDENCE_MAP.md",
-    "PADataset:papers/dqnguard_journal_extension/FIGURE_PLAN.md",
-    "PADataset:papers/dqnguard_journal_extension/PAPER_PLAN.md"
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/canonical_final_osr_120_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/final_method_comparison_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_crossfit_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_summary_v1.json",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/bc_gate_explanation_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/results/selector_group_outcomes_v1.csv",
+      "state": "VALIDATED",
+      "role": "frozen MTH602 scientific evidence",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Treat tracked machine-readable evidence as authority for manuscript numerical claims.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/DATA_REGISTRY.md",
+      "state": "ACTIVE",
+      "role": "journal data registry",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Keep synchronized with the frozen scientific evidence and current manuscript stage.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/PAPER_GROUND_TRUTH.md",
+      "state": "ACTIVE",
+      "role": "authoritative paper ground truth",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Keep synchronized with the frozen scientific evidence and current manuscript stage.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/PAPER_EVIDENCE_MAP.md",
+      "state": "ACTIVE",
+      "role": "claim-to-evidence map",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Keep synchronized with the frozen scientific evidence and current manuscript stage.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/FIGURE_PLAN.md",
+      "state": "ACTIVE",
+      "role": "frozen figure plan",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Keep synchronized with the frozen scientific evidence and current manuscript stage.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/PAPER_PLAN.md",
+      "state": "ACTIVE",
+      "role": "journal manuscript plan",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Keep synchronized with the frozen scientific evidence and current manuscript stage.",
+      "evidence": [
+        "Legacy artifact path normalized to the schema-v2 object form; path identity and scientific meaning are unchanged."
+      ]
+    }
   ],
   "validation": [
     {

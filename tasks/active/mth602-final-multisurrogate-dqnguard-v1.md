@@ -3,17 +3,16 @@
 
 Derived human-readable view.
 
-Authoritative capsule: `tasks/active/mth602-final-multisurrogate-dqnguard-v1.json`
+Authoritative capsule: tasks/active/mth602-final-multisurrogate-dqnguard-v1.json
 
 If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
 
 ## Task
 
-- ID: `mth602-final-multisurrogate-dqnguard-v1`
+- ID: mth602-final-multisurrogate-dqnguard-v1
 - Title: MTH 602 final project / PADataset multi-surrogate DQNGuard
 - Status: IN_PROGRESS
 - Capsule schema: v2
-- Current stage: `journal_manuscript_build_and_review`
 
 ## Goal
 
@@ -24,25 +23,16 @@ Produce the MTH602 final report as an IEEE-style journal manuscript draft using 
 ### PADataset
 
 - Intent: mutate
-- Remote branch: `mth602-final-multisurrogate-dqnguard-v1`
-- Remote checkpoint: `b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52`
+- Remote branch: mth602-final-multisurrogate-dqnguard-v1
+- Remote checkpoint: b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52
 - Remote verified: true
 
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: `main`
-- Capsule checkpoint remains the previously recorded task-state lineage until the authority/front-door refresh completes.
-
-## Current paper state
-
-- Six priority exemplars: complete.
-- Journal composition heuristic synthesis: complete.
-- Manuscript blueprint: complete.
-- First complete IEEE-style journal manuscript draft: present.
-- Scientific experimentation: frozen.
-- DQNGuard prior conference citation: NSF PAR record `10720777`; no DOI.
-- Current task is manuscript build/review, not selector invention.
+- Remote branch: main
+- Remote checkpoint: b788782e70604be0f8579ab32b2fba57caf31896
+- Remote verified: true
 
 ## Next safe action
 
@@ -68,7 +58,9 @@ Reconcile Workspace Shell authority to PADataset b7d40dc7f5cc4e217a66ac17f7fbeb5
 https://github.com/adamtrott78/workspace-control
 
 Continue the durable workspace-control task defined by:
-Task capsule: `tasks/active/mth602-final-multisurrogate-dqnguard-v1.json`
+Task capsule: tasks/active/mth602-final-multisurrogate-dqnguard-v1.json
 
-Treat the capsule, exact Git/runtime evidence, and PADataset paper-production files as the authority.
-Do not rely on stale experiment-era task projections.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
+Do not rely on previous conversation state.
+Follow the capsule's next_safe_action.
