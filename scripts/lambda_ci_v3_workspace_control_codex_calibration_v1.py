@@ -58,6 +58,7 @@ EXACT_EVENT_KEYS = {
 EXACT_ITEM_KEYS = {
     "reasoning": frozenset({"id", "type", "text"}),
     "agent_message": frozenset({"id", "type", "text"}),
+    "error": frozenset({"id", "type", "message"}),
 }
 EXACT_USAGE_KEYS = frozenset(
     {
@@ -66,6 +67,23 @@ EXACT_USAGE_KEYS = frozenset(
         "cache_write_input_tokens",
         "output_tokens",
         "reasoning_output_tokens",
+    }
+)
+
+# Pinned Codex 0.155.1 records these two legacy feature toggles even when
+# disabled, then emits their deprecation notices before turn.started:
+# codex-rs/features/src/lib.rs::Features::apply_map + legacy_usage_notice.
+# EventProcessorWithJsonOutput flattens those notices into item.completed/error.
+PINNED_PRE_TURN_DIAGNOSTICS = frozenset(
+    {
+        (
+            "`[features].web_search_request` is deprecated because web search "
+            "is enabled by default. (Set `web_search` to `\"live\"`, `\"indexed\"`, `\"cached\"`, or `\"disabled\"` at the top level (or under a profile) in config.toml if you want to override it.)"
+        ),
+        (
+            "`[features].web_search_cached` is deprecated because web search "
+            "is enabled by default. (Set `web_search` to `\"live\"`, `\"indexed\"`, `\"cached\"`, or `\"disabled\"` at the top level (or under a profile) in config.toml if you want to override it.)"
+        ),
     }
 )
 
@@ -183,8 +201,6 @@ def parse_strict_calibration_trace(text: str) -> StrictTrace:
             continue
 
         if event_type in {"item.started", "item.updated", "item.completed"}:
-            if not seen_turn_start:
-                raise CalibrationError("item_before_turn_start")
             item = raw.get("item")
             if not isinstance(item, Mapping):
                 raise CalibrationError(
@@ -195,6 +211,39 @@ def parse_strict_calibration_trace(text: str) -> StrictTrace:
                 raise CalibrationError(
                     f"line_{line_number}:item_type_required"
                 )
+
+            if not seen_turn_start:
+                if not seen_thread:
+                    raise CalibrationError("diagnostic_before_thread_start")
+                if event_type != "item.completed" or item_type != "error":
+                    raise CalibrationError("item_before_turn_start")
+                _require_exact_keys(
+                    item,
+                    EXACT_ITEM_KEYS["error"],
+                    f"line_{line_number}:{event_type}:error",
+                )
+                item_id = item.get("id")
+                message = item.get("message")
+                if not isinstance(item_id, str) or not item_id:
+                    raise CalibrationError(
+                        f"line_{line_number}:item_id_required"
+                    )
+                if not isinstance(message, str) or not message:
+                    raise CalibrationError(
+                        f"line_{line_number}:diagnostic_message_required"
+                    )
+                if message not in PINNED_PRE_TURN_DIAGNOSTICS:
+                    raise CalibrationError(
+                        "unrecognized_pre_turn_diagnostic"
+                    )
+                if item_id in item_states or item_id in item_types:
+                    raise CalibrationError(
+                        "duplicate_pre_turn_diagnostic_id"
+                    )
+                item_types[item_id] = "error"
+                item_states[item_id] = "completed"
+                continue
+
             if item_type in FORBIDDEN_ITEM_TYPES:
                 raise CalibrationError(
                     f"forbidden_item_activity:{event_type}:{item_type}"

@@ -327,7 +327,7 @@ jobs:
         if: steps.gate.outputs.mode == 'calibrate'
         env:
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "0fb21b5f39585c77e9170e93f1194ab3a7c9af84"
+          TRUSTED_HELPER_BLOB: "c75bed586973bd4a29b5239db3c9c62deb3850ca"
           TRUSTED_PROBE_BLOB: "9acc14bdb38cd110adfdfdc6de382a6bbbc21a68"
         shell: bash
         run: |
@@ -698,7 +698,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           PROJECT_HOME: "/srv/workspace-ci/workspace-control/home"
           TRUSTED_WORKFLOW_SHA: ${{ github.workflow_sha }}
-          TRUSTED_HELPER_BLOB: "0fb21b5f39585c77e9170e93f1194ab3a7c9af84"
+          TRUSTED_HELPER_BLOB: "c75bed586973bd4a29b5239db3c9c62deb3850ca"
         shell: bash
         run: |
           set -Eeuo pipefail
