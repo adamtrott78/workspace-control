@@ -233,6 +233,89 @@ test(
   },
 );
 
+
+test(
+  "refresh bootstrap works beneath production-like restricted service root",
+  { skip: process.env.CI !== "true" },
+  async () => {
+    const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+    const script = fileURLToPath(
+      new URL("../install/refresh_task_state_snapshot_v1.sh", import.meta.url),
+    );
+    const sha = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim();
+
+    const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-restricted-root-"));
+    const serviceRoot = join(root, "service-root");
+    const stateBase = join(serviceRoot, "task-state");
+    const lockBase = join(root, "locks");
+
+    execFileSync(
+      "sudo",
+      [
+        "-n",
+        "install",
+        "-d",
+        "-m",
+        "0750",
+        "-o",
+        "root",
+        "-g",
+        "root",
+        serviceRoot,
+      ],
+      { stdio: "pipe" },
+    );
+
+    assert.throws(
+      () => readFileSync(join(serviceRoot, "unreadable-probe")),
+      /EACCES|ENOENT/,
+    );
+
+    try {
+      const result = await new Promise((resolve, reject) => {
+        const child = spawn("bash", [script, repoRoot, sha, "bootstrap"], {
+          env: {
+            ...process.env,
+            WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE: stateBase,
+            WORKSPACE_CONTROL_FRONTDOOR_LOCK_BASE: lockBase,
+          },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let stdout = "";
+        let stderr = "";
+        child.stdout.on("data", (chunk) => {
+          stdout += chunk.toString();
+        });
+        child.stderr.on("data", (chunk) => {
+          stderr += chunk.toString();
+        });
+        child.on("error", reject);
+        child.on("close", (code) => {
+          if (code === 0) resolve({ stdout, stderr });
+          else reject(new Error(
+            `restricted-root refresh failed with code ${code}: ${stderr || stdout}`,
+          ));
+        });
+      });
+
+      assert.match(result.stdout, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
+      const activeSha = execFileSync(
+        "sudo",
+        ["-n", "cat", join(stateBase, "current", "SOURCE_SHA")],
+        { encoding: "utf8" },
+      ).trim();
+      assert.equal(activeSha, sha);
+    } finally {
+      execFileSync("sudo", ["-n", "rm", "-rf", serviceRoot], {
+        stdio: "pipe",
+      });
+      execFileSync("rm", ["-rf", root], { stdio: "pipe" });
+    }
+  },
+);
+
 test("submit candidate requires authentic openai/session metadata", () => {
   assert.throws(
     () => buildIntakeEnvelope({ objective: "smoke", meta: {} }),
