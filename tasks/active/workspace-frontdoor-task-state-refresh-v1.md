@@ -24,20 +24,20 @@ Eliminate silent stale task projections in the Instant Workspace Control front d
 
 - Intent: mutate
 - Remote branch: workspace-frontdoor-task-state-refresh-v1
-- Remote checkpoint: 3c2140a5eaf9052f65b9b3d540d8304a6366fad9
+- Remote checkpoint: 92ecec83b0518ccbfa1f50399e4165f1e9b63901
 - Remote verified: true
 
 ## Next safe action
 
-Open a pull request from workspace-frontdoor-task-state-refresh-v1, run exact-head Workspace Control validation including the front-door Node suite and task/handoff validation, then correct any demonstrated defect before requesting fresh independent authority-sensitive review.
+Request a fresh independent authority-sensitive review of PR #747 after the post-validation task/handoff synchronization head itself passes exact-head validation. Do not merge or mutate production before the exact review disposition is consumed.
 
 ## Remaining work
 
-- Implement separate task-state read root and exact active SHA reporting.
-- Implement atomic rollback-capable task-state snapshot refresh and persistent-install bootstrap.
-- Add regression tests and fifth-provenance documentation.
-- Run exact-head validation and obtain fresh independent authority-sensitive review.
-- Merge, deploy reviewed runtime, refresh production task state, and verify live QUERY_STATUS.
+- Obtain fresh independent authority-sensitive review of the exact validated PR head and consume the disposition.
+- Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.
+- Deploy reviewed front-door runtime while preserving the existing candidate-write root, bootstrap/refresh the exact task-state snapshot, and verify persistent services against the expected SHA.
+- Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.
+- Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha.
 
 ## Blockers / gates
 
