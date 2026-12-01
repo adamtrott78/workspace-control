@@ -34,6 +34,41 @@ ACTUAL_SHA="$(git -C "$SOURCE_ROOT" rev-parse HEAD)"
 git -C "$SOURCE_ROOT" diff --quiet
 git -C "$SOURCE_ROOT" diff --cached --quiet
 
+LEGACY_INVALID_POLICY="${WORKSPACE_CONTROL_FRONTDOOR_LEGACY_INVALID_POLICY:-$SOURCE_ROOT/plugins/workspace-control-frontdoor-mcp/install/known_invalid_active_task_capsules.v1.json}"
+[[ -f "$LEGACY_INVALID_POLICY" && ! -L "$LEGACY_INVALID_POLICY" ]] || {
+  echo "legacy-invalid policy missing or unsafe: $LEGACY_INVALID_POLICY" >&2
+  exit 1
+}
+policy_rel="${LEGACY_INVALID_POLICY#"$SOURCE_ROOT"/}"
+git -C "$SOURCE_ROOT" ls-files --error-unmatch "$policy_rel" >/dev/null
+BASELINE_SHA="$(python3 - "$LEGACY_INVALID_POLICY" <<'PY'
+import json, re, sys
+p = sys.argv[1]
+data = json.load(open(p))
+assert data.get("schema_version") == 1
+assert data.get("policy_id") == "FRONTDOOR_TASK_STATE_LEGACY_INVALID_ACTIVE_V1"
+baseline = data.get("baseline_sha")
+assert isinstance(baseline, str) and re.fullmatch(r"[0-9a-f]{40}", baseline)
+capsules = data.get("capsules")
+assert isinstance(capsules, list)
+seen = set()
+for item in capsules:
+    assert set(item) == {"path", "blob_sha"}
+    path = item["path"]
+    blob = item["blob_sha"]
+    assert isinstance(path, str) and path.startswith("tasks/active/") and path.endswith(".json")
+    assert path not in seen
+    seen.add(path)
+    assert isinstance(blob, str) and re.fullmatch(r"[0-9a-f]{40}", blob)
+print(baseline)
+PY
+)"
+git -C "$SOURCE_ROOT" cat-file -e "$BASELINE_SHA^{commit}"
+git -C "$SOURCE_ROOT" merge-base --is-ancestor "$BASELINE_SHA" "$EXPECTED_SHA" || {
+  echo "LEGACY_POLICY_BASELINE_NOT_ANCESTOR baseline=$BASELINE_SHA expected=$EXPECTED_SHA" >&2
+  exit 1
+}
+
 TASK_DIR="$SOURCE_ROOT/tasks/active"
 [[ -d "$TASK_DIR" ]] || {
   echo "active task directory missing: $TASK_DIR" >&2
@@ -49,12 +84,38 @@ mapfile -t TASK_FILES < <(find "$TASK_DIR" -maxdepth 1 -type f -name '*.json' -p
   exit 1
 }
 
+valid_count=0
+legacy_invalid_count=0
 for task_file in "${TASK_FILES[@]}"; do
   rel="${task_file#"$SOURCE_ROOT"/}"
   git -C "$SOURCE_ROOT" ls-files --error-unmatch "$rel" >/dev/null
-  python3 "$SOURCE_ROOT/scripts/workspace_control.py" task-validate --file "$task_file" >/dev/null
+  if python3 "$SOURCE_ROOT/scripts/workspace_control.py" task-validate --file "$task_file" >/dev/null; then
+    ((valid_count += 1))
+    continue
+  fi
+
+  blob="$(git -C "$SOURCE_ROOT" hash-object "$task_file")"
+  if python3 - "$LEGACY_INVALID_POLICY" "$rel" "$blob" <<'PY'
+import json, sys
+policy, rel, blob = sys.argv[1:4]
+data = json.load(open(policy))
+allowed = {
+    item["path"]: item["blob_sha"]
+    for item in data["capsules"]
+}
+raise SystemExit(0 if allowed.get(rel) == blob else 1)
+PY
+  then
+    ((legacy_invalid_count += 1))
+    echo "FRONTDOOR_TASK_CAPSULE_LEGACY_INVALID_ALLOWED path=$rel blob=$blob"
+    continue
+  fi
+
+  echo "FRONTDOOR_TASK_CAPSULE_INVALID_UNAPPROVED path=$rel blob=$blob" >&2
+  python3 "$SOURCE_ROOT/scripts/workspace_control.py" task-validate --file "$task_file" >&2 || true
+  exit 1
 done
-echo "FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS count=${#TASK_FILES[@]}"
+echo "FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS total=${#TASK_FILES[@]} valid=$valid_count legacy_invalid=$legacy_invalid_count"
 
 STAGE="$(mktemp -d)"
 NEXT=""
