@@ -1,0 +1,153 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-frontdoor-task-state-refresh-v1",
+  "title": "Workspace Control front-door task-state snapshot refresh v1",
+  "status": "IN_PROGRESS",
+  "goal": "Eliminate silent stale task projections in the Instant Workspace Control front door by separating candidate-write storage from an exact-SHA, immutable, atomically refreshable task-read snapshot, while preserving existing provenance, UNDECIDED semantics, service sandboxing, and rollback safety.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "explicit operator instruction in current ChatGPT session",
+  "current_stage": "design_and_implement",
+  "acceptance_criteria": [
+    "workspace_control_query_status reads from an independently identified task-state root rather than the writable candidate mirror root.",
+    "The active task-state snapshot is exact-SHA bound, immutable to the MCP service identity, atomically switchable, rollback-capable, and reported by production health/verification.",
+    "Refreshing task state never replaces, rewrites, chmods broadly, or weakens protections on tasks/intake or the canonical outbox.",
+    "A refresh validates task capsules before activation and fails closed on SHA mismatch, dirty source state, malformed capsules, or unreadable snapshot state.",
+    "The front-door state root is documented as a distinct fifth provenance identity and production acceptance verifies the exact active task-state SHA.",
+    "Fresh independent authority-sensitive review is required before merge or live deployment."
+  ],
+  "constraints": [
+    "Intake event 5c8f299b-3d20-4c6b-8b60-5e7cf76a240a remains authorization_state=UNDECIDED and is evidence only; it does not authorize this mutation.",
+    "Mutation authority comes from the operator's explicit instruction to execute the fix, consistent with policies/OPERATOR_WORKFLOW.md.",
+    "Do not widen MCP tool authority, add generic shell/Git execution, weaken ChatGPT session provenance, or change create-only UNDECIDED candidate semantics.",
+    "Do not make the MCP service identity capable of mutating the task-state snapshot.",
+    "Do not mutate the existing detached production root workspace-control-frontdoor-runtime-v03 in place as the refresh mechanism.",
+    "Do not merge or deploy without fresh independent authority-sensitive review of the exact validated head."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+      "remote": {
+        "branch": "workspace-frontdoor-task-state-refresh-v1",
+        "checkpoint_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "plugins/workspace-control-frontdoor-mcp/**",
+        "plugins/workspace-shell/README.md",
+        "tasks/active/workspace-frontdoor-task-state-refresh-v1.json",
+        "tasks/active/workspace-frontdoor-task-state-refresh-v1.md"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "design_and_implement",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "workspace-control@f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+        "production WORKSPACE_CONTROL_ROOT=/home/atrott/adamArchives/Adam/workspace-control-frontdoor-runtime-v03",
+        "production front-door root HEAD e04382e0b5487cb841037022ce1badbfc12d61a9",
+        "stale MTH602 projection workspace_shell_bootstrap / PADataset 17e1147614f27702e43565089d618182ff71c5af",
+        "reviewed current MTH602 task projection surrogate_all_bc_gate_and_final_project_closeout / PADataset befe383fd67c8bca8d8ce370344b33c7e13cd52f",
+        "explicit operator authorization in current conversation"
+      ],
+      "outputs": [
+        "separate task-read root support",
+        "exact-SHA atomic refresh operator",
+        "health/verification identity exposure",
+        "regression tests",
+        "state-model documentation"
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "fresh_independent_authority_sensitive_review",
+      "status": "PLANNED",
+      "execution_owner": "independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "validated exact implementation head/tree"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING or actionable blockers bound to exact head/tree"
+      ],
+      "validation": [],
+      "resume_condition": "Implementation validation succeeds."
+    },
+    {
+      "id": "deploy_and_accept",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "github+human-terminal+chat",
+      "inputs": [
+        "consumed fresh independent NO_BLOCKING_FINDING"
+      ],
+      "outputs": [
+        "reviewed merge",
+        "front-door runtime deployment",
+        "task-state snapshot refresh to exact reviewed authority SHA",
+        "live QUERY_STATUS acceptance"
+      ],
+      "validation": [],
+      "resume_condition": "Fresh independent review is consumed with NO_BLOCKING_FINDING."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "operator-intake",
+      "kind": "frontdoor_intake_candidate",
+      "identity": "5c8f299b-3d20-4c6b-8b60-5e7cf76a240a",
+      "required_for_resume": false,
+      "evidence": [
+        "Candidate persisted through Workspace Control front door as UNDECIDED.",
+        "Candidate existence is not execution authority."
+      ]
+    },
+    {
+      "id": "restore-point:latest",
+      "kind": "recovery_restore_point",
+      "identity": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+      "required_for_resume": true,
+      "evidence": [
+        "Repair branch created from verified main f65cb5dd12270ce77591e4df6b49ea9db64e5cf5.",
+        "Same-executor pre-implementation review completed before first mutation.",
+        "Next operation: implement bounded front-door task-state read/write split and refresh path."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [
+    {
+      "check": "Same-executor pre-implementation review",
+      "result": "PASS",
+      "evidence": [
+        "Current front-door server conflates WORKSPACE_CONTROL_ROOT for task reads and tasks/intake candidate writes.",
+        "Production detached read root is healthy but stale, proving service availability is not sufficient freshness evidence.",
+        "Bounded correction keeps candidate-write root unchanged, introduces a read-only task-state snapshot root, and uses atomic pointer replacement with rollback.",
+        "Failure modes reviewed: stale SHA, dirty source, malformed task capsule, symlink/pointer activation, service read permissions, rollback, tasks/intake preservation, and health identity visibility."
+      ]
+    }
+  ],
+  "blockers": [],
+  "remaining_work": [
+    "Implement separate task-state read root and exact active SHA reporting.",
+    "Implement atomic rollback-capable task-state snapshot refresh and persistent-install bootstrap.",
+    "Add regression tests and fifth-provenance documentation.",
+    "Run exact-head validation and obtain fresh independent authority-sensitive review.",
+    "Merge, deploy reviewed runtime, refresh production task state, and verify live QUERY_STATUS."
+  ],
+  "next_safe_action": "Implement the bounded front-door task-state read/write split and refresh operator on branch workspace-frontdoor-task-state-refresh-v1, then run exact-head validation before requesting fresh independent authority-sensitive review.",
+  "last_executor": "chatgpt",
+  "last_surface": "github+workspace-control",
+  "notes": "The production front door is functioning correctly but reads task state from detached runtime root workspace-control-frontdoor-runtime-v03@e04382e0b5487cb841037022ce1badbfc12d61a9, which silently lagged reviewed task state. Workspace Shell runtime repair is independently healthy. This task addresses only the front-door task-state lifecycle."
+}
