@@ -31,7 +31,7 @@
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
         "branch": "workspace-frontdoor-task-state-refresh-v1",
-        "checkpoint_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+        "checkpoint_sha": "3c2140a5eaf9052f65b9b3d540d8304a6366fad9",
         "verified": true
       },
       "local": null,
@@ -65,7 +65,17 @@
         "regression tests",
         "state-model documentation"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Bounded implementation scope review",
+          "result": "PASS",
+          "evidence": [
+            "Implementation checkpoint 3c2140a5eaf9052f65b9b3d540d8304a6366fad9 is exactly 9 commits ahead of base with no behind commits.",
+            "Changed paths are limited to front-door runtime/install/tests/docs, Workspace Shell state-model documentation, and this task capsule/handoff.",
+            "Candidate persistence/outbox authority semantics are unchanged; task reads are split to an independently identified read-only snapshot root."
+          ]
+        }
+      ],
       "resume_condition": null
     },
     {
@@ -116,12 +126,12 @@
     {
       "id": "restore-point:latest",
       "kind": "recovery_restore_point",
-      "identity": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+      "identity": "3c2140a5eaf9052f65b9b3d540d8304a6366fad9",
       "required_for_resume": true,
       "evidence": [
-        "Repair branch created from verified main f65cb5dd12270ce77591e4df6b49ea9db64e5cf5.",
-        "Same-executor pre-implementation review completed before first mutation.",
-        "Next operation: implement bounded front-door task-state read/write split and refresh path."
+        "Implementation checkpoint 3c2140a5eaf9052f65b9b3d540d8304a6366fad9 contains the complete bounded task-state snapshot fix before task bookkeeping commits.",
+        "Scope review found no unrelated changed paths.",
+        "Next operation: open PR and run exact-head repository validation."
       ]
     }
   ],
@@ -136,6 +146,14 @@
         "Bounded correction keeps candidate-write root unchanged, introduces a read-only task-state snapshot root, and uses atomic pointer replacement with rollback.",
         "Failure modes reviewed: stale SHA, dirty source, malformed task capsule, symlink/pointer activation, service read permissions, rollback, tasks/intake preservation, and health identity visibility."
       ]
+    },
+    {
+      "check": "Implementation changed-path scope",
+      "result": "PASS",
+      "evidence": [
+        "Exactly 9 changed paths; all fall within the task's allowed mutation scope.",
+        "No changes to consumer policy, candidate schemas, tunnel provenance, outbox persistence, helper trust, or generic execution surfaces."
+      ]
     }
   ],
   "blockers": [],
@@ -146,8 +164,8 @@
     "Run exact-head validation and obtain fresh independent authority-sensitive review.",
     "Merge, deploy reviewed runtime, refresh production task state, and verify live QUERY_STATUS."
   ],
-  "next_safe_action": "Implement the bounded front-door task-state read/write split and refresh operator on branch workspace-frontdoor-task-state-refresh-v1, then run exact-head validation before requesting fresh independent authority-sensitive review.",
+  "next_safe_action": "Open a pull request from workspace-frontdoor-task-state-refresh-v1, run exact-head Workspace Control validation including the front-door Node suite and task/handoff validation, then correct any demonstrated defect before requesting fresh independent authority-sensitive review.",
   "last_executor": "chatgpt",
-  "last_surface": "github+workspace-control",
+  "last_surface": "github",
   "notes": "The production front door is functioning correctly but reads task state from detached runtime root workspace-control-frontdoor-runtime-v03@e04382e0b5487cb841037022ce1badbfc12d61a9, which silently lagged reviewed task state. Workspace Shell runtime repair is independently healthy. This task addresses only the front-door task-state lifecycle."
 }
