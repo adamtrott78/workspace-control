@@ -31,19 +31,19 @@ Activate the independently reviewed current-main Workspace Shell evidence-mountp
 
 - Intent: read
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: befe383fd67c8bca8d8ce370344b33c7e13cd52f
+- Remote checkpoint: b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52
 - Remote verified: true
 
 ## Next safe action
 
-Run the existing rollback-capable plugins/workspace-shell/install/upgrade_multirepo_padataset_v1.sh from this exact authority-state checkout, with workspace-control execution SHA 70bb62215d698044d0304b13dec27f3835e2a963 and PADataset execution SHA befe383fd67c8bca8d8ce370344b33c7e13cd52f. Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS. Then rerun the exact MTH602 Workspace Shell inspection that previously failed with EVIDENCE_MOUNTPOINT_MISSING.
+Run the existing rollback-capable plugins/workspace-shell/install/upgrade_multirepo_padataset_v1.sh from the exact current authority-state checkout, with workspace-control execution SHA 70bb62215d698044d0304b13dec27f3835e2a963 and PADataset execution SHA 8cdb75f9ca2bf281c05ea56d014949f3e66832a9. Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS; then verify exact PADataset git_head.
 
 ## Remaining work
 
-- Deploy the exact reviewed Workspace Shell runtime source 70bb62215d698044d0304b13dec27f3835e2a963 through the existing rollback-capable multirepo upgrade path, using PADataset execution befe383fd67c8bca8d8ce370344b33c7e13cd52f.
-- Require durable task-binding and local authority acceptance plus WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS.
-- Rerun the exact MTH602 Workspace Shell call that previously failed with EVIDENCE_MOUNTPOINT_MISSING and verify it proceeds past the bind-target boundary.
-- Return control to the MTH602 surrogate-all B/C gate and final-project closeout.
+- Refresh the clean PADataset execution snapshot to exact paper branch SHA 8cdb75f9ca2bf281c05ea56d014949f3e66832a9 using the existing rollback-capable multirepo upgrader; preserve the historical evidence checkout read-only.
+- Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS.
+- Verify Workspace Shell PADataset git_head equals the exact new SHA and source_dirty=false.
+- Regenerate the tracked journal/MTH602 figures from the exact synced data/renderers; no new experiments.
 
 ## Blockers / gates
 
