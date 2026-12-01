@@ -119,6 +119,137 @@ test(
     };
 
     try {
+      const staleSingleDollarTemp = join(
+        stateBase,
+        "snapshots",
+        `.${sha}.tmp.import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { createServer } from "node:http";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  FrontDoorPolicyError,
+  buildControlEnvelope,
+  buildIntakeEnvelope,
+  ensureDurableDirectory,
+  persistCandidateTransaction,
+  persistEnvelope,
+  persistWorkspaceControlCandidate,
+  readTaskStatus,
+  recoverWorkspaceControlCandidates,
+} from "../src/core.js";
+import {
+  HOP_AUTH_HEADER,
+  createHttpHandler,
+  resolveTaskStateSnapshot,
+  verifySandboxBoundary,
+} from "../server.js";
+
+const META = {
+  "openai/session": "session-test-123",
+  "openai/subject": "subject-test-456",
+};
+const HOP_TOKEN = "a".repeat(64);
+
+test("front-door install shell operators have valid Bash syntax", () => {
+  for (const relative of [
+    "../install/install_persistent.sh",
+    "../install/verify_persistent.sh",
+    "../install/refresh_task_state_snapshot_v1.sh",
+  ]) {
+    execFileSync("bash", ["-n", fileURLToPath(new URL(relative, import.meta.url))], {
+      stdio: "pipe",
+    });
+  }
+});
+
+test(
+  "refresh bootstrap is commit-bound across worktree mutation and rejects corrupted reuse",
+  { skip: process.env.CI !== "true" },
+  async () => {
+    const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+    const script = fileURLToPath(
+      new URL("../install/refresh_task_state_snapshot_v1.sh", import.meta.url),
+    );
+    const sha = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim();
+    const targetRel =
+      "tasks/active/workspace-frontdoor-task-state-refresh-v1.json";
+    const targetPath = join(repoRoot, targetRel);
+    const original = readFileSync(targetPath);
+    const committed = execFileSync(
+      "git",
+      ["-C", repoRoot, "show", `${sha}:${targetRel}`],
+    );
+    assert.deepEqual(original, committed);
+
+    const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-refresh-e2e-"));
+    const stateBase = join(root, "task-state");
+    const lockBase = join(root, "locks");
+    const syncDir = join(root, "sync");
+
+    const runRefresh = (extraEnv = {}) =>
+      new Promise((resolve, reject) => {
+        const child = spawn("bash", [script, repoRoot, sha, "bootstrap"], {
+          env: {
+            ...process.env,
+            WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE: stateBase,
+            WORKSPACE_CONTROL_FRONTDOOR_LOCK_BASE: lockBase,
+            ...extraEnv,
+          },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let stdout = "";
+        let stderr = "";
+        child.stdout.on("data", (chunk) => {
+          stdout += chunk.toString();
+        });
+        child.stderr.on("data", (chunk) => {
+          stderr += chunk.toString();
+        });
+        child.on("error", reject);
+        child.on("close", (code) => {
+          if (code === 0) resolve({ stdout, stderr });
+          else {
+            const error = new Error(
+              `refresh failed with code ${code}: ${stderr || stdout}`,
+            );
+            error.stdout = stdout;
+            error.stderr = stderr;
+            reject(error);
+          }
+        });
+      });
+
+    const waitFor = async (path, attempts = 500) => {
+      for (let i = 0; i < attempts; i += 1) {
+        if (existsSync(path)) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`timed out waiting for ${path}`);
+    };
+
+,
+      );
+      execFileSync(
+        "sudo",
+        ["-n", "mkdir", "-p", staleSingleDollarTemp],
+        { stdio: "pipe" },
+      );
+
       const first = runRefresh({
         WORKSPACE_CONTROL_FRONTDOOR_TEST_SYNC_DIR: syncDir,
       });
@@ -142,6 +273,11 @@ test(
         /FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS .*legacy_invalid=6/,
       );
       assert.match(stdout, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
+      assert.equal(
+        existsSync(staleSingleDollarTemp),
+        true,
+        "unique temp suffix must ignore a stale literal .tmp.$ directory",
+      );
 
       const snapshotTarget = join(stateBase, "current", targetRel);
       assert.deepEqual(readFileSync(snapshotTarget), committed);
