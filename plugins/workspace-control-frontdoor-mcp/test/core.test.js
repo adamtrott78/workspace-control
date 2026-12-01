@@ -147,6 +147,11 @@ test(
       assert.deepEqual(readFileSync(snapshotTarget), committed);
       assert.notDeepEqual(readFileSync(snapshotTarget), mutated);
 
+      // Restore the mutable checkout before the reuse attempt so the second
+      // execution reaches existing-snapshot verification rather than failing
+      // the initial clean-worktree operator preflight.
+      writeFileSync(targetPath, original);
+
       const corruptRel = "tasks/active/cis560-exam1-preparation-v1.json";
       const corruptPath = join(stateBase, "current", corruptRel);
       execFileSync("sudo", ["-n", "rm", "-f", corruptPath], {
