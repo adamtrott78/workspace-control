@@ -31,7 +31,7 @@ Activate the independently reviewed current-main Workspace Shell evidence-mountp
 
 - Intent: read
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: b7d40dc7f5cc4e217a66ac17f7fbeb5c377a0f52
+- Remote checkpoint: ff8446b43bfa8a550845a9e3be24f9d2287a1a82
 - Remote verified: true
 
 ## Next safe action
