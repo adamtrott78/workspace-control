@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:http";
 import {
   chmodSync,
@@ -52,9 +52,9 @@ test("front-door install shell operators have valid Bash syntax", () => {
 });
 
 test(
-  "refresh bootstrap accepts only exact reviewed legacy-invalid active capsules",
+  "refresh bootstrap is commit-bound across worktree mutation and rejects corrupted reuse",
   { skip: process.env.CI !== "true" },
-  () => {
+  async () => {
     const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
     const script = fileURLToPath(
       new URL("../install/refresh_task_state_snapshot_v1.sh", import.meta.url),
@@ -62,32 +62,110 @@ test(
     const sha = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], {
       encoding: "utf8",
     }).trim();
+    const targetRel =
+      "tasks/active/workspace-frontdoor-task-state-refresh-v1.json";
+    const targetPath = join(repoRoot, targetRel);
+    const original = readFileSync(targetPath);
+    const committed = execFileSync(
+      "git",
+      ["-C", repoRoot, "show", `${sha}:${targetRel}`],
+    );
+    assert.deepEqual(original, committed);
+
     const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-refresh-e2e-"));
     const stateBase = join(root, "task-state");
     const lockBase = join(root, "locks");
-    try {
-      const output = execFileSync(
-        "bash",
-        [script, repoRoot, sha, "bootstrap"],
-        {
-          encoding: "utf8",
+    const syncDir = join(root, "sync");
+
+    const runRefresh = (extraEnv = {}) =>
+      new Promise((resolve, reject) => {
+        const child = spawn("bash", [script, repoRoot, sha, "bootstrap"], {
           env: {
             ...process.env,
             WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE: stateBase,
             WORKSPACE_CONTROL_FRONTDOOR_LOCK_BASE: lockBase,
+            ...extraEnv,
           },
-        },
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        let stdout = "";
+        let stderr = "";
+        child.stdout.on("data", (chunk) => {
+          stdout += chunk.toString();
+        });
+        child.stderr.on("data", (chunk) => {
+          stderr += chunk.toString();
+        });
+        child.on("error", reject);
+        child.on("close", (code) => {
+          if (code === 0) resolve({ stdout, stderr });
+          else {
+            const error = new Error(
+              `refresh failed with code ${code}: ${stderr || stdout}`,
+            );
+            error.stdout = stdout;
+            error.stderr = stderr;
+            reject(error);
+          }
+        });
+      });
+
+    const waitFor = async (path, attempts = 500) => {
+      for (let i = 0; i < attempts; i += 1) {
+        if (existsSync(path)) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error(`timed out waiting for ${path}`);
+    };
+
+    try {
+      const first = runRefresh({
+        WORKSPACE_CONTROL_FRONTDOOR_TEST_SYNC_DIR: syncDir,
+      });
+      await waitFor(join(syncDir, "source-check-complete"));
+
+      const mutated = Buffer.concat([
+        original,
+        Buffer.from("\n "),
+      ]);
+      writeFileSync(targetPath, mutated);
+      assert.notDeepEqual(readFileSync(targetPath), committed);
+      writeFileSync(join(syncDir, "continue"), "continue\n");
+
+      const { stdout } = await first;
+      assert.match(
+        stdout,
+        /FRONTDOOR_TASK_SOURCE_MATERIALIZATION=PASS/,
       );
       assert.match(
-        output,
+        stdout,
         /FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS .*legacy_invalid=6/,
       );
-      assert.match(output, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
-      assert.equal(
-        readFileSync(join(stateBase, "current", "SOURCE_SHA"), "utf8").trim(),
-        sha,
+      assert.match(stdout, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
+
+      const snapshotTarget = join(stateBase, "current", targetRel);
+      assert.deepEqual(readFileSync(snapshotTarget), committed);
+      assert.notDeepEqual(readFileSync(snapshotTarget), mutated);
+
+      const corruptRel = "tasks/active/cis560-exam1-preparation-v1.json";
+      const corruptPath = join(stateBase, "current", corruptRel);
+      execFileSync("sudo", ["-n", "rm", "-f", corruptPath], {
+        stdio: "pipe",
+      });
+
+      let reuseError;
+      try {
+        await runRefresh();
+      } catch (error) {
+        reuseError = error;
+      }
+      assert.ok(reuseError, "corrupted snapshot reuse must fail");
+      assert.match(
+        String(reuseError.stderr ?? reuseError.message),
+        /EXISTING_SNAPSHOT_CONTENT_INVALID|EXISTING_SNAPSHOT_MISMATCH/,
       );
     } finally {
+      writeFileSync(targetPath, original);
       execFileSync("sudo", ["-n", "rm", "-rf", root], { stdio: "pipe" });
     }
   },
