@@ -321,7 +321,7 @@ dirs = sorted(
     reverse=True,
 )
 for path in files:
-    fd = os.open(path, os.O_RDONLY)
+    fd = os.open(path, os.O_RDWR)
     try:
         os.fsync(fd)
     finally:
