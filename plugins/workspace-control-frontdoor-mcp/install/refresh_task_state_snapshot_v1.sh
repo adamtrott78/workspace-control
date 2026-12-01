@@ -39,6 +39,10 @@ TASK_DIR="$SOURCE_ROOT/tasks/active"
   echo "active task directory missing: $TASK_DIR" >&2
   exit 1
 }
+if find "$TASK_DIR" -maxdepth 1 -type l -name '*.json' -print -quit | grep -q .; then
+  echo "symlinked active task capsule rejected under $TASK_DIR" >&2
+  exit 1
+fi
 mapfile -t TASK_FILES < <(find "$TASK_DIR" -maxdepth 1 -type f -name '*.json' -print | LC_ALL=C sort)
 (( ${#TASK_FILES[@]} > 0 )) || {
   echo "no active task capsules found" >&2
@@ -53,8 +57,12 @@ done
 echo "FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS count=${#TASK_FILES[@]}"
 
 STAGE="$(mktemp -d)"
+NEXT=""
 cleanup() {
   rm -rf "$STAGE"
+  if [[ -n "$NEXT" ]]; then
+    sudo -n rm -rf "$NEXT" 2>/dev/null || true
+  fi
 }
 trap cleanup EXIT
 install -d -m 0755 "$STAGE/tasks/active"
@@ -87,7 +95,23 @@ flock -x 9
 
 sudo install -d -m 0755 -o root -g root "$STATE_BASE" "$STATE_BASE/snapshots"
 SNAPSHOT="$STATE_BASE/snapshots/$EXPECTED_SHA"
+if sudo test -L "$SNAPSHOT"; then
+  echo "SNAPSHOT_SYMLINK_REJECTED path=$SNAPSHOT" >&2
+  exit 1
+fi
 if sudo test -e "$SNAPSHOT"; then
+  sudo test -d "$SNAPSHOT" || {
+    echo "EXISTING_SNAPSHOT_NOT_DIRECTORY path=$SNAPSHOT" >&2
+    exit 1
+  }
+  sudo test -f "$SNAPSHOT/SOURCE_SHA" && sudo test ! -L "$SNAPSHOT/SOURCE_SHA" || {
+    echo "EXISTING_SNAPSHOT_SOURCE_ID_INVALID path=$SNAPSHOT/SOURCE_SHA" >&2
+    exit 1
+  }
+  sudo test -f "$SNAPSHOT/MANIFEST_SHA256" && sudo test ! -L "$SNAPSHOT/MANIFEST_SHA256" || {
+    echo "EXISTING_SNAPSHOT_MANIFEST_INVALID path=$SNAPSHOT/MANIFEST_SHA256" >&2
+    exit 1
+  }
   existing_sha="$(sudo cat "$SNAPSHOT/SOURCE_SHA")"
   existing_manifest="$(sudo cat "$SNAPSHOT/MANIFEST_SHA256")"
   staged_manifest="$(cat "$STAGE/MANIFEST_SHA256")"
@@ -104,6 +128,7 @@ else
   sudo find "$NEXT" -type d -exec chmod 0755 {} +
   sudo find "$NEXT" -type f -exec chmod 0644 {} +
   sudo mv "$NEXT" "$SNAPSHOT"
+  NEXT=""
   sudo python3 - "$STATE_BASE/snapshots" <<'PY'
 import os, sys
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_DIRECTORY)
@@ -114,7 +139,25 @@ finally:
 PY
 fi
 
-OLD_TARGET="$(sudo readlink "$STATE_BASE/current" 2>/dev/null || true)"
+CURRENT="$STATE_BASE/current"
+OLD_TARGET=""
+if sudo test -e "$CURRENT" || sudo test -L "$CURRENT"; then
+  sudo test -L "$CURRENT" || {
+    echo "CURRENT_POINTER_NOT_SYMLINK path=$CURRENT" >&2
+    exit 1
+  }
+  OLD_TARGET="$(sudo readlink "$CURRENT")"
+  [[ "$OLD_TARGET" =~ ^snapshots/[0-9a-f]{40}$ ]] || {
+    echo "CURRENT_POINTER_TARGET_INVALID target=$OLD_TARGET" >&2
+    exit 1
+  }
+  old_resolved="$(sudo readlink -f "$CURRENT")"
+  [[ "$old_resolved" == "$STATE_BASE"/snapshots/* ]] || {
+    echo "CURRENT_POINTER_ESCAPES_STATE_ROOT resolved=$old_resolved" >&2
+    exit 1
+  }
+fi
+
 activate() {
   local target="$1"
   local tmp="$STATE_BASE/.current.$$"
