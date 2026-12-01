@@ -125,7 +125,7 @@ sudo install -d -m 0770 -o root -g "$MCP_GROUP" "$WORKSPACE_ROOT/tasks/intake"
 while IFS= read -r -d '' candidate; do
   sudo chgrp "$MCP_GROUP" "$candidate"
   sudo chmod 0640 "$candidate"
-done < <(find "$WORKSPACE_ROOT/tasks/intake" -maxdepth 1 -type f -name 'frontdoor-mcp-*.json' -print0)
+done < <(sudo find "$WORKSPACE_ROOT/tasks/intake" -maxdepth 1 -type f -name 'frontdoor-mcp-*.json' -print0)
 
 cat >"$MCP_UNIT" <<EOF
 [Unit]
