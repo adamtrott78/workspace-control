@@ -3,7 +3,7 @@
   "task_id": "workspace-shell-multirepo-research-v1",
   "title": "Workspace Shell multi-repo PADataset research access v1",
   "status": "IN_PROGRESS",
-  "goal": "Extend the live Workspace Shell v1 lineage with a first-class PADataset target that supports exact-SHA/task-bound Git provenance, bounded read-only evidence inspection, and sandboxed network-denied research execution without exposing a generic shell or making the historical PADataset checkout writable.",
+  "goal": "Activate the independently reviewed current-main Workspace Shell evidence-mountpoint repair without widening authority, while preserving the existing PADataset target/evidence isolation and exact task/source provenance.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "workspace-shell-mcp-v1",
   "current_stage": "live_upgrade",
@@ -30,10 +30,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "44b4e4f2020450c81cec56e86b711cdee7e651d9",
+      "base_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
       "remote": {
-        "branch": "workspace-shell-multirepo-research-v1",
-        "checkpoint_sha": "1a9a24fc1bc6e5cda2984e296151a378138600c8",
+        "branch": "main",
+        "checkpoint_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
         "verified": true
       },
       "local": null,
@@ -49,10 +49,10 @@
     {
       "name": "PADataset",
       "intent": "read",
-      "base_sha": "17e1147614f27702e43565089d618182ff71c5af",
+      "base_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
       "remote": {
         "branch": "mth602-final-multisurrogate-dqnguard-v1",
-        "checkpoint_sha": "17e1147614f27702e43565089d618182ff71c5af",
+        "checkpoint_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
         "verified": true
       },
       "local": null,
@@ -92,22 +92,22 @@
       "selected_executor": "chatgpt",
       "selected_surface": "github",
       "inputs": [
-        "target_contract"
+        "PR #743 reviewed head ba9ac65564cdc226a5164e32b49ac466295f0506",
+        "current-main runtime source 70bb62215d698044d0304b13dec27f3835e2a963"
       ],
       "outputs": [
-        "Workspace Shell source changes",
-        "multirepo regression tests",
-        "live upgrade operator"
+        "reviewed fail-closed evidence mountpoint repair",
+        "regression coverage"
       ],
       "validation": [
         {
-          "check": "Exact-head Workspace Shell/PADataset repository validation",
+          "check": "Current-main evidence mountpoint repair",
           "result": "PASS",
           "evidence": [
-            "Execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 was checked out exactly by Lambda validation run #385 / Actions 42880610796.",
-            "Python repository suite passed 548 tests with 1 intentional skip, including the pre-existing evidence-mount safety regression and upgrade Bash syntax.",
-            "Exact same-repository PR-head and bounded runner-isolation gates passed; live Workspace Shell transport isolation diagnostic passed.",
-            "Workflow red conclusion occurs only after the passing candidate-scope suite because the accepted Workspace Shell lineage lacks controller/lambda-ci-controller/v3."
+            "PR #743 independent disposition 7303848506: NO_BLOCKING_FINDING.",
+            "Reviewed head ba9ac65564cdc226a5164e32b49ac466295f0506; tree cc322c46833352c95a3661a8d91ac7cea926df0f.",
+            "Validation run 46596402000 SUCCESS: 1039 passed, 2 skipped.",
+            "Merged runtime source 70bb62215d698044d0304b13dec27f3835e2a963 contains the reviewed launcher repair."
           ]
         }
       ],
@@ -120,7 +120,8 @@
       "selected_executor": "operator",
       "selected_surface": "lambda+workspace-shell",
       "inputs": [
-        "validated implementation head"
+        "reviewed workspace-control runtime 70bb62215d698044d0304b13dec27f3835e2a963",
+        "PADataset execution befe383fd67c8bca8d8ce370344b33c7e13cd52f"
       ],
       "outputs": [
         "root-owned PADataset snapshot",
@@ -128,7 +129,7 @@
         "live acceptance receipts"
       ],
       "validation": [],
-      "resume_condition": "Repository implementation is validated. Live upgrade must refresh the independent trusted authority snapshot and then prove both new task IDs through local and ChatGPT Workspace Shell calls."
+      "resume_condition": "Run the existing rollback-capable multirepo upgrader from the exact authority-state head; require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS."
     },
     {
       "id": "stage00_handoff",
@@ -140,10 +141,10 @@
         "live_upgrade"
       ],
       "outputs": [
-        "direct PADataset Stage 00 access"
+        "live MTH602/PADataset Workspace Shell access without EVIDENCE_MOUNTPOINT_MISSING"
       ],
       "validation": [],
-      "resume_condition": "Live PADataset git/file inspection succeeds at the exact task-bound SHA."
+      "resume_condition": "The exact MTH602 Workspace Shell call that previously failed at the missing bind target succeeds past that launcher boundary."
     }
   ],
   "checkpoints": [
@@ -173,6 +174,16 @@
       "evidence": [
         "Read-only preflight on Lambda observed this historical checkout identity and aborted before mutation.",
         "Checkout is dirty and approximately 107 GB; it must be exposed by read-only bind mount rather than copied or normalized."
+      ]
+    },
+    {
+      "id": "workspace-shell-evidence-mountpoint-current-main",
+      "kind": "git_commit",
+      "identity": "70bb62215d698044d0304b13dec27f3835e2a963",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #743 merged the independently reviewed evidence-mountpoint repair.",
+        "Workspace Shell state model is documented by merged PR #745; GitHub source, installed runtime, authority snapshot, and execution snapshot are distinct."
       ]
     }
   ],
@@ -277,28 +288,24 @@
     },
     {
       "check": "Independent authority-root task visibility",
-      "result": "FAIL",
+      "result": "PASS",
       "evidence": [
-        "Live calls for both new task IDs return TASK_NOT_FOUND while workspace-shell-mcp-v1 remains visible.",
-        "Accepted live lineage records an independent trusted authority snapshot at /etc/workspace-shell/authority, distinct from executable /srv/workspace-shell/workspace-control.",
-        "The deployed multirepo upgrader refreshed executable/runtime snapshots but did not refresh the independent authority snapshot.",
-        "Candidate ce19452c644599bda23f6e3766c9390fa0d906db corrects this by separately staging authority and execution SHAs with rollback and local MCP task-visibility probes."
+        "The live MTH602 Workspace Shell request reached job-launcher candidate execution and failed with EVIDENCE_MOUNTPOINT_MISSING rather than TASK_NOT_FOUND.",
+        "Therefore the task is visible to the live authority path; the remaining defect is the installed launcher runtime."
       ]
     }
   ],
   "blockers": [
-    "Live trusted task authority is still stale: workspace-shell-multirepo-research-v1 and mth602-final-multisurrogate-dqnguard-v1 return TASK_NOT_FOUND. This remains the sole execution gate before PADataset Stage 00.",
-    "The validated host upgrade must be rerun from the new authority-state head with workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8. The existing evidence mount may now be reused only if the upgrader verifies its identity and read-only hardening."
+    "PR #743 is merged and reviewed, but the installed Workspace Shell runtime has not yet been proven to contain the evidence-mountpoint repair. A GitHub merge is not deployment."
   ],
   "remaining_work": [
-    "Deploy the validated multirepo upgrade using the final authority-state head, workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8, and PADataset execution SHA 17e1147614f27702e43565089d618182ff71c5af.",
-    "Verify live task visibility for workspace-shell-multirepo-research-v1 and mth602-final-multisurrogate-dqnguard-v1.",
-    "Run positive and negative PADataset Workspace Shell acceptance at exact SHA 17e1147614f27702e43565089d618182ff71c5af.",
-    "Begin MTH602 Stage 00 provenance recovery from the clean execution snapshot plus the untouched read-only historical evidence checkout.",
-    "Wire research-bounded to the real DNNs/CUDA runtime internally without changing the external MCP schema."
+    "Deploy the exact reviewed Workspace Shell runtime source 70bb62215d698044d0304b13dec27f3835e2a963 through the existing rollback-capable multirepo upgrade path, using PADataset execution befe383fd67c8bca8d8ce370344b33c7e13cd52f.",
+    "Require durable task-binding and local authority acceptance plus WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS.",
+    "Rerun the exact MTH602 Workspace Shell call that previously failed with EVIDENCE_MOUNTPOINT_MISSING and verify it proceeds past the bind-target boundary.",
+    "Return control to the MTH602 surrogate-all B/C gate and final-project closeout."
   ],
-  "next_safe_action": "Rerun the validated rollback-capable multirepo upgrade from the exact authority-state branch head produced by this checkpoint, with workspace-control execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 and PADataset execution SHA 17e1147614f27702e43565089d618182ff71c5af. The upgrader must verify/reuse the existing PADataset evidence mount safely, refresh /etc/workspace-shell/authority separately, and report LOCAL_TASK_AUTHORITY=PASS. Then re-test both durable task IDs through ChatGPT Workspace Shell before any Stage 00 read.",
-  "last_executor": "chatgpt",
-  "last_surface": "github+workspace-shell",
-  "notes": "This is an extension of the accepted Workspace Shell v1 security model, not a replacement. Research execution is deliberately sandbox-copy-only and capped by the existing synchronous Workspace Shell runtime ceiling; durable experiment-result promotion is a later capability and is not silently implied here. Canonical plugin edit/reinstall procedure is now plugins/workspace-shell/CHATGPT_PLUGIN_EDIT_WORKFLOW.md and should be reused for Workspace Shell, Heartbeat, and other owned private App-backed MCP plugins unless explicitly superseded.\n\n2026-11-10 authority-root diagnosis: a fresh ChatGPT conversation mounted the refreshed PADataset/research-bounded schema and transport calls succeed, but both new tasks return TASK_NOT_FOUND while the old workspace-shell-mcp-v1 task remains visible. The accepted live lineage uses an independent /etc/workspace-shell/authority snapshot. Candidate ce19452c644599bda23f6e3766c9390fa0d906db formalizes separate authority/execution staging and a local task-visibility smoke test.\n\n2026-11-10 validation checkpoint: authority-state head 0af55c4af8c5d3cb8c753b1fee9944bdfa11bf64 passed 548 Python tests with 1 intentional skip in Lambda validation run #381 / Actions 42879533507. Exact PR-head and runner-isolation gates passed. The workflow red conclusion is the known non-applicable controller/lambda-ci-controller/v3 wrapper mismatch; PR-base comparison contains no controller/** changes. Implementation is promoted to VALIDATED; live authority refresh remains fail-closed.\n\n2026-11-10 rerun hardening: operator preflight reached DURABLE_TASK_BINDINGS=PASS and preserved the historical dirty checkout, then failed before service shutdown because /srv/workspace-shell/PADataset-evidence already existed from the prior partial deployment. Candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 adds fail-closed idempotent reuse of only the exact hardened bind and passed 548 Python tests (1 intentional skip) in run #385."
+  "next_safe_action": "Run the existing rollback-capable plugins/workspace-shell/install/upgrade_multirepo_padataset_v1.sh from this exact authority-state checkout, with workspace-control execution SHA 70bb62215d698044d0304b13dec27f3835e2a963 and PADataset execution SHA befe383fd67c8bca8d8ce370344b33c7e13cd52f. Require DURABLE_TASK_BINDINGS=PASS, LOCAL_TASK_AUTHORITY=PASS, and WORKSPACE_SHELL_MULTIREPO_UPGRADE=PASS. Then rerun the exact MTH602 Workspace Shell inspection that previously failed with EVIDENCE_MOUNTPOINT_MISSING.",
+  "last_executor": "chatgpt+operator",
+  "last_surface": "github+workspace-shell+lambda",
+  "notes": "This is an extension of the accepted Workspace Shell v1 security model, not a replacement. Research execution is deliberately sandbox-copy-only and capped by the existing synchronous Workspace Shell runtime ceiling; durable experiment-result promotion is a later capability and is not silently implied here. Canonical plugin edit/reinstall procedure is now plugins/workspace-shell/CHATGPT_PLUGIN_EDIT_WORKFLOW.md and should be reused for Workspace Shell, Heartbeat, and other owned private App-backed MCP plugins unless explicitly superseded.\n\n2026-11-10 authority-root diagnosis: a fresh ChatGPT conversation mounted the refreshed PADataset/research-bounded schema and transport calls succeed, but both new tasks return TASK_NOT_FOUND while the old workspace-shell-mcp-v1 task remains visible. The accepted live lineage uses an independent /etc/workspace-shell/authority snapshot. Candidate ce19452c644599bda23f6e3766c9390fa0d906db formalizes separate authority/execution staging and a local task-visibility smoke test.\n\n2026-11-10 validation checkpoint: authority-state head 0af55c4af8c5d3cb8c753b1fee9944bdfa11bf64 passed 548 Python tests with 1 intentional skip in Lambda validation run #381 / Actions 42879533507. Exact PR-head and runner-isolation gates passed. The workflow red conclusion is the known non-applicable controller/lambda-ci-controller/v3 wrapper mismatch; PR-base comparison contains no controller/** changes. Implementation is promoted to VALIDATED; live authority refresh remains fail-closed.\n\n2026-11-10 rerun hardening: operator preflight reached DURABLE_TASK_BINDINGS=PASS and preserved the historical dirty checkout, then failed before service shutdown because /srv/workspace-shell/PADataset-evidence already existed from the prior partial deployment. Candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 adds fail-closed idempotent reuse of only the exact hardened bind and passed 548 Python tests (1 intentional skip) in run #385.\n\n2026-12-01 current operating model: merged PR #745 documents that GitHub source, installed runtime, authority snapshot, and workspace-control execution snapshot are independent provenance identities. PR #743 fixed runtime launcher behavior; snapshot refresh alone cannot install that fix. Runtime deployment must be proven before the repair is called live."
 }
