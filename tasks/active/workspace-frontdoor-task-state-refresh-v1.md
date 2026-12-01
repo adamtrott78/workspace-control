@@ -24,18 +24,19 @@ Eliminate silent stale task projections in the Instant Workspace Control front d
 
 - Intent: mutate
 - Remote branch: workspace-frontdoor-task-state-refresh-v1
-- Remote checkpoint: 92ecec83b0518ccbfa1f50399e4165f1e9b63901
+- Remote checkpoint: 77dd11423d3b0900eff4c705b1b38f5cd13574f8
 - Remote verified: true
 
 ## Next safe action
 
-Request a fresh independent authority-sensitive review of PR #747 after the post-validation task/handoff synchronization head itself passes exact-head validation. Do not merge or mutate production before the exact review disposition is consumed.
+After this JSON/Markdown synchronization, require full exact-head Workspace Control Validation on the corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent corrected-head disposition before merge or production mutation.
 
 ## Remaining work
 
-- Obtain fresh independent authority-sensitive review of the exact validated PR head and consume the disposition.
-- Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.
-- Deploy reviewed front-door runtime while preserving the existing candidate-write root, bootstrap/refresh the exact task-state snapshot, and verify persistent services against the expected SHA.
+- Run one full Workspace Control Validation on the final corrected task/handoff synchronization head.
+- Create a new automated authority-sensitive review request bound to that exact corrected head/tree/blobs and obtain a fresh independent review.
+- Merge only the exact corrected head after NO_BLOCKING_FINDING is consumed.
+- Deploy the reviewed front-door runtime while preserving the existing candidate-write root; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.
 - Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.
 - Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha.
 
