@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import {
   chmodSync,
@@ -11,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   FrontDoorPolicyError,
   buildControlEnvelope,
@@ -33,6 +35,18 @@ const META = {
   "openai/subject": "subject-test-456",
 };
 const HOP_TOKEN = "a".repeat(64);
+
+test("front-door install shell operators have valid Bash syntax", () => {
+  for (const relative of [
+    "../install/install_persistent.sh",
+    "../install/verify_persistent.sh",
+    "../install/refresh_task_state_snapshot_v1.sh",
+  ]) {
+    execFileSync("bash", ["-n", fileURLToPath(new URL(relative, import.meta.url))], {
+      stdio: "pipe",
+    });
+  }
+});
 
 test("submit candidate requires authentic openai/session metadata", () => {
   assert.throws(
