@@ -6,7 +6,7 @@
   "goal": "Execute a rigorous MTH602-to-journal research program centered on backbone competence (H1), then resolve whether surrogate transfer remains intrinsically target-dependent or becomes target-blind-selectable (H2/H4), test multi-surrogate DQNGuard if needed (H5), and treat STFT representation as a bounded lower-priority ablation (H3). Preserve true-target quarantine, standard-DQNGuard controls, exact provenance, explicit seed separation, and a deadline-triggered pivot to complete MTH602 deliverables before December or the course due date.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "PADataset:docs/experiments/multisurrogate_dqnguard/TASK.md",
-  "current_stage": "final_seeded_robustness",
+  "current_stage": "surrogate_all_bc_gate_and_final_project_closeout",
   "acceptance_criteria": [
     "Track A remains a control repair: original leave-two-out target/surrogate taxonomy and original DQNGuard evaluator are preserved while backbones are retrained to genuine convergence under known-only selection.",
     "Track B compares Architecture A (pooled DQN), Architecture B (surrogate-specific DQNs with cross-surrogate selection), and Architecture C (hybrid pooled DQN + deterministic guard) on the same competent target-withheld four-known backbone/evidence partitions.",
@@ -1481,16 +1481,13 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Let PA3-PA8 p2t0 run 46286993873 and its cached OSR finish. Do not duplicate or perturb it.",
-    "Before any final metric, rebuild the canonical 60-cell/120-direction dataset using final-science-eligible/reused artifacts only and explicitly exclude all 2-epoch smoke artifacts and superseded attempts.",
-    "Compute final U-F1, known-reject-rate, and OSR-macro-F1 summaries for DQNGuard, DQN-IDS-style, and VarMax with grouped/paired uncertainty.",
-    "Run frozen surrogate picker Rules A/B/C across all 30 target x replication decision groups. Rule C needs a lightweight frozen-backbone feature-extraction pass over known-validation and surrogate-open validation only.",
-    "Measure chosen-surrogate rank, U-F1/KR/OSR-macro regret, top-k quality, choice frequency, seed switching, and bad-seed demotion behavior.",
-    "Freeze/evaluate one target-blind deployable picker with leakage-safe cross-fitting/reporting and compute picker-selected DQNGuard final metrics against random/unselected/control/oracle baselines.",
-    "Produce final MTH602 tables, figures, methods/results/discussion, reproducibility bindings, and a Future Work section that tees up journal surrogate generation.",
-    "Prepare the journal continuation plan around synthetic surrogate generation/meta-learning without executing it under the MTH602 scope unless separately authorized."
+    "Assemble one canonical 30-row gate dataset with four-candidate Rule A/B/C + geometry feature vectors and retrospective B-won/C-won training label.",
+    "Run leave-one-target-out deterministic B/C gate experiments, starting with simple thresholds/rule lists.",
+    "If needed, evaluate shallow decision tree then strongly regularized logistic gate under the same outer LOTO folds.",
+    "Freeze the simplest defensible target-blind gate and compute final picker-selected DQNGuard metrics and paired uncertainty.",
+    "Produce final MTH602 tables/figures/methods/results/discussion/provenance and Future Work on surrogate generation."
   ],
-  "next_safe_action": "Re-admit the 50 selector-geometry pair requests from PRs 63-67 through the already-trusted scientific lanes, alternating lane 1/2 exactly as seed0. Preserve exact PR heads. After new run IDs are observed, cancel only the stale CPU-bound geometry runs. Do not modify production CPU trust policy. Leave active p1/p2 closure jobs ahead in the scientific queues.",
+  "next_safe_action": "Build the canonical 30-group surrogate-all B/C gate dataset from the completed Rule A/B/C and 120-direction robustness tables, then run leakage-safe leave-one-target-out B-vs-C gating. Start with deterministic threshold/rule-list gates; do not use held-out target outcomes in inference or tuning.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell+heartbeat",
   "notes": "Track A backbone bank is complete: 10/10 canonical backbones and 20/20 directional evaluator requests are frozen in PR #26 exact head 99ba123e1455566e16d86d6faf67fef3be8ab0b9. PR #26 final candidate suite passed 35 tests. Lane-B root refresh v1 and v2 are live and successful. Two GPU2 evaluator acceptance attempts proved real GPU2 provisioning but failed before science due workflow shell defects; PR #29 and #30 fixed those defects, and current corrected trusted workflow is PADataset main dbf167b23e6a1777a31ad5c4bccde44d26d0aad6 blob 85e8deef5240e2d6d7db34318e6b2c35947a83f3. Refresh-v3 operator attempt failed before mutation because the v3 helper reversed PRIOR_REFRESH_ACTIVE and REFRESH_ACTIVE constants. Live state remains refresh-v2. Heartbeat for this task is currently owned by the previous conversation; new chat should use durable Git/task state as authority and not depend on that heartbeat writer. Refresh-v3 receipt-binding repair is now validated on branch mth602-laneb-workflow-refresh-v3-binding-fix-v1 at exact head 5a7134056fef65b44e25bf06ac66f975f1903bff; candidate-pytest job-250a3ad2-69ef-4adf-8e2e-92aaf4748e3b passed 33 tests. Effective diff from failed head 9ea2444d54d97c0e2a740c660589e6675e1c207d is limited to the two receipt binding lines plus the regression test. No root mutation has occurred yet. A second pre-mutation operator attempt exposed a separate predecessor-mode typo: refresh-v2 receipts identify as V3_PADATASET_SCIENTIFIC_DUAL_WORKFLOW_REFRESH_V2, while v3 validated V3. This is repaired on mth602-laneb-workflow-refresh-v3-predecessor-mode-fix-v2 at fc6c1cbac894d9350d11bae4859cbbb27b2da175; candidate-pytest job-4cf75745-3a81-407b-bfa0-1b9319b54bca passed 34 tests. The operator failure occurred before authority consumption/controller mutation. Refresh-v3 is now live: active receipt SHA256 94082c91fabefa2330829197c79acf5f644e78630ae92a6e75264b29cbbe20ab, lane-B policy a9c7cb11b0933b5265c9f667c93403e131264f62439660fb0ad8beabf40318be, trusted workflow blob 85e8deef5240e2d6d7db34318e6b2c35947a83f3. The first post-v3 acceptance run exposed an empty optional target val_open bug; a second repair retry exposed that surrogate calibration inherited target quarantine open_val_frac=0. Stacked draft PR #31 fixes both without changing the frozen request/backbone or allowing target tuning. Final head b141020bf7b171571879abdf18a836132e80d1d5 passed 40 candidate tests and PA1->PA2 acceptance run 43975684664/job 133678922111 completed SUCCESS with full provenance-valid result artifact 14280124476. After the PA1->PA2 acceptance PASS, all remaining 19 immutable directional requests were queued exactly once on the same PR #31 repair head. Current lane-A workflow does not implement l2o_directional_eval, so scheduling remains GPU2-only rather than widening trusted lane-A authority. Track A completed overnight on 2026-11-17: acceptance plus runs #77-#95 are 20/20 SUCCESS with provenance-valid frozen records. Full paper comparison is 17 improved / 3 declined, mean unknown-F1 0.4115 -> 0.531841. GPU0 evaluator PR #32 is no longer needed for Track-A completion and remains draft/unmerged. Workspace Shell mountpoint repair is live at runtime f3f999ff0200e2450d83e93887b2450f1ee83e2f with authority snapshot 29ba42ffde725c16f5cfc70b3c47ecfd76d2511d. Architecture-B PR #23 is candidate-validated at 82790f9c07d5eb9ea48b37be026672c0a1f7fad8, including a repair that physically delays target-open materialization until after winner freeze. Draft PADataset PR #33 stages the bounded GPU2 archb_cross_surrogate opcode but is not live. PADataset PR #33 was explicitly authorized and merged at 6a3c17c27a401f059f9ded1287d274d766f61283; default-branch GPU2 workflow blob is now 650a529aeee51b53234a84b3afea8743cc527688. Workspace Control draft PR #643 stages chained refresh-v4 at ef43b5352cf4c3e799a09ff917878b6e32ef1882; 37 dual-lane/refresh regression tests pass. Live trust remains refresh-v3 until root/operator v4 activation. PADataset PR #34 was explicitly authorized and merged at b0cbf6c1436e18cb5b793596dd790560bd2cec08; default-branch GPU2 workflow blob is now ba549b4d1560b18a9e40ef531387bc1accc90d43. Workspace Control draft PR #644 stages chained refresh-v5 at d6e2e7303c0e128f5847178253ab792ff1187d6a; 45 dual-lane/refresh regression tests pass. Live trust remains refresh-v4 until root/operator v5 activation. Fresh-chat checkpoint 2026-11-17: B0 run #97 PASS, B1 #98 PASS, B2 #99 PASS; B2 triggered bounded B3 from pseudo-open complementary value only. B3 trust PR #36 merged; refresh-v7 live PASS; B3 run #100 / 44176896203 / job 134370560805 admitted exactly once and currently IN_PROGRESS. The next worker must validate run #100 artifact at terminal completion and must not duplicate B3. Heartbeat writer may still belong to the prior conversation; durable Git/task state is authoritative. Architecture-B B3 is now terminal PASS: initial run #100 failed only at a deterministic result-record candidate-id lookup; repaired PR #23 head 0ea0d2aa655a943e921918500f72b987e79922c3 passed 27 tests; exactly one retry run #101 / 44180560029 succeeded with artifact 14372803489 digest sha256:c72fe383cdfd03ffb96eb3dda632ff1f27325066e109542e9a2209ff383423ea. Frozen winner PA3|gap_variance_equal|scale=2 was selected from off-diagonal pseudo-open evidence only; PA2 metrics remain descriptive. Current focus returns to the separate STFT lane, still gated on repaired PA1 provenance preflight; preserve the first 120 overlay records. STFT live repaired PA1 provenance preflight is now confirmed as a local/operator-only gate: connected candidate execution cannot access the required raw OTA/legacy-cache environment, and candidate-pytest lacks h5py. PR #21 remains exact head fd15238aa369118e61b21ab714900861dbb99d2c, draft/unmerged; CPU canary 43788103594 is already PASS. Preserve the first 120 overlays and run the exact-SHA persistent local bootstrap before any resume. STFT exact-checkout import shadowing was repaired after the first local preflight attempt: fd15238 failed before any cache/GPU work because stdin Python imported experiments from the canonical repo cwd ahead of PYTHONPATH. PR #21 head 5146d718006e38c6d9110e158c80dfa43b86e882 now cd's to exact ROOT before preflight imports; candidate contract 2/2 PASS and CPU canary run 44190444960 SUCCESS. The live PA1 provenance probe must now be retried locally at this exact head; first 120 overlays remain preserved. STFT record-121 provenance failure was observed after the 5146d718 local retry passed environment/raw OTA, PA1 probe, GPU-vs-CPU transform, and trajectory/provenance tests and skipped records 1-120. The failing source ota_pa1_run01__shard_001__PA1.mat exposed historical caches without protocol_name metadata. PR #21 head 122f5d21e648498b4afaa6b857b69f39dbb18222 adds a fail-closed unique-basename fallback plus an all-375-source preflight. Static contract 3/3 PASS and CPU canary 44235462841 SUCCESS. First 120 overlays remain preserved. STFT source-universe forensic corrected the prior basename-fallback hypothesis: generic discovery found 375 files, but historical unified-core production scripts define exactly 360 canonical sources (3 protocols x 20 shards x PA1 part1/part2 + PA2/PA3/PA4/PA8). The 15 ota_pa1_run01 artifacts are noncanonical extras in the core directories. PR #21 head a5cbd0d2a9e8e287d0288498735e5a4221ed3683 now freezes the canonical 360-source universe, restores strict provenance matching, passes static contract 3/3 and CPU canary 44236003500. First 120 overlays remain preserved. Live STFT cache build is now active at exact PR #21 head a5cbd0d2a9e8e287d0288498735e5a4221ed3683. Canonical/provenance preflight is fully green (360/360), first 120 overlays were skipped intact, records 121-122 completed, and record 123 entered GPU batch processing. Do not relaunch or force rebuild while this process remains active.",
@@ -9609,5 +9606,153 @@
       "lane_distribution": "alternate /lambda-scientific and /lambda-scientific-2 across each 10-pair replication wave",
       "stale_cpu_geometry_runs": "leave queued until exact scientific re-admission IDs are observed; then cancel stale invalid CPU-bound runs rather than permit future accidental execution"
     }
+  },
+  "surrogate_all_bc_gate_handoff_20261201": {
+    "recorded_at": "2026-12-01",
+    "stage": "surrogate_all_bc_gate_and_final_project_closeout",
+    "scientific_state": {
+      "final_robustness": {
+        "status": "COMPLETE",
+        "design": "60 backbone cells; 120 target<-surrogate directions; 3 methods; 360 method-direction results",
+        "dqnguard": {
+          "uf1_mean": 0.6975,
+          "uf1_sd": 0.3056,
+          "kr_mean": 0.0557,
+          "kr_sd": 0.009,
+          "osr_macro_f1_mean": 0.8037,
+          "osr_macro_f1_sd": 0.1375
+        },
+        "dqn_ids_style": {
+          "uf1_mean": 0.3106,
+          "uf1_sd": 0.3477,
+          "kr_mean": 0.1782,
+          "kr_sd": 0.3042,
+          "osr_macro_f1_mean": 0.5579,
+          "osr_macro_f1_sd": 0.1449
+        },
+        "varmax": {
+          "uf1_mean": 0.7184,
+          "uf1_sd": 0.2099,
+          "kr_mean": 0.1459,
+          "kr_sd": 0.0289,
+          "osr_macro_f1_mean": 0.7599,
+          "osr_macro_f1_sd": 0.0867
+        },
+        "oracle_best_surrogate": {
+          "uf1_mean": 0.9418,
+          "uf1_sd": 0.0905,
+          "kr_mean": 0.0553,
+          "kr_sd": 0.0078,
+          "osr_macro_f1_mean": 0.9321,
+          "osr_macro_f1_sd": 0.0619
+        }
+      },
+      "selectors": {
+        "rule_a": {
+          "status": "COMPLETE_30_OF_30",
+          "selected_uf1": 0.8289,
+          "kr": 0.058,
+          "osr_macro_f1": 0.8585,
+          "mean_uf1_regret": 0.1129,
+          "median_regret": 0.0609,
+          "top1": "10/30",
+          "top2": "22/30"
+        },
+        "rule_b": {
+          "status": "COMPLETE_30_OF_30_FRESH",
+          "selected_uf1_mean": 0.8534,
+          "selected_uf1_sd": 0.151,
+          "kr": 0.0571,
+          "osr_macro_f1": 0.8707,
+          "mean_uf1_regret": 0.0884,
+          "median_regret": 0.0529,
+          "top1": "10/30",
+          "top2": "22/30"
+        },
+        "rule_c": {
+          "status": "COMPLETE_30_OF_30",
+          "selected_uf1_mean": 0.8285,
+          "selected_uf1_sd": 0.1789,
+          "kr": 0.0549,
+          "osr_macro_f1": 0.8532,
+          "mean_uf1_regret": 0.1133,
+          "median_regret": 0.0134,
+          "top1": "12/30",
+          "top2": "19/30",
+          "tail_note": "Heavy-tail picker: 15/30 decisions within 0.01 U-F1 of oracle, but a few catastrophic misses dominate mean regret.",
+          "target_pattern": {
+            "PA1": "6/6 top-1; mean regret 0.0000",
+            "PA2": "0/6 top-1; mean regret 0.2982",
+            "PA3": "1/6 top-1; mean regret 0.0484",
+            "PA4": "5/6 top-1; mean regret 0.0974",
+            "PA8": "0/6 top-1; mean regret 0.1226"
+          }
+        },
+        "bc_meta_oracle": {
+          "status": "RETROSPECTIVE_DIAGNOSTIC_ONLY",
+          "uf1_mean": 0.9278,
+          "uf1_sd": 0.09,
+          "kr_mean": 0.0562,
+          "kr_sd": 0.0072,
+          "osr_macro_f1_mean": 0.9163,
+          "osr_macro_f1_sd": 0.0621,
+          "full_oracle_gap": 0.014,
+          "oracle_gap_closure": "94.3%",
+          "rule_b_choices": "15/30",
+          "rule_c_choices": "15/30"
+        }
+      }
+    },
+    "surrogate_all_bc_gate": {
+      "objective": "Build a deployable target-blind gate that sees all four surrogate candidates' allowed-side evidence and chooses whether to trust Rule B's surrogate or Rule C's surrogate.",
+      "inference_firewall": [
+        "No true held-out target samples or labels.",
+        "No target U-F1, target KR, target OSR-F1, or target-derived diagnostics at inference.",
+        "Only known-validation and surrogate-open-validation evidence already permitted by Rules A/B/C."
+      ],
+      "candidate_features": [
+        "All four Rule-A scores and ranks.",
+        "All four Rule-B scores and ranks.",
+        "All four Rule-C scores and ranks.",
+        "Rule-B top1-top2 margin; Rule-C top1-top2 margin.",
+        "Per-rule score spread, variance, normalized range and optional rank entropy across four candidates.",
+        "Whether B and C choose the same surrogate.",
+        "When B/C disagree: B-rank of C's choice and C-rank of B's choice.",
+        "Within-group normalized/z-scored B and C strengths.",
+        "Overconfident-surrogate flags.",
+        "P1-drop, top-two-gap-drop, entropy-rise components.",
+        "Feature-distance, feature-boundary, centroid-margin, surrogate/known-distance ratio quantities.",
+        "Known-validation geometry and surrogate-open-validation geometry only."
+      ],
+      "output": "Binary expert gate: choose Rule B's selected surrogate or Rule C's selected surrogate. Do not directly choose a third surrogate in the primary final-project gate.",
+      "evaluation": {
+        "outer_protocol": "Leave-one-target-out across PA1, PA2, PA3, PA4, PA8. Each fold trains/tunes on 4 targets x 6 reps = 24 groups and tests on the held-out target's 6 reps. Concatenate exactly 30 held-out predictions.",
+        "model_order": [
+          "Deterministic one/two-threshold rule or tiny rule list.",
+          "Small shallow decision tree (depth constrained; exploratory unless cross-fit clean).",
+          "Logistic gate with strong regularization; use only if simpler deterministic gates materially underperform."
+        ],
+        "selection_rule": "Any thresholds/model choices must be selected from training targets only. Prefer nested target-blocked tuning inside the four training targets where practical; never tune from the outer held-out target.",
+        "report": [
+          "B-vs-C expert-choice accuracy and confusion.",
+          "Selected DQNGuard U-F1, KR and OSR macro-F1 mean/SD/95% CI.",
+          "Paired gains vs Rule B, Rule C and random/all-surrogate baseline.",
+          "Oracle-gap closure against full four-surrogate oracle and B/C meta-oracle.",
+          "Top-1/top-2 surrogate rate, mean/median/worst U-F1 regret.",
+          "KR regret and KR shift vs random; verify no KR tax.",
+          "Per-target/per-replication behavior, switching, bad-seed demotion and catastrophic-tail suppression."
+        ]
+      },
+      "final_project_stop_rule": "If a leakage-safe simple gate reaches approximately >=0.90 U-F1 with KR approximately <=0.06 and materially suppresses Rule-C tail failures, freeze it and stop selector invention for MTH602. Report more complex gates only as exploratory if needed.",
+      "secondary_exploration": "A direct four-way surrogate-all classifier/ranker may be studied only after the B/C gate and should not displace the simpler gate without leakage-safe improvement.",
+      "journal_boundary": "Do not execute synthetic-surrogate generation under MTH602 closeout. Carry it into Future Work / journal continuation."
+    },
+    "next_actions": [
+      "Assemble one canonical 30-row gate dataset with four-candidate Rule A/B/C + geometry feature vectors and retrospective B-won/C-won training label.",
+      "Run leave-one-target-out deterministic B/C gate experiments, starting with simple thresholds/rule lists.",
+      "If needed, evaluate shallow decision tree then strongly regularized logistic gate under the same outer LOTO folds.",
+      "Freeze the simplest defensible target-blind gate and compute final picker-selected DQNGuard metrics and paired uncertainty.",
+      "Produce final MTH602 tables/figures/methods/results/discussion/provenance and Future Work on surrogate generation."
+    ]
   }
 }

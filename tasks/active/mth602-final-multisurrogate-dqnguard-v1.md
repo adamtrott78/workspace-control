@@ -560,3 +560,48 @@ and
 during a zero-active-science lifecycle stall. Connected Workspace Shell cannot execute these root operations because the required signed helper approval is external and cannot be minted by ChatGPT. Do not duplicate, cancel or re-admit the queued requests.
 
 The CPU `padataset-cpu-public-v1` queue is a separate authority boundary; do not infer restart authority from the scientific-lane authorization.
+
+
+## Surrogate-all B/C gate handoff — 2026-12-01
+
+### Scientific state
+
+Final robustness is complete: **60 backbone cells, 120 target←surrogate directions, 360 method-direction results**.
+
+- DQNGuard: U-F1 **0.6975 ± 0.3056**, KR **0.0557 ± 0.0090**, OSR macro-F1 **0.8037 ± 0.1375**.
+- DQN-IDS-style: U-F1 **0.3106 ± 0.3477**, KR **0.1782 ± 0.3042**, OSR macro-F1 **0.5579 ± 0.1449**.
+- VarMax: U-F1 **0.7184 ± 0.2099**, KR **0.1459 ± 0.0289**, OSR macro-F1 **0.7599 ± 0.0867**.
+- Full best-surrogate oracle: U-F1 **0.9418 ± 0.0905**, KR **0.0553 ± 0.0078**, OSR macro-F1 **0.9321 ± 0.0619**.
+
+Frozen selector results across all **30 target×rep groups**:
+
+| Selector | Selected U-F1 | KR | OSR macro-F1 | Mean regret | Median regret | Top-1 | Top-2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Random/all-surrogate | 0.6975 | 0.0557 | 0.8037 | 0.2443 | — | — | — |
+| Rule A | 0.8289 | 0.0580 | 0.8585 | 0.1129 | 0.0609 | 10/30 | 22/30 |
+| Rule B — fresh 30/30 | **0.8534 ± 0.1510** | 0.0571 | **0.8707** | **0.0884** | 0.0529 | 10/30 | 22/30 |
+| Rule C | 0.8285 ± 0.1789 | **0.0549** | 0.8532 | 0.1133 | **0.0134** | **12/30** | 19/30 |
+| Oracle | 0.9418 ± 0.0905 | 0.0553 | 0.9321 | 0 | 0 | 30/30 | 30/30 |
+
+Rule C is a high-upside/heavy-tail picker. It is oracle-optimal for PA1 in 6/6 reps and nearly so for much of the matrix, but fails systematically for PA2 and some PA8/PA4 cases. Rule B and Rule C are therefore complementary rather than redundant.
+
+Retrospective B/C meta-oracle (diagnostic only): **0.9278 ± 0.0900 U-F1, 0.0562 ± 0.0072 KR, 0.9163 ± 0.0621 OSR macro-F1**. It is only **0.0140 U-F1** below the full four-surrogate oracle and closes **94.3%** of the available oracle gap, choosing B in 15/30 decisions and C in 15/30.
+
+### Immediate experiment: surrogate-all B/C gate
+
+Build a target-blind gate using the **entire four-surrogate candidate set** as evidence. Its output is only: **trust Rule B's surrogate** or **trust Rule C's surrogate**.
+
+Allowed inference features include all four A/B/C scores/ranks; B and C top1-top2 margins; score spread/variance/normalized range; B/C agreement; mutual rank of the other rule's pick; normalized B/C strengths; overconfidence flags; P1/gap/entropy components; feature-distance/boundary/centroid quantities; and other known-validation/surrogate-open-validation geometry. The gate must never consume held-out target samples, target labels, target U-F1/KR/OSR-F1, or any target-derived test diagnostic.
+
+Primary evaluation is **leave-one-target-out** across PA1, PA2, PA3, PA4, PA8. Each outer fold trains/tunes on 24 groups (4 targets × 6 reps), freezes the gate, and scores the held-out target's 6 reps. Concatenate exactly 30 held-out predictions. Threshold/model choices must be derived from training targets only; use inner target blocking when practical.
+
+Test in this order:
+1. deterministic one/two-threshold rule or tiny rule list;
+2. shallow depth-constrained decision tree;
+3. strongly regularized logistic gate only if simpler rules materially underperform.
+
+Report B-vs-C expert-choice accuracy; selected U-F1/KR/OSR mean±SD/95% CI; paired gain vs Rule B, Rule C, and random/all-surrogate; full-oracle and B/C-meta-oracle gap closure; top1/top2/rank/regret; KR regret/tax; per-target/per-rep behavior; switching and bad-seed demotion; and catastrophic-tail suppression.
+
+**MTH602 stop rule:** if a leakage-safe simple gate reaches about **≥0.90 U-F1 at ≤0.06 KR** and materially suppresses Rule-C tail failures, freeze it and stop selector invention for the final project. A direct four-way surrogate-all classifier/ranker is secondary exploration only and should not displace the simpler B/C gate without leakage-safe improvement.
+
+After freezing the picker, finish the final-project tables/figures/methods/results/discussion/provenance and Future Work. Synthetic/generated surrogate experiments remain journal continuation, not MTH602 execution.
