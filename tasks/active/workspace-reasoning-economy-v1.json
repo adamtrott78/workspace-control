@@ -331,7 +331,7 @@
       "validation": [
         {
           "check": "authority-only scope",
-          "result": "PENDING",
+          "result": "NOT_RUN",
           "evidence": [
             "Only this task capsule and its derived handoff may change in the authorization PR.",
             "No model action may execute before fresh independent NO_BLOCKING_FINDING is consumed and the exact reviewed authorization head is merged."
