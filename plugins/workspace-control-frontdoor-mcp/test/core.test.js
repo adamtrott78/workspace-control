@@ -421,6 +421,10 @@ test("query status reads task state from the separate snapshot root", async () =
     });
     assert.equal(response.status, 200);
     const value = await response.json();
+    assert.equal(
+      value.result?.structuredContent?.task_state_sha,
+      "0123456789abcdef0123456789abcdef01234567",
+    );
     assert.equal(value.result?.structuredContent?.task?.current_stage, "fresh");
     assert.equal(value.result?.structuredContent?.task?.latest_checkpoint_id, "cp-fresh");
   } finally {
