@@ -92,6 +92,8 @@ bash plugins/workspace-control-frontdoor-mcp/install/refresh_task_state_snapshot
 
 The operator validates every tracked active task capsule before activation, creates/reuses an immutable root-owned snapshot, atomically switches `current`, verifies the MCP service can read it, verifies live `/healthz` reports the expected SHA, and rolls the pointer back on failed live verification. It never replaces or weakens `tasks/intake` or the canonical outbox.
 
+The repository currently contains a small reviewed set of legacy active capsules that predate the current validator. Those are not ignored generically. `install/known_invalid_active_task_capsules.v1.json` binds each grandfathered path to its exact blob SHA at baseline `f65cb5dd12270ce77591e4df6b49ea9db64e5cf5`. A repaired/removed legacy capsule is allowed; any new invalid capsule or any changed legacy-invalid blob fails the refresh.
+
 This task-state root is a distinct provenance identity. Do not infer it from GitHub main, the installed MCP application bytes, Workspace Shell authority state, or any unrelated checkout.
 
 ## Development
