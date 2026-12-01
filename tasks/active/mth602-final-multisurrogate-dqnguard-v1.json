@@ -48,7 +48,7 @@
       "base_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
+        "checkpoint_sha": "b788782e70604be0f8579ab32b2fba57caf31896",
         "verified": true
       },
       "local": null,
@@ -176,6 +176,17 @@
         "Retrospective diagnostic B/C meta-oracle: U-F1 0.9278 ± 0.0900, KR 0.0562 ± 0.0072, OSR macro-F1 0.9163 ± 0.0621.",
         "It is 0.0140 U-F1 below the full four-surrogate oracle, closes 94.3% of the available oracle gap, and chooses B/C 15/15."
       ]
+    },
+    {
+      "id": "frontdoor-shell-production-recovery-2026-12-01",
+      "kind": "runtime_acceptance",
+      "identity": "b788782e70604be0f8579ab32b2fba57caf31896",
+      "required_for_resume": false,
+      "evidence": [
+        "Workspace Control front door production activation PASS at task_state_sha b788782e70604be0f8579ab32b2fba57caf31896.",
+        "Live Workspace Control query returns surrogate_all_bc_gate_and_final_project_closeout.",
+        "Workspace Shell receipt job-4dd6304a-517e-4fe1-95ec-4d9d5bd3c7a1 verified PADataset HEAD befe383fd67c8bca8d8ce370344b33c7e13cd52f with clean source and empty cleanup."
+      ]
     }
   ],
   "artifacts": [],
@@ -205,20 +216,27 @@
       "check": "Final MTH602 package",
       "result": "NOT_RUN",
       "evidence": []
+    },
+    {
+      "check": "Execution infrastructure ready",
+      "result": "PASS",
+      "evidence": [
+        "Workspace Control front door live query returned current_stage=surrogate_all_bc_gate_and_final_project_closeout with task_state_sha b788782e70604be0f8579ab32b2fba57caf31896.",
+        "Workspace Shell PADataset git_head inspection returned exact HEAD befe383fd67c8bca8d8ce370344b33c7e13cd52f, source_dirty=false, cgroup_cleanup_status=EMPTY.",
+        "Prior EVIDENCE_MOUNTPOINT_MISSING / workspace_shell_bootstrap blocker is resolved and no longer blocks scientific execution."
+      ]
     }
   ],
-  "blockers": [
-    "Direct Workspace Shell use is waiting on live deployment of reviewed runtime 70bb62215d698044d0304b13dec27f3835e2a963; the prior call reached the launcher and failed with EVIDENCE_MOUNTPOINT_MISSING. GitHub-based scientific recovery remains available."
-  ],
+  "blockers": [],
   "remaining_work": [
-    "Complete the reviewed Workspace Shell runtime activation and rerun the failed MTH602 shell call.",
-    "Assemble the canonical 30-row B/C gate dataset from allowed-side Rule A/B/C and geometry features plus retrospective B-won/C-won training labels.",
-    "Run outer leave-one-target-out deterministic one/two-threshold and tiny rule-list gates with training-target-only tuning; use inner target blocking where practical.",
-    "Only if needed, test a shallow decision tree and then a strongly regularized logistic gate under the same outer folds.",
-    "Freeze the simplest defensible gate under the stop rule and compute final metrics, paired uncertainty, regret/rank/tail suppression, figures, methods/results/discussion/limitations/provenance, and Future Work."
+    "Assemble the canonical 30-row B/C gate dataset from allowed-side Rule A/B/C scores/ranks, B/C confidence margins, cross-ranks, normalized strengths, P1-drop, top-two-gap-drop, entropy-rise, centroid-margin, feature-distance, feature-boundary, surrogate/known-distance ratio, and allowed known/surrogate validation quantities.",
+    "Run outer leave-one-target-out deterministic one-threshold, two-threshold, and tiny rule-list gates with all tuning/model choice restricted to the four training targets; use inner target blocking where practical.",
+    "Only if deterministic rules materially underperform, test a tightly depth-constrained decision tree, then a strongly regularized logistic gate under the same outer folds.",
+    "Freeze the simplest leakage-safe gate that satisfies or best approaches the MTH602 stop rule and compute final U-F1/KR/OSR uncertainty, paired gains, oracle-gap closure, rank/regret, per-target/per-rep behavior, switching, seed responsiveness, and catastrophic-tail suppression.",
+    "Produce the final MTH602 tables, figures, methods, results/discussion, limitations, exact provenance/reproducibility, and Future Work; do not run generated/synthetic-surrogate experiments."
   ],
-  "next_safe_action": "First finish the reviewed Workspace Shell runtime activation and verify the MTH602 task can execute past the prior EVIDENCE_MOUNTPOINT_MISSING boundary. Then build the canonical 30-group surrogate-all B/C gate dataset and run leakage-safe leave-one-target-out deterministic gate experiments; do not use target outcomes in inference or tuning.",
+  "next_safe_action": "Build the canonical 30-group surrogate-all B/C gate dataset from target-blind allowed-side evidence and immediately run leakage-safe outer leave-one-target-out deterministic gate experiments. Do not use target outcomes in inference or tuning; target U-F1/KR/OSR are evaluation labels only after each held-out fold is frozen.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell",
-  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. The live Workspace Control projection may still show obsolete workspace_shell_bootstrap state until the authority snapshot is refreshed; the previously persisted event 84bc3e82-d19d-4cee-a579-bba059fcf2c8 was UNDECIDED and must not be treated as an authoritative mutation.\n\nRule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work."
+  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate."
 }
