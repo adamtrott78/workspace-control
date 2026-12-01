@@ -339,7 +339,7 @@
     {
       "project_id": "workspace-control",
       "repository": "adamtrott78/workspace-control",
-      "source_checkpoint": "17157cddf2768c95ed96ae420d9eaebd8c46fa62",
+      "source_checkpoint": "4053c9175755a45447f77436baeb6b5557983155",
       "route_id": "codex-bootstrap",
       "workflow_path": ".github/workflows/lambda-ci-workspace-control-codex-bootstrap.yml",
       "workflow_blob_sha": "62b6f8f5b100d6bcabe656feffd447a2917c61ce",
