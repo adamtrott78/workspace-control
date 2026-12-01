@@ -6,7 +6,7 @@
   "goal": "Use the frozen six-rep robustness study and leakage-safe B/C gate to build one evidence-grounded figure/table package reused by the MTH602 final presentation/report and the DQNGuard IEEE journal extension, then adapt the MILCOM manuscript methodology without collecting new data.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "PADataset:docs/experiments/multisurrogate_dqnguard/TASK.md",
-  "current_stage": "paper_figure_package_and_final_writeup",
+  "current_stage": "figure_review_tables_and_parallel_writeup",
   "acceptance_criteria": [
     "Final robustness remains exactly 60 canonical backbone cells, 120 target-surrogate directions, and 360 method-direction results across p0t0,p1t0,p2t0,p3t0,p4t0,p0t1.",
     "The B/C gate is evaluated by outer leave-one-target-out cross-fitting over PA1, PA2, PA3, PA4, and PA8, producing exactly 30 held-out decisions.",
@@ -233,6 +233,18 @@
         "Journal workspace papers/dqnguard_journal_extension contains CONTEXT.md, DATA_REGISTRY.md, PAPER_GROUND_TRUTH.md, PAPER_EVIDENCE_MAP.md, FIGURE_PLAN.md, and PAPER_PLAN.md.",
         "Figure generation order is frozen and Figure 1 is the immediate next action; no new experiment data are required."
       ]
+    },
+    {
+      "id": "first-pass-figure-package-v1-2026-12-01",
+      "kind": "artifact_package",
+      "identity": "7461fee76ec254fd6f9be65efa8978456b60b44596533bffa517fb31720feb2d",
+      "required_for_resume": true,
+      "evidence": [
+        "All eight planned figure concepts were rendered from frozen tracked data with no new experiment execution.",
+        "PADataset commit bbf2f3648639a0eea12999e3ac91e380d2f9444d records the build status and review findings.",
+        "Renderer scripts for F1-F8 are tracked under papers/dqnguard_journal_extension/figures/.",
+        "Conversation export package contains PNG/PDF/CSV assets plus SHA-256 manifest; repository data + renderers remain reproducibility authority."
+      ]
     }
   ],
   "artifacts": [
@@ -292,13 +304,13 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Generate Figure 1: DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap from all_seed_l2o_cell_summary_v1.csv.",
-    "Generate Figures 2-8 in the frozen order documented at papers/dqnguard_journal_extension/FIGURE_PLAN.md, using only tracked paper-data sources.",
-    "Generate the core T1-T4 tables from the same tracked sources and verify numerical agreement against PAPER_GROUND_TRUTH.md.",
-    "Use papers/CONTEXT.md and the MILCOM source as the composition methodology to formulate the journal extension and MTH602 final report/presentation in parallel; synthetic/generated surrogate experiments remain Future Work."
+    "Review Figure 1-8 first-pass presentation and captions; freeze publication versions without changing the frozen numerical sources.",
+    "Generate T1 all-120 method summary, T2 selector summary, T3 frozen-gate per-target table, and T4 MILCOM-reference-vs-journal-extension evidence table from tracked sources.",
+    "Build the MTH602 final presentation/report from the frozen shared figure/table package.",
+    "Draft the journal Methods, Experimental Design, Results, Discussion, limitations, reproducibility, and Future Work by adapting the MILCOM source where scientific truth is unchanged."
   ],
-  "next_safe_action": "Create Figure 1 only: the DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap. Read docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv; use papers/milcom2026/figures/target_surrogate_matrix/make_target_surrogate_matrix.py as the historical style/reproducibility starting point; write the new generator and outputs under papers/dqnguard_journal_extension/figures/. Do not modify historical MILCOM assets and do not run new experiments.",
+  "next_safe_action": "Review and freeze the first-pass Figure 1-8 package, then generate T1-T4 from the tracked paper-data sources. After figures/tables are frozen, draft the MTH602 presentation/report and journal Methods/Experimental Design/Results/Discussion in parallel using papers/CONTEXT.md and papers/dqnguard_journal_extension/PAPER_PLAN.md. Do not run new experiments.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell+artifact-analysis",
-  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate.\n\n2026-12-01 surrogate-all B/C gate result: the simplest predeclared Rule-B confidence-margin gate met the MTH602 stop rule under outer leave-one-target-out cross-fitting. Frozen final refit threshold = 39.37067277177854; TRUST_RULE_C at/above threshold, otherwise TRUST_RULE_B. Cross-fitted U-F1 0.910396, KR 0.056167, OSR macro-F1 0.903917. Selector invention is frozen; final-project closeout is now the only scientific work.\n\n2026-12-01 paper-production freeze: professor guidance confirms the completed robustness/selector/gate study is sufficient journal scope; synthetic/generated surrogate work is Future Work. PADataset now contains a MILCOM-style evidence workspace and tracked paper-data layer. The immediate scientific-production task is Figure 1, followed by Figures 2-8 and then evidence-grounded journal/MTH602 writing."
+  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate.\n\n2026-12-01 surrogate-all B/C gate result: the simplest predeclared Rule-B confidence-margin gate met the MTH602 stop rule under outer leave-one-target-out cross-fitting. Frozen final refit threshold = 39.37067277177854; TRUST_RULE_C at/above threshold, otherwise TRUST_RULE_B. Cross-fitted U-F1 0.910396, KR 0.056167, OSR macro-F1 0.903917. Selector invention is frozen; final-project closeout is now the only scientific work.\n\n2026-12-01 paper-production freeze: professor guidance confirms the completed robustness/selector/gate study is sufficient journal scope; synthetic/generated surrogate work is Future Work. PADataset now contains a MILCOM-style evidence workspace and tracked paper-data layer. The immediate scientific-production task is Figure 1, followed by Figures 2-8 and then evidence-grounded journal/MTH602 writing.\n\n2026-12-01 first-pass figure package: all planned Figure 1-8 concepts are rendered and reviewed against the frozen data. Immediate work moves to publication-version review/captions, T1-T4 tables, then parallel MTH602 and journal writing. No new experiment run is authorized or needed."
 }
