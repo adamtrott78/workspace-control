@@ -33,18 +33,50 @@ ACTUAL_SHA="$(git -C "$SOURCE_ROOT" rev-parse HEAD)"
 }
 git -C "$SOURCE_ROOT" diff --quiet
 git -C "$SOURCE_ROOT" diff --cached --quiet
+git -C "$SOURCE_ROOT" cat-file -e "$EXPECTED_SHA^{commit}"
 
-LEGACY_INVALID_POLICY="${WORKSPACE_CONTROL_FRONTDOOR_LEGACY_INVALID_POLICY:-$SOURCE_ROOT/plugins/workspace-control-frontdoor-mcp/install/known_invalid_active_task_capsules.v1.json}"
+TEST_SYNC_DIR="${WORKSPACE_CONTROL_FRONTDOOR_TEST_SYNC_DIR:-}"
+if [[ -n "$TEST_SYNC_DIR" ]]; then
+  [[ "${CI:-}" == "true" ]] || {
+    echo "test synchronization hook is CI-only" >&2
+    exit 1
+  }
+  install -d -m 0700 "$TEST_SYNC_DIR"
+  : >"$TEST_SYNC_DIR/source-check-complete"
+  for _ in {1..1000}; do
+    [[ -e "$TEST_SYNC_DIR/continue" ]] && break
+    sleep 0.01
+  done
+  [[ -e "$TEST_SYNC_DIR/continue" ]] || {
+    echo "test synchronization hook timed out" >&2
+    exit 1
+  }
+fi
+
+SOURCE_STAGE="$(mktemp -d)"
+STAGE="$(mktemp -d)"
+NEXT=""
+cleanup() {
+  rm -rf "$SOURCE_STAGE" "$STAGE"
+  if [[ -n "$NEXT" ]]; then
+    sudo -n rm -rf "$NEXT" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+# Materialize authoritative source bytes from the immutable Git object tree,
+# never from the mutable worktree checked above.
+git -C "$SOURCE_ROOT" archive --format=tar "$EXPECTED_SHA" | tar -xf - -C "$SOURCE_STAGE"
+echo "FRONTDOOR_TASK_SOURCE_MATERIALIZATION=PASS sha=$EXPECTED_SHA"
+
+LEGACY_INVALID_POLICY="$SOURCE_STAGE/plugins/workspace-control-frontdoor-mcp/install/known_invalid_active_task_capsules.v1.json"
 [[ -f "$LEGACY_INVALID_POLICY" && ! -L "$LEGACY_INVALID_POLICY" ]] || {
-  echo "legacy-invalid policy missing or unsafe: $LEGACY_INVALID_POLICY" >&2
+  echo "legacy-invalid policy missing or unsafe in exact commit: $LEGACY_INVALID_POLICY" >&2
   exit 1
 }
-policy_rel="${LEGACY_INVALID_POLICY#"$SOURCE_ROOT"/}"
-git -C "$SOURCE_ROOT" ls-files --error-unmatch "$policy_rel" >/dev/null
 BASELINE_SHA="$(python3 - "$LEGACY_INVALID_POLICY" <<'PY'
 import json, re, sys
-p = sys.argv[1]
-data = json.load(open(p))
+data = json.load(open(sys.argv[1]))
 assert data.get("schema_version") == 1
 assert data.get("policy_id") == "FRONTDOOR_TASK_STATE_LEGACY_INVALID_ACTIVE_V1"
 baseline = data.get("baseline_sha")
@@ -69,9 +101,9 @@ git -C "$SOURCE_ROOT" merge-base --is-ancestor "$BASELINE_SHA" "$EXPECTED_SHA" |
   exit 1
 }
 
-TASK_DIR="$SOURCE_ROOT/tasks/active"
-[[ -d "$TASK_DIR" ]] || {
-  echo "active task directory missing: $TASK_DIR" >&2
+TASK_DIR="$SOURCE_STAGE/tasks/active"
+[[ -d "$TASK_DIR" && ! -L "$TASK_DIR" ]] || {
+  echo "active task directory missing or unsafe in exact commit: $TASK_DIR" >&2
   exit 1
 }
 if find "$TASK_DIR" -maxdepth 1 -type l -name '*.json' -print -quit | grep -q .; then
@@ -87,68 +119,105 @@ mapfile -t TASK_FILES < <(find "$TASK_DIR" -maxdepth 1 -type f -name '*.json' -p
 valid_count=0
 legacy_invalid_count=0
 for task_file in "${TASK_FILES[@]}"; do
-  rel="${task_file#"$SOURCE_ROOT"/}"
-  git -C "$SOURCE_ROOT" ls-files --error-unmatch "$rel" >/dev/null
-  if python3 "$SOURCE_ROOT/scripts/workspace_control.py" task-validate --file "$task_file" >/dev/null; then
+  rel="${task_file#"$SOURCE_STAGE"/}"
+  commit_blob="$(git -C "$SOURCE_ROOT" rev-parse "$EXPECTED_SHA:$rel")"
+  staged_blob="$(git -C "$SOURCE_ROOT" hash-object "$task_file")"
+  [[ "$commit_blob" == "$staged_blob" ]] || {
+    echo "MATERIALIZED_BLOB_MISMATCH path=$rel commit=$commit_blob staged=$staged_blob" >&2
+    exit 1
+  }
+
+  if python3 "$SOURCE_STAGE/scripts/workspace_control.py" task-validate --file "$task_file" >/dev/null; then
     ((valid_count += 1))
     continue
   fi
 
-  blob="$(git -C "$SOURCE_ROOT" hash-object "$task_file")"
-  if python3 - "$LEGACY_INVALID_POLICY" "$rel" "$blob" <<'PY'
+  if python3 - "$LEGACY_INVALID_POLICY" "$rel" "$commit_blob" <<'PY'
 import json, sys
 policy, rel, blob = sys.argv[1:4]
 data = json.load(open(policy))
-allowed = {
-    item["path"]: item["blob_sha"]
-    for item in data["capsules"]
-}
+allowed = {item["path"]: item["blob_sha"] for item in data["capsules"]}
 raise SystemExit(0 if allowed.get(rel) == blob else 1)
 PY
   then
     ((legacy_invalid_count += 1))
-    echo "FRONTDOOR_TASK_CAPSULE_LEGACY_INVALID_ALLOWED path=$rel blob=$blob"
+    echo "FRONTDOOR_TASK_CAPSULE_LEGACY_INVALID_ALLOWED path=$rel blob=$commit_blob"
     continue
   fi
 
-  echo "FRONTDOOR_TASK_CAPSULE_INVALID_UNAPPROVED path=$rel blob=$blob" >&2
-  python3 "$SOURCE_ROOT/scripts/workspace_control.py" task-validate --file "$task_file" >&2 || true
+  echo "FRONTDOOR_TASK_CAPSULE_INVALID_UNAPPROVED path=$rel blob=$commit_blob" >&2
+  python3 "$SOURCE_STAGE/scripts/workspace_control.py" task-validate --file "$task_file" >&2 || true
   exit 1
 done
 echo "FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS total=${#TASK_FILES[@]} valid=$valid_count legacy_invalid=$legacy_invalid_count"
 
-STAGE="$(mktemp -d)"
-NEXT=""
-cleanup() {
-  rm -rf "$STAGE"
-  if [[ -n "$NEXT" ]]; then
-    sudo -n rm -rf "$NEXT" 2>/dev/null || true
-  fi
-}
-trap cleanup EXIT
 install -d -m 0755 "$STAGE/tasks/active"
 for task_file in "${TASK_FILES[@]}"; do
-  [[ ! -L "$task_file" ]] || {
-    echo "symlinked active task capsule rejected: $task_file" >&2
-    exit 1
-  }
   install -m 0644 "$task_file" "$STAGE/tasks/active/$(basename "$task_file")"
 done
 printf '%s\n' "$EXPECTED_SHA" >"$STAGE/SOURCE_SHA"
-python3 - "$STAGE" <<'PY'
+
+compute_snapshot_manifest() {
+  local root="$1"
+  local expected_sha="$2"
+  python3 - "$root" "$expected_sha" <<'PY'
 import hashlib
+import os
 import pathlib
+import re
 import sys
 
 root = pathlib.Path(sys.argv[1])
+expected_sha = sys.argv[2]
+if root.is_symlink() or not root.is_dir():
+    raise SystemExit("snapshot root is not a real directory")
+source = root / "SOURCE_SHA"
+tasks = root / "tasks"
+active = tasks / "active"
+for p in (source, tasks, active):
+    if p.is_symlink():
+        raise SystemExit(f"symlink rejected: {p}")
+if not source.is_file() or source.read_text().strip() != expected_sha:
+    raise SystemExit("SOURCE_SHA mismatch")
+if not tasks.is_dir() or not active.is_dir():
+    raise SystemExit("task directory structure missing")
+
+allowed_dirs = {root, tasks, active}
+allowed_files = {source, root / "MANIFEST_SHA256"}
+task_files = []
+for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    dp = pathlib.Path(dirpath)
+    if dp not in allowed_dirs:
+        raise SystemExit(f"unexpected directory: {dp.relative_to(root)}")
+    for name in dirnames:
+        p = dp / name
+        if p.is_symlink():
+            raise SystemExit(f"symlink directory rejected: {p.relative_to(root)}")
+        if p not in allowed_dirs:
+            raise SystemExit(f"unexpected directory: {p.relative_to(root)}")
+    for name in filenames:
+        p = dp / name
+        if p.is_symlink():
+            raise SystemExit(f"symlink file rejected: {p.relative_to(root)}")
+        if dp == active and re.fullmatch(r"[^/]+\.json", name):
+            task_files.append(p)
+            continue
+        if p not in allowed_files:
+            raise SystemExit(f"unexpected file: {p.relative_to(root)}")
+if not task_files:
+    raise SystemExit("no active task capsules in snapshot")
 records = []
-for path in sorted((root / "tasks" / "active").glob("*.json")):
+for path in sorted(task_files):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     records.append(f"{path.relative_to(root).as_posix()} {digest}\n")
-payload = "".join(records).encode()
-(root / "MANIFEST_SHA256").write_text(hashlib.sha256(payload).hexdigest() + "\n")
+print(hashlib.sha256("".join(records).encode()).hexdigest())
 PY
+}
 
+# MANIFEST_SHA256 is derived from actual staged task bytes and is not itself
+# part of the manifest payload.
+STAGED_MANIFEST="$(compute_snapshot_manifest "$STAGE" "$EXPECTED_SHA")"
+printf '%s\n' "$STAGED_MANIFEST" >"$STAGE/MANIFEST_SHA256"
 RUN_GROUP="$(id -gn)"
 sudo install -d -m 0775 -o root -g "$RUN_GROUP" "$LOCK_BASE"
 exec 9>"$LOCK_BASE/task-state-refresh.lock"
@@ -165,29 +234,105 @@ if sudo test -e "$SNAPSHOT"; then
     echo "EXISTING_SNAPSHOT_NOT_DIRECTORY path=$SNAPSHOT" >&2
     exit 1
   }
-  sudo test -f "$SNAPSHOT/SOURCE_SHA" && sudo test ! -L "$SNAPSHOT/SOURCE_SHA" || {
-    echo "EXISTING_SNAPSHOT_SOURCE_ID_INVALID path=$SNAPSHOT/SOURCE_SHA" >&2
+  existing_sha="$(sudo cat "$SNAPSHOT/SOURCE_SHA" 2>/dev/null || true)"
+  stored_manifest="$(sudo cat "$SNAPSHOT/MANIFEST_SHA256" 2>/dev/null || true)"
+  actual_manifest="$(sudo python3 - "$SNAPSHOT" "$EXPECTED_SHA" <<'PY'
+import hashlib
+import os
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+expected_sha = sys.argv[2]
+if root.is_symlink() or not root.is_dir():
+    raise SystemExit(2)
+source = root / "SOURCE_SHA"
+manifest = root / "MANIFEST_SHA256"
+tasks = root / "tasks"
+active = tasks / "active"
+for p in (source, manifest, tasks, active):
+    if p.is_symlink():
+        raise SystemExit(3)
+if not source.is_file() or source.read_text().strip() != expected_sha:
+    raise SystemExit(4)
+if not manifest.is_file() or not tasks.is_dir() or not active.is_dir():
+    raise SystemExit(5)
+allowed_dirs = {root, tasks, active}
+allowed_files = {source, manifest}
+task_files = []
+for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+    dp = pathlib.Path(dirpath)
+    if dp not in allowed_dirs:
+        raise SystemExit(6)
+    for name in dirnames:
+        p = dp / name
+        if p.is_symlink() or p not in allowed_dirs:
+            raise SystemExit(7)
+    for name in filenames:
+        p = dp / name
+        if p.is_symlink():
+            raise SystemExit(8)
+        if dp == active and re.fullmatch(r"[^/]+\.json", name):
+            task_files.append(p)
+            continue
+        if p not in allowed_files:
+            raise SystemExit(9)
+if not task_files:
+    raise SystemExit(10)
+records = []
+for path in sorted(task_files):
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    records.append(f"{path.relative_to(root).as_posix()} {digest}\n")
+print(hashlib.sha256("".join(records).encode()).hexdigest())
+PY
+)" || {
+    echo "EXISTING_SNAPSHOT_CONTENT_INVALID path=$SNAPSHOT" >&2
     exit 1
   }
-  sudo test -f "$SNAPSHOT/MANIFEST_SHA256" && sudo test ! -L "$SNAPSHOT/MANIFEST_SHA256" || {
-    echo "EXISTING_SNAPSHOT_MANIFEST_INVALID path=$SNAPSHOT/MANIFEST_SHA256" >&2
+  [[ "$existing_sha" == "$EXPECTED_SHA" &&
+      "$stored_manifest" == "$STAGED_MANIFEST" &&
+      "$actual_manifest" == "$STAGED_MANIFEST" ]] || {
+    echo "EXISTING_SNAPSHOT_MISMATCH path=$SNAPSHOT stored=$stored_manifest actual=$actual_manifest expected=$STAGED_MANIFEST" >&2
     exit 1
   }
-  existing_sha="$(sudo cat "$SNAPSHOT/SOURCE_SHA")"
-  existing_manifest="$(sudo cat "$SNAPSHOT/MANIFEST_SHA256")"
-  staged_manifest="$(cat "$STAGE/MANIFEST_SHA256")"
-  [[ "$existing_sha" == "$EXPECTED_SHA" && "$existing_manifest" == "$staged_manifest" ]] || {
-    echo "EXISTING_SNAPSHOT_MISMATCH path=$SNAPSHOT" >&2
-    exit 1
-  }
+  echo "FRONTDOOR_EXISTING_SNAPSHOT_VERIFICATION=PASS sha=$EXPECTED_SHA"
 else
-  NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.$$"
+  NEXT="$STATE_BASE/snapshots/.$EXPECTED_SHA.tmp.$"
   sudo test ! -e "$NEXT"
   sudo install -d -m 0755 -o root -g root "$NEXT"
   sudo cp -a "$STAGE/." "$NEXT/"
   sudo chown -R root:root "$NEXT"
   sudo find "$NEXT" -type d -exec chmod 0755 {} +
   sudo find "$NEXT" -type f -exec chmod 0644 {} +
+
+  # Make the unpublished snapshot crash-durable before rename: fsync every
+  # file, then directories bottom-up. Only then publish and fsync the parent.
+  sudo python3 - "$NEXT" <<'PY'
+import os
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+files = sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink())
+dirs = sorted(
+    (p for p in root.rglob("*") if p.is_dir() and not p.is_symlink()),
+    key=lambda p: len(p.parts),
+    reverse=True,
+)
+for path in files:
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+for path in dirs + [root]:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+PY
   sudo mv "$NEXT" "$SNAPSHOT"
   NEXT=""
   sudo python3 - "$STATE_BASE/snapshots" <<'PY'
