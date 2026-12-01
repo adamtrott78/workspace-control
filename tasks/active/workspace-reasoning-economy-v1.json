@@ -216,7 +216,7 @@
     },
     {
       "id": "live_calibration",
-      "status": "BLOCKED",
+      "status": "PLANNED",
       "execution_owner": "workspace-control",
       "selected_executor": "github-actions+human-device-auth",
       "selected_surface": "github",
