@@ -1,0 +1,103 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-dec1-minimum-instant-v0-promotion",
+  "title": "Dec-1 Minimum Instant v0 Mainline Promotion",
+  "status": "IN_PROGRESS",
+  "goal": "Promote the already-proven semantic execution runtime and accepted A7 Operator Bridge onto current workspace-control main as the smallest authoritative base for an ordinary-ChatGPT-Instant-first production runtime, without merging historical PR #590 wholesale or widening execution authority.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "workspace-semantic-execution-migration-v1",
+  "current_stage": "mainline_candidate_validation",
+  "acceptance_criteria": [
+    "Promotion starts from exact current main and imports only the semantic-execution runtime, Operator Bridge runtime, bounded validation, and Dec-1 runbook required for minimum workable v0.",
+    "Accepted A7 workspace-operator-dev.ps1 bytes remain unchanged; wop-live is a thin wrapper only.",
+    "Semantic state/scheduler/operator/result paths pass bounded exact-purpose validation with full Git history.",
+    "Operator Bridge PowerShell, .NET, and Firefox adapter validation pass on Windows.",
+    "No live host/root/Tailscale activation occurs from this task before independent review and merge.",
+    "After merge, Workspace Shell can bind an exact default-branch task/source before any production activation."
+  ],
+  "constraints": [
+    "Do not merge historical PR #590 wholesale.",
+    "Do not mutate PADataset, Research Engine, scientific/GPU lanes, or current front-door/Codex production state.",
+    "Do not create or widen root/runtime authority from this PR.",
+    "Do not modify accepted A7 frontend bytes.",
+    "Do not use paid API fallback or persistent Codex credentials."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "127182daa81313af0b1ae83eb885b48cda1a07c7",
+      "remote": {
+        "branch": "dec1-minimum-instant-v0-promotion",
+        "checkpoint_sha": "127182daa81313af0b1ae83eb885b48cda1a07c7",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-dec1-minimum-instant-v0-promotion.json",
+        "tasks/active/workspace-dec1-minimum-instant-v0-promotion.md",
+        "architecture/workspace-semantic-execution-dec1-minimum-workable-v0.md",
+        "semantic-execution/**",
+        "operator-bridge/**",
+        "tests/test_workspace_semantic_execution_backend_*.py",
+        "tests/test_workspace_semantic_execution_programmatic_token_economy.py",
+        "tests/test_workspace_semantic_execution_operator_bridge_firefox.py",
+        ".github/workflows/dec1-minimum-instant-v0-validation.yml"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "mainline_candidate_validation",
+      "status": "IN_PROGRESS",
+      "execution_owner": "workspace-control",
+      "selected_executor": "chatgpt+github-actions",
+      "selected_surface": "github",
+      "inputs": [
+        "main@127182daa81313af0b1ae83eb885b48cda1a07c7",
+        "PR #590 proven runtime lineage through 6335d421af53fc038e1e272d0d0142ee060a85d4"
+      ],
+      "outputs": [
+        "bounded promotion PR",
+        "exact-purpose validation evidence"
+      ],
+      "validation": [],
+      "resume_condition": "Validation and fresh independent review must pass before merge."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "source-main",
+      "kind": "git_checkpoint",
+      "identity": "workspace-control:127182daa81313af0b1ae83eb885b48cda1a07c7",
+      "required_for_resume": true,
+      "evidence": [
+        "Promotion candidate rebased onto exact current main after main advanced with unrelated MTH602 commits.",
+        "MTH602 files are inherited unchanged from main and remain outside this task's mutation scope."
+      ]
+    },
+    {
+      "id": "accepted-a7",
+      "kind": "git_blob",
+      "identity": "operator-bridge/tools/workspace-operator-dev.ps1:ac035d2fc898274c32cad43954ce44c15b198207",
+      "required_for_resume": true,
+      "evidence": [
+        "wop-live must reuse this accepted frontend unchanged."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Run exact-purpose promotion validation.",
+    "Perform fresh independent authority-sensitive review of the exact promotion head.",
+    "Merge only after validation/review pass.",
+    "Then create/consume separate exact runtime activation authority for persistent backend; no root mutation is implied by merge."
+  ],
+  "next_safe_action": "Validate the exact promotion head. If green, request fresh independent authority-sensitive review; do not activate the live host from the feature branch.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "Emergency Dec-1 promotion candidate rebased onto current main@127182daa81313af0b1ae83eb885b48cda1a07c7. This task promotes a bounded already-proven runtime substrate; it is not the full historical #590 merge and does not itself authorize live host activation."
+}
