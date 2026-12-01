@@ -196,6 +196,168 @@ class WorkspaceControlCodexCalibrationTests(unittest.TestCase):
         self.assertFalse(receipt["credential_material_in_receipt"])
         self.assertEqual(snapshots_before, "2026-11-27T22:00:00+00:00")
 
+    def test_trace_accepts_only_pinned_web_search_deprecation_diagnostics(self):
+        rows = successful_trace().splitlines()
+        for message in sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS):
+            with self.subTest(message=message):
+                trace = "\n".join(
+                    [
+                        rows[0],
+                        event(
+                            {
+                                "type": "item.completed",
+                                "item": {
+                                    "id": "startup-warning-1",
+                                    "type": "error",
+                                    "message": message,
+                                },
+                            }
+                        ),
+                        *rows[1:],
+                    ]
+                )
+                parsed = calibration.parse_strict_calibration_trace(trace)
+                self.assertEqual(parsed.total_tokens, 19)
+
+    def test_trace_rejects_unknown_pre_turn_error(self):
+        rows = successful_trace().splitlines()
+        trace = "\n".join(
+            [
+                rows[0],
+                event(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "id": "unknown-1",
+                            "type": "error",
+                            "message": "authentication failed",
+                        },
+                    }
+                ),
+                *rows[1:],
+            ]
+        )
+        with self.assertRaisesRegex(
+            calibration.CalibrationError,
+            "unrecognized_pre_turn_diagnostic",
+        ):
+            calibration.parse_strict_calibration_trace(trace)
+
+    def test_trace_rejects_model_reroute_variants_as_unknown_diagnostics(self):
+        rows = successful_trace().splitlines()
+        for message in (
+            "model rerouted: gpt-6-astra -> fallback (safety)",
+            " model rerouted: gpt-6-astra -> fallback (safety)",
+            "MODEL REROUTED: gpt-6-astra -> fallback (safety)",
+        ):
+            with self.subTest(message=message):
+                trace = "\n".join(
+                    [
+                        rows[0],
+                        event(
+                            {
+                                "type": "item.completed",
+                                "item": {
+                                    "id": "reroute-1",
+                                    "type": "error",
+                                    "message": message,
+                                },
+                            }
+                        ),
+                        *rows[1:],
+                    ]
+                )
+                with self.assertRaisesRegex(
+                    calibration.CalibrationError,
+                    "unrecognized_pre_turn_diagnostic",
+                ):
+                    calibration.parse_strict_calibration_trace(trace)
+
+    def test_trace_rejects_pre_turn_diagnostic_before_thread_started(self):
+        rows = successful_trace().splitlines()
+        message = sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS)[0]
+        trace = "\n".join(
+            [
+                event(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "id": "warning-before-thread",
+                            "type": "error",
+                            "message": message,
+                        },
+                    }
+                ),
+                *rows,
+            ]
+        )
+        with self.assertRaisesRegex(
+            calibration.CalibrationError,
+            "diagnostic_before_thread_start",
+        ):
+            calibration.parse_strict_calibration_trace(trace)
+
+    def test_trace_rejects_duplicate_or_reused_diagnostic_ids(self):
+        rows = successful_trace().splitlines()
+        message = sorted(calibration.PINNED_PRE_TURN_DIAGNOSTICS)[0]
+        diagnostic = event(
+            {
+                "type": "item.completed",
+                "item": {
+                    "id": "shared-id",
+                    "type": "error",
+                    "message": message,
+                },
+            }
+        )
+        duplicate_trace = "\n".join(
+            [rows[0], diagnostic, diagnostic, *rows[1:]]
+        )
+        with self.assertRaisesRegex(
+            calibration.CalibrationError,
+            "duplicate_pre_turn_diagnostic_id",
+        ):
+            calibration.parse_strict_calibration_trace(duplicate_trace)
+
+        reused_rows = [json.loads(line) for line in successful_trace().splitlines()]
+        reused_rows[2]["item"]["id"] = "shared-id"
+        reused_rows[3]["item"]["id"] = "shared-id"
+        reused_trace = "\n".join(
+            [
+                event(reused_rows[0]),
+                diagnostic,
+                *[event(row) for row in reused_rows[1:]],
+            ]
+        )
+        with self.assertRaisesRegex(
+            calibration.CalibrationError,
+            "item_type_changed",
+        ):
+            calibration.parse_strict_calibration_trace(reused_trace)
+
+    def test_trace_still_rejects_pre_turn_tool_activity(self):
+        rows = successful_trace().splitlines()
+        trace = "\n".join(
+            [
+                rows[0],
+                event(
+                    {
+                        "type": "item.completed",
+                        "item": {
+                            "id": "tool-1",
+                            "type": "web_search",
+                        },
+                    }
+                ),
+                *rows[1:],
+            ]
+        )
+        with self.assertRaisesRegex(
+            calibration.CalibrationError,
+            "item_before_turn_start",
+        ):
+            calibration.parse_strict_calibration_trace(trace)
+
     def test_trace_rejects_forbidden_activity_on_every_item_stage(self):
         for stage in ("item.started", "item.updated", "item.completed"):
             for item_type in (
