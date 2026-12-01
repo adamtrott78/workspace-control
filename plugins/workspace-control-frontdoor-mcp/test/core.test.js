@@ -69,6 +69,95 @@ test("refresh temp snapshot staging path is process-unique", () => {
   );
 });
 
+
+test(
+  "installer enumerates preserved candidates through protected intake permissions",
+  { skip: process.env.CI !== "true" },
+  () => {
+    const installer = readFileSync(
+      fileURLToPath(new URL("../install/install_persistent.sh", import.meta.url)),
+      "utf8",
+    );
+    assert.match(
+      installer,
+      /done < <\(sudo find "\$WORKSPACE_ROOT\/tasks\/intake" -maxdepth 1 -type f -name 'frontdoor-mcp-\*\.json' -print0\)/,
+    );
+
+    const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-intake-perms-"));
+    const intake = join(root, "tasks", "intake");
+    const candidate = join(
+      intake,
+      "frontdoor-mcp-intake--11111111-1111-4111-8111-111111111111.json",
+    );
+    const seed = join(root, "seed.json");
+    writeFileSync(seed, "{}\n");
+
+    try {
+      execFileSync(
+        "sudo",
+        [
+          "-n",
+          "install",
+          "-d",
+          "-m",
+          "0770",
+          "-o",
+          "root",
+          "-g",
+          "root",
+          intake,
+        ],
+        { stdio: "pipe" },
+      );
+      execFileSync(
+        "sudo",
+        [
+          "-n",
+          "install",
+          "-m",
+          "0600",
+          "-o",
+          "root",
+          "-g",
+          "root",
+          seed,
+          candidate,
+        ],
+        { stdio: "pipe" },
+      );
+
+      assert.throws(
+        () =>
+          execFileSync(
+            "find",
+            [intake, "-maxdepth", "1", "-type", "f", "-name", "frontdoor-mcp-*.json", "-print"],
+            { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+          ),
+      );
+
+      const found = execFileSync(
+        "sudo",
+        [
+          "-n",
+          "find",
+          intake,
+          "-maxdepth",
+          "1",
+          "-type",
+          "f",
+          "-name",
+          "frontdoor-mcp-*.json",
+          "-print",
+        ],
+        { encoding: "utf8" },
+      ).trim();
+      assert.equal(found, candidate);
+    } finally {
+      execFileSync("sudo", ["-n", "rm", "-rf", root], { stdio: "pipe" });
+    }
+  },
+);
+
 test(
   "refresh bootstrap is commit-bound across worktree mutation and rejects corrupted reuse",
   { skip: process.env.CI !== "true" },
