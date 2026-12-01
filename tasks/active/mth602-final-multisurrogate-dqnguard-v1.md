@@ -5,51 +5,34 @@ Derived human-readable view.
 
 Authoritative capsule: tasks/active/mth602-final-multisurrogate-dqnguard-v1.json
 
-If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
-
 ## Task
 
 - ID: mth602-final-multisurrogate-dqnguard-v1
-- Title: MTH 602 final project / PADataset multi-surrogate DQNGuard
 - Status: IN_PROGRESS
-- Current stage: paper_figure_package_and_final_writeup
+- Current stage: ieee_journal_manuscript_and_mth602_presentation
 
-## Goal
+## Deliverables
 
-Use the frozen six-rep robustness study and leakage-safe B/C gate to build one evidence-grounded figure/table package reused by the MTH602 final presentation/report and the DQNGuard IEEE journal extension, then adapt the MILCOM manuscript methodology without collecting new data.
+1. **MTH602 final report = IEEE-style journal manuscript draft.**
+   - Scientific-paper form.
+   - Course target ~10 pages; remain under 20 pages including figures/references unless necessary.
+   - Use the frozen journal evidence workspace and F1-F8/T1-T4.
+   - No separate course-only report.
 
-## Frozen scientific result
+2. **MTH602 final presentation.**
+   - ~10 minutes.
+   - Derived from the same manuscript/figure sequence.
+   - Cover project/goals, significance, mathematical/algorithmic details, related implementations/code, completed work/progress, and key results.
 
-- B/C gate: TRUST Rule C iff Rule-B top1-minus-top2 margin exceeds the cross-fitted threshold; otherwise trust Rule B.
-- Cross-fitted U-F1: 0.910396 ± 0.109285.
-- Cross-fitted KR: 0.056167 ± 0.006046.
-- Cross-fitted OSR macro-F1: 0.903917 ± 0.071835.
-- Rule-C losses >=0.10 U-F1 demoted: 7/7.
-- No new experiments or synthetic/generated surrogate runs are required for current MTH602/journal scope.
+## Manuscript build order
 
-## Paper/evidence workspace
-
-- `papers/dqnguard_journal_extension/DATA_REGISTRY.md`
-- `papers/dqnguard_journal_extension/PAPER_GROUND_TRUTH.md`
-- `papers/dqnguard_journal_extension/PAPER_EVIDENCE_MAP.md`
-- `papers/dqnguard_journal_extension/FIGURE_PLAN.md`
-- `papers/dqnguard_journal_extension/PAPER_PLAN.md`
+1. Methodology additions: Rules A/B/C, B/C expert gate, margin threshold, leave-one-target-out fitting, leakage firewall.
+2. Expanded Experimental Design: 20 ordered directions × 6 reps = 120 cases, three method baselines, selector/oracle protocol, metrics/uncertainty/provenance.
+3. Results keyed to F1-F8 and T1-T4.
+4. Discussion/limitations/reproducibility/Future Work.
+5. Adapt Introduction/Background/Related Work from MILCOM where scientific truth is unchanged.
+6. Write Abstract and Conclusion last.
 
 ## Next safe action
 
-Create Figure 1 only: the DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap. Read docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv; use papers/milcom2026/figures/target_surrogate_matrix/make_target_surrogate_matrix.py as the historical style/reproducibility starting point; write the new generator and outputs under papers/dqnguard_journal_extension/figures/. Do not modify historical MILCOM assets and do not run new experiments.
-
-## Frozen figure order
-
-1. DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap.
-2. DQNGuard / DQN-IDS-style / VarMax three-panel heatmap.
-3. Overall 120-direction method comparison.
-4. Random → A → B → C → B/C Gate → meta-oracle → full oracle progression.
-5. Rule-B margin vs U-F1(C) − U-F1(B) gate-explanation scatter.
-6. Per-target B/C/gate comparison emphasizing PA2 tail suppression.
-7. Selector regret/rank distribution.
-8. Seed-responsiveness / surrogate-choice grid.
-
-## Writing workflow
-
-After figures/tables are reviewed, use `papers/CONTEXT.md` and the historical MILCOM source as the composition methodology. Reuse unchanged technical material selectively; expand experiments/results/discussion around the new six-rep robustness and gate evidence. The same assets feed the MTH602 presentation/report and the journal manuscript.
+Start manuscript construction now: build the IEEE-style paper skeleton from the existing MILCOM source and papers/dqnguard_journal_extension evidence workspace, then draft the new Methodology/Experimental Design/Results sections first because those are fully frozen by F1-F8/T1-T4. After the paper narrative stabilizes, derive the ~10-minute presentation from the same section/figure sequence.
