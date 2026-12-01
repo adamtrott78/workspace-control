@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator instruction in current ChatGPT session",
-  "current_stage": "correct_review_blockers",
+  "current_stage": "correct_second_review_blockers",
   "acceptance_criteria": [
     "workspace_control_query_status reads from an independently identified task-state root rather than the writable candidate mirror root.",
     "The active task-state snapshot is exact-SHA bound, immutable to the MCP service identity, atomically switchable, rollback-capable, and reported by production health/verification.",
@@ -31,7 +31,7 @@
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
         "branch": "workspace-frontdoor-task-state-refresh-v1",
-        "checkpoint_sha": "77dd11423d3b0900eff4c705b1b38f5cd13574f8",
+        "checkpoint_sha": "ae25cd865a893808733fe38a505539bc9e42824a",
         "verified": true
       },
       "local": null,
@@ -147,7 +147,7 @@
     },
     {
       "id": "fresh_independent_authority_sensitive_rereview",
-      "status": "PLANNED",
+      "status": "FAILED",
       "execution_owner": "independent-reviewer",
       "selected_executor": null,
       "selected_surface": "github",
@@ -157,8 +157,67 @@
       "outputs": [
         "NO_BLOCKING_FINDING or actionable corrected-head blockers bound to exact head/tree/blobs"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Fresh independent corrected-head authority-sensitive review",
+          "result": "FAIL",
+          "evidence": [
+            "Request comment 7318994224 reviewed exact head 2e92c746fbe46c3fae41e5112a2df2c06404adb8 and tree 2fc53ca8183bd3db0f740eab4956e6fe282160b5.",
+            "Disposition comment 7319331894 returned BLOCKING_FINDINGS after 10/10 exact blob bindings matched and validation 46700472556 succeeded with 19/19 front-door tests.",
+            "Prior two blockers were explicitly confirmed fixed.",
+            "New blocker 1: mutable source-worktree TOCTOU could produce bytes not belonging to advertised EXPECTED_SHA.",
+            "New blocker 2: existing snapshot reuse trusted stored manifest without recomputing actual contents; crash-durability publication was also incomplete."
+          ]
+        }
+      ],
       "resume_condition": "Corrected exact-head validation succeeds."
+    },
+    {
+      "id": "correct_second_review_blockers",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "Fresh independent disposition 7319331894",
+        "Exact blocked head 2e92c746fbe46c3fae41e5112a2df2c06404adb8",
+        "Validation 46700472556 SUCCESS, front-door tests 19/19 PASS"
+      ],
+      "outputs": [
+        "Git-object-tree materialization for snapshot task bytes",
+        "commit-blob equality checks for every materialized active task capsule",
+        "existing snapshot full file-set/content rehash before reuse",
+        "crash-durable file and directory fsync before snapshot publication",
+        "CI regression mutating source checkout after clean check while requiring exact commit bytes",
+        "CI regression corrupting existing snapshot while leaving stored manifest unchanged and requiring fail-closed reuse"
+      ],
+      "validation": [
+        {
+          "check": "Blocker-specific package validation",
+          "result": "PASS",
+          "evidence": [
+            "Workspace Control Validation run 46704023184 on exact code head ae25cd865a893808733fe38a505539bc9e42824a completed the front-door package step SUCCESS.",
+            "The package test mutates the source checkout after the operator clean check and verifies the published snapshot still equals git show <EXPECTED_SHA>:<task>.",
+            "The same test deletes a task from the published snapshot without changing stored metadata and requires the next refresh to reject existing snapshot reuse."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "fresh_independent_authority_sensitive_rereview_v2",
+      "status": "PLANNED",
+      "execution_owner": "independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "fully validated exact second-corrected head"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING or actionable blockers bound to exact head/tree/blobs"
+      ],
+      "validation": [],
+      "resume_condition": "Second-corrected exact-head validation succeeds."
     },
     {
       "id": "deploy_and_accept",
@@ -167,7 +226,7 @@
       "selected_executor": null,
       "selected_surface": "github+human-terminal+chat",
       "inputs": [
-        "consumed corrected-head fresh independent NO_BLOCKING_FINDING"
+        "consumed second-corrected fresh independent NO_BLOCKING_FINDING"
       ],
       "outputs": [
         "reviewed merge",
@@ -176,7 +235,7 @@
         "live QUERY_STATUS acceptance"
       ],
       "validation": [],
-      "resume_condition": "Corrected-head fresh independent review is consumed with NO_BLOCKING_FINDING."
+      "resume_condition": "Second-corrected fresh independent review is consumed with NO_BLOCKING_FINDING."
     }
   ],
   "checkpoints": [
@@ -201,14 +260,24 @@
       ]
     },
     {
-      "id": "restore-point:latest",
-      "kind": "recovery_restore_point",
-      "identity": "77dd11423d3b0900eff4c705b1b38f5cd13574f8",
+      "id": "independent-review-blocking-7319331894",
+      "kind": "authority_sensitive_review",
+      "identity": "7319331894",
       "required_for_resume": true,
       "evidence": [
-        "Corrected implementation checkpoint 77dd11423d3b0900eff4c705b1b38f5cd13574f8 contains both independent-review blocker fixes.",
-        "Front-door package step on run 46700131945 passed the real active-task bootstrap and forced snapshot-switch race regressions.",
-        "Current operation: synchronize task/handoff, then require one full exact-head validation before corrected-head fresh independent re-review."
+        "Fresh independent review of request 7318994224 returned BLOCKING_FINDINGS at exact head 2e92c746fbe46c3fae41e5112a2df2c06404adb8.",
+        "Prior two blockers were confirmed fixed; remaining blockers concern exact-SHA source TOCTOU and existing-snapshot integrity verification."
+      ]
+    },
+    {
+      "id": "restore-point:latest",
+      "kind": "recovery_restore_point",
+      "identity": "ae25cd865a893808733fe38a505539bc9e42824a",
+      "required_for_resume": true,
+      "evidence": [
+        "Second-corrected implementation checkpoint ae25cd865a893808733fe38a505539bc9e42824a contains both integrity blocker fixes.",
+        "Front-door package validation on run 46704023184 passed the source TOCTOU and corrupted-reuse regressions.",
+        "Next operation: synchronize handoff, require one full exact-head validation, then issue a new authority-sensitive review request."
       ]
     }
   ],
@@ -266,19 +335,48 @@
         "Run 46700131945 front-door package step passed on 77dd11423d3b0900eff4c705b1b38f5cd13574f8.",
         "Actual active-task bootstrap regression and forced atomic-switch consistency regression both executed inside npm test."
       ]
+    },
+    {
+      "check": "Independent review request 7318994224",
+      "result": "FAIL",
+      "evidence": [
+        "Disposition 7319331894 = BLOCKING_FINDINGS.",
+        "Reviewed head/tree and all 10/10 bindings matched; run 46700472556 SUCCESS with 19/19 front-door tests.",
+        "Review explicitly confirmed the prior two blockers fixed before identifying the two remaining integrity blockers."
+      ]
+    },
+    {
+      "check": "Same-executor second-correction review",
+      "result": "PASS",
+      "evidence": [
+        "Snapshot source bytes are now materialized from immutable Git objects using git archive EXPECTED_SHA rather than copied from the mutable worktree.",
+        "Every materialized active task capsule is hash-bound back to EXPECTED_SHA:path before staging.",
+        "Existing snapshot reuse now re-enumerates the allowed file/directory structure, rejects symlinks/extras/missing files, recomputes task-content manifest, and compares actual + stored manifests to the staged exact-commit manifest.",
+        "New snapshots fsync every file and required directory before rename, then fsync the snapshots parent after publication.",
+        "Candidate persistence, tunnel authentication, UNDECIDED semantics, task snapshot pointer model, and generic execution authority are unchanged."
+      ]
+    },
+    {
+      "check": "Second blocker-specific package validation",
+      "result": "PASS",
+      "evidence": [
+        "Run 46704023184 front-door package step passed at ae25cd865a893808733fe38a505539bc9e42824a.",
+        "CI mutation regression holds the checkout dirty after the initial clean check while the operator materializes from Git objects and proves snapshot bytes equal exact commit bytes.",
+        "CI reuse regression corrupts a root-owned published snapshot while leaving metadata untouched and proves refresh fails closed."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Run one full Workspace Control Validation on the final corrected task/handoff synchronization head.",
-    "Create a new automated authority-sensitive review request bound to that exact corrected head/tree/blobs and obtain a fresh independent review.",
-    "Merge only the exact corrected head after NO_BLOCKING_FINDING is consumed.",
-    "Deploy the reviewed front-door runtime while preserving the existing candidate-write root; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.",
+    "Run one full Workspace Control Validation on the final second-corrected task/handoff synchronization head.",
+    "Create a new automated authority-sensitive review request bound to that exact final head/tree/blobs and obtain a fresh independent review.",
+    "Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.",
+    "Deploy the reviewed front-door runtime while preserving candidate-write state; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.",
     "Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.",
     "Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha."
   ],
-  "next_safe_action": "After this JSON/Markdown synchronization, require full exact-head Workspace Control Validation on the corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent corrected-head disposition before merge or production mutation.",
+  "next_safe_action": "After synchronizing this JSON/Markdown handoff, require full exact-head Workspace Control Validation on the second-corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent disposition before merge or production mutation.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Production remains unchanged. First fresh independent review (request 7304699719, disposition 7318336765) found two blockers. Both are corrected on the branch: exact-blob grandfathering for the six known legacy-invalid active capsules plus a real bootstrap regression, and per-request snapshot pinning plus a forced atomic-switch QUERY_STATUS regression. No merge or live front-door mutation has occurred."
+  "notes": "Production remains unchanged. First review blockers were fixed and confirmed fixed by second review. Second review (request 7318994224, disposition 7319331894) found two exact-SHA integrity blockers, now corrected on the branch via immutable Git-object materialization, full existing-snapshot rehash, crash-durable publication, and targeted CI regressions. No merge or live front-door mutation has occurred."
 }
