@@ -2,7 +2,7 @@
   "schema_version": 1,
   "policy_id": "FRONTDOOR_TASK_STATE_LEGACY_INVALID_ACTIVE_V1",
   "baseline_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
-  "invariant": "Only capsules that still have the exact reviewed baseline blob SHA may bypass task-validate failure. New, removed/replaced, or changed invalid capsules fail closed.",
+  "invariant": "Only capsules that still have the exact reviewed baseline blob SHA may bypass task-validate failure. Repair or removal is allowed; any new or changed invalid capsule fails closed.",
   "capsules": [
     {
       "path": "tasks/active/cis560-exam1-preparation-v1.json",
