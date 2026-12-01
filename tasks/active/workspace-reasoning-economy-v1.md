@@ -11,7 +11,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-reasoning-economy-v1
 - Title: Workspace Reasoning Economy / Codex Allowance Calibration v1
-- Status: IN_PROGRESS
+- Status: NEEDS_USER_DECISION
 - Capsule schema: v2
 
 ## Goal
@@ -24,23 +24,22 @@ Complete the bounded, security-reviewed Workspace Control Codex allowance calibr
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 991e932842c22a0dfd06cf324399d22f742bd32a
+- Remote checkpoint: 7740e2faddd459312233414eb473cf5cfc0f60bf
 - Remote verified: true
 
 ## Next safe action
 
-Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 root authority for merged main 991e932842c22a0dfd06cf324399d22f742bd32a using the same operator-authority pattern previously used for v3, but recomputing every v4 binding from the live v3 predecessor and reviewed helper. Then run the reviewed v4 helper and exact postverify. Do not reuse v3 authority. Do not request Codex device authorization or run calibration until v4 postverify passes.
+User-only gate: explicitly choose AUTHORIZE_ONE_NEW_CALIBRATION_QUANTUM or HOLD_NO_FURTHER_INFERENCE. Until that decision exists, do not run Codex device authorization or any calibration/model action. If authorized, verify PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546 and the active v6 receipt before issuing exactly one calibration command.
 
 ## Remaining work
 
-- Create a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 operator authority bound to merged main 991e932842c22a0dfd06cf324399d22f742bd32a and the exact live v3 predecessor state; do not reuse v3 authority.
-- Run scripts/lambda_ci_v3_workspace_control_codex_workflow_refresh_v4.py and require WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4=PASS plus postverify PASS while preserving root policy, capacity, GPU, scientific state, and validation workflow.
-- Only after trusted workflow v4 postverify passes, issue exactly one final /workspace-codex-calibrate attempt. The credential-free pinned-runtime zero-tool probe must pass before device authorization.
-- Verify exactly one real model action, exact output contract, telemetry, credential cleanup, redacted receipt, and close the task.
+- Obtain an explicit user decision: AUTHORIZE_ONE_NEW_CALIBRATION_QUANTUM or HOLD_NO_FURTHER_INFERENCE.
+- If and only if explicitly authorized, first re-verify PR #590 remains at exact head e9de963b300b94d9c21dfa9c0b35246669b48546 and v6 remains the active trusted workflow; then issue exactly one /workspace-codex-calibrate command. Do not automatically retry.
+- Inspect the resulting single redacted receipt and exact output/telemetry. If it succeeds, close the task; if it fails, stop and diagnose from durable evidence without another model action.
 
 ## Blockers / gates
 
-- None.
+- No new post-v6 calibration model quantum is authorized. The replacement quantum was already consumed by run 46696056869; another model action requires an explicit new user decision.
 
 ## Fresh-chat initialization
 

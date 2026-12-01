@@ -2,12 +2,12 @@
   "schema_version": 2,
   "task_id": "workspace-reasoning-economy-v1",
   "title": "Workspace Reasoning Economy / Codex Allowance Calibration v1",
-  "status": "IN_PROGRESS",
+  "status": "NEEDS_USER_DECISION",
   "goal": "Complete the bounded, security-reviewed Workspace Control Codex allowance calibration using ChatGPT Plus authentication, exactly one real low-reasoning model action, official before/after Codex telemetry, and a redacted durable receipt; then close out what can and cannot be concluded about Codex allowance consumption without widening authority or touching scientific runtime state.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-control",
-  "current_stage": "trusted_workflow_refresh_v4",
+  "current_stage": "post_v6_calibration_reauthorization_gate",
   "acceptance_criteria": [
     "The reviewed calibration implementation is merged to workspace-control main and the exact trusted workflow lineage is live.",
     "Credential-bearing execution uses job-scoped ChatGPT auth only; legacy persistent auth and ambient OPENAI_API_KEY/CODEX_ACCESS_TOKEN/CODEX_API_KEY paths remain excluded.",
@@ -33,10 +33,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "e31f9c6ab5e636d610289cb041acaed9332d9521",
+      "base_sha": "7740e2faddd459312233414eb473cf5cfc0f60bf",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "991e932842c22a0dfd06cf324399d22f742bd32a",
+        "checkpoint_sha": "7740e2faddd459312233414eb473cf5cfc0f60bf",
         "verified": true
       },
       "local": null,
@@ -178,7 +178,7 @@
     },
     {
       "id": "trusted_workflow_refresh_v4",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "workspace-control",
       "selected_executor": "operator+reviewed-helper",
       "selected_surface": "lambda-root-authority",
@@ -191,7 +191,7 @@
       "outputs": [
         "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4=PASS",
         "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4_POSTVERIFY=PASS",
-        "v4 transaction receipt under /var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v4/transactions/"
+        "v4 trusted-workflow lineage activated before subsequent v5/v6 work"
       ],
       "validation": [
         {
@@ -202,13 +202,20 @@
             "Automated review consumer run 46521072577 / job 142209681099 completed SUCCESS and posted consumption receipt 7293001971.",
             "PR #725 merged with exact-head lease as main commit 991e932842c22a0dfd06cf324399d22f742bd32a."
           ]
+        },
+        {
+          "check": "v4 activation/postverify",
+          "result": "PASS",
+          "evidence": [
+            "The reviewed v4 trusted-workflow refresh completed successfully and was superseded by later validated v5/v6 lineage."
+          ]
         }
       ],
-      "resume_condition": "Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 root authority bound to exact merged main, run the reviewed v4 helper, and require postverify PASS before any Codex device authorization or calibration."
+      "resume_condition": null
     },
     {
       "id": "live_calibration",
-      "status": "PLANNED",
+      "status": "FAILED",
       "execution_owner": "workspace-control",
       "selected_executor": "github-actions+human-device-auth",
       "selected_surface": "github",
@@ -235,7 +242,144 @@
           ]
         }
       ],
-      "resume_condition": "Run exactly one final calibration only after trusted workflow v4 activation and postverify both PASS; the credential-free zero-tool probe must pass before device authorization."
+      "resume_condition": "Superseded by the later v5 replacement-calibration attempt and v6 source-completeness remediation."
+    },
+    {
+      "id": "trusted_workflow_refresh_v5",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "operator+reviewed-helper",
+      "selected_surface": "lambda-root-authority",
+      "inputs": [
+        "merged source f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
+        "fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V5 authority"
+      ],
+      "outputs": [
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5=PASS",
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V5_POSTVERIFY=PASS",
+        "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v5/transactions/refresh-c0a60785-faf5-4c51-95b3-8e3f88f67448/receipt.json"
+      ],
+      "validation": [
+        {
+          "check": "v5 activation/postverify",
+          "result": "PASS",
+          "evidence": [
+            "Workflow blob 561ac3909329a2d2e501ac7f629413d75605ba17 activated successfully.",
+            "Source head f65cb5dd12270ce77591e4df6b49ea9db64e5cf5 postverified PASS."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "v5_replacement_calibration",
+      "status": "FAILED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "github-actions+human-device-auth",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546",
+        "single authorized replacement calibration quantum"
+      ],
+      "outputs": [
+        "Actions run 46696056869 / job 142816251742 FAILURE",
+        "workspace-control-codex-calibration-receipt artifact 15513774003",
+        "artifact digest sha256:9fb05802134e9466877932310aee25bd2e3ae88af37bdbcce08ab0cc31fb9f79"
+      ],
+      "validation": [
+        {
+          "check": "single replacement calibration quantum",
+          "result": "FAIL",
+          "evidence": [
+            "Exact-PR-head, bounded runner isolation, fresh pinned runtime, zero-tool probe, and job-scoped ChatGPT authorization all passed.",
+            "The bounded calibration step executed one model action and then failed strict trace validation with unrecognized_pre_turn_diagnostic.",
+            "The replacement model quantum was consumed; no automatic retry is authorized.",
+            "Credential destruction completed SUCCESS and the redacted calibration receipt uploaded successfully."
+          ]
+        }
+      ],
+      "resume_condition": "Do not rerun. The failure was remediated through reviewed v6 source-completeness work; any future model action requires a new explicit user authorization."
+    },
+    {
+      "id": "v6_source_completeness_review_merge",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "chatgpt+fresh-independent-reviewer",
+      "selected_surface": "github",
+      "inputs": [
+        "PR #748 exact reviewed head 74a1b12f87c4ad39bbeff2dce154f31fcc9a7643",
+        "authoritative review request 7322114812"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING comment 7322573161",
+        "review consumption receipt 7322579547",
+        "merged main b788782e70604be0f8579ab32b2fba57caf31896"
+      ],
+      "validation": [
+        {
+          "check": "v6 authority-sensitive source-completeness review/merge",
+          "result": "PASS",
+          "evidence": [
+            "15/15 changed-path bindings and 23/23 pinned Codex source bindings were independently verified.",
+            "Review covered exhaustive JSON-exec diagnostic mapping, frozen config/orchestrator controls, fail-closed fingerprinting, and exact-head validation evidence.",
+            "Merge preserved reviewed tree 13159d1aa59361053c8196bc37f08320c4759b87."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "trusted_workflow_refresh_v6",
+      "status": "VALIDATED",
+      "execution_owner": "workspace-control",
+      "selected_executor": "operator+reviewed-helper",
+      "selected_surface": "lambda-root-authority",
+      "inputs": [
+        "merged/reviewed source b788782e70604be0f8579ab32b2fba57caf31896",
+        "one-shot authority 581bc5d4-56f3-449a-ab09-2a107e8e1535"
+      ],
+      "outputs": [
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6=PASS",
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_POSTVERIFY=PASS",
+        "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v6/transactions/refresh-81f83e1b-3449-411a-b60f-bbdfb37800f3/receipt.json",
+        "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v6/active.json"
+      ],
+      "validation": [
+        {
+          "check": "v6 atomic trusted-workflow refresh and postverify",
+          "result": "PASS",
+          "evidence": [
+            "V6 source preflight bound source head b788782e70604be0f8579ab32b2fba57caf31896 and reviewed tree 13159d1aa59361053c8196bc37f08320c4759b87.",
+            "Workflow blob 62b6f8f5b100d6bcabe656feffd447a2917c61ce activated successfully.",
+            "Transaction phase COMMITTED_ACTIVE_CODEX_WORKFLOW_REFRESH_V6 postverified PASS.",
+            "Target controller finished active/running/enabled."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "post_v6_calibration_reauthorization_gate",
+      "status": "IN_PROGRESS",
+      "execution_owner": "workspace-control",
+      "selected_executor": "user+next-chatgpt",
+      "selected_surface": "github+workspace-control",
+      "inputs": [
+        "v6 activation/postverify PASS",
+        "PR #590 exact calibration target e9de963b300b94d9c21dfa9c0b35246669b48546",
+        "spent replacement-calibration receipt artifact 15513774003"
+      ],
+      "outputs": [],
+      "validation": [
+        {
+          "check": "new calibration authority",
+          "result": "NOT_RUN",
+          "evidence": [
+            "No new post-v6 model calibration quantum has been authorized or executed."
+          ]
+        }
+      ],
+      "resume_condition": "Requires an explicit user decision to authorize exactly one new calibration model action or to hold/close without further inference."
     }
   ],
   "checkpoints": [
@@ -279,13 +423,12 @@
     {
       "id": "restore-point:latest",
       "kind": "recovery_restore_point",
-      "identity": "workspace-control-pr725:ff462e0884756636aa3bbec77c771d49b91a4ffd",
+      "identity": "workspace-control:b788782e70604be0f8579ab32b2fba57caf31896",
       "required_for_resume": true,
       "evidence": [
-        "PR #725 exact repaired head ff462e0884756636aa3bbec77c771d49b91a4ffd is frozen and Validation #672 is SUCCESS.",
-        "Pinned Codex 0.155.1 no-auth exact tools=[] integration proof is PASS; repair validation used zero device logins and zero real model inference.",
-        "Automated durable authority-sensitive review request is PR #725 comment 7261896857 with request digest 1bbf76d8f99fe27136b74316f04efbbb94bf0a28aaa1a3b08b41c8036fca03d5.",
-        "Do not move the PR head until the independent disposition is posted and automatically consumed."
+        "v6 source-completeness PR #748 reviewed, consumed, and merged.",
+        "v6 trusted workflow activated and postverified PASS.",
+        "Next operation is a user-only calibration reauthorization decision; no model action is currently authorized."
       ]
     },
     {
@@ -298,6 +441,38 @@
         "NO_BLOCKING_FINDING comment 7292998053 was automatically consumed in receipt 7293001971.",
         "Merged main is 991e932842c22a0dfd06cf324399d22f742bd32a.",
         "No v4 activation authority has yet been created or consumed."
+      ]
+    },
+    {
+      "id": "checkpoint:v5-spent-replacement-calibration",
+      "kind": "github_actions_artifact",
+      "identity": "workspace-control-codex-calibration-receipt:15513774003:sha256:9fb05802134e9466877932310aee25bd2e3ae88af37bdbcce08ab0cc31fb9f79",
+      "required_for_resume": true,
+      "evidence": [
+        "Run 46696056869 / job 142816251742 executed the single authorized replacement model action and failed strict trace validation.",
+        "Do not treat the replacement quantum as available for retry."
+      ]
+    },
+    {
+      "id": "checkpoint:v6-reviewed-merged",
+      "kind": "git_checkpoint",
+      "identity": "workspace-control:b788782e70604be0f8579ab32b2fba57caf31896",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #748 exact reviewed head 74a1b12f87c4ad39bbeff2dce154f31fcc9a7643 received NO_BLOCKING_FINDING 7322573161 and consumption receipt 7322579547.",
+        "Merge commit b788782e70604be0f8579ab32b2fba57caf31896 preserves reviewed tree 13159d1aa59361053c8196bc37f08320c4759b87."
+      ]
+    },
+    {
+      "id": "checkpoint:v6-runtime-activation",
+      "kind": "runtime_receipt",
+      "identity": "/var/lib/workspace-ci/v3/workspace-control/codex-bootstrap-route/workflow-refresh-v6/transactions/refresh-81f83e1b-3449-411a-b60f-bbdfb37800f3/receipt.json",
+      "required_for_resume": true,
+      "evidence": [
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6=PASS",
+        "WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V6_POSTVERIFY=PASS",
+        "WORKSPACE_REASONING_ECONOMY_V6_ACTIVATION=PASS",
+        "V6_ACTIVATION_BLOCK=PASS"
       ]
     }
   ],
@@ -348,6 +523,19 @@
       "review_requirement": null,
       "evidence": [
         "Digest sha256:6cabe51ea7204471d6cc6614e30515b45d682e2e4e61ab7f4749cdfec3e5fcca."
+      ]
+    },
+    {
+      "path": "github-actions://adamtrott78/workspace-control/runs/46696056869/artifacts/15513774003",
+      "state": "VALIDATED",
+      "role": "spent replacement calibration receipt",
+      "origin": "GitHub Actions",
+      "persistence": "GitHub Actions artifact",
+      "regeneration": null,
+      "review_requirement": null,
+      "evidence": [
+        "Digest sha256:9fb05802134e9466877932310aee25bd2e3ae88af37bdbcce08ab0cc31fb9f79.",
+        "Records the failed post-inference strict-trace validation from the already-spent replacement quantum."
       ]
     }
   ],
@@ -421,17 +609,35 @@
         "NO_BLOCKING_FINDING disposition 7292998053 was automatically consumed; consumption receipt 7293001971.",
         "PR #725 merged as 991e932842c22a0dfd06cf324399d22f742bd32a."
       ]
+    },
+    {
+      "check": "V6 source-completeness review and merge",
+      "result": "PASS",
+      "evidence": [
+        "PR #748 NO_BLOCKING_FINDING 7322573161 was consumed as 7322579547.",
+        "Merged main/source commit b788782e70604be0f8579ab32b2fba57caf31896 preserved reviewed tree 13159d1aa59361053c8196bc37f08320c4759b87."
+      ]
+    },
+    {
+      "check": "Trusted workflow v6 activation",
+      "result": "PASS",
+      "evidence": [
+        "One-shot authority 581bc5d4-56f3-449a-ab09-2a107e8e1535 was consumed.",
+        "Refresh and postverify both emitted PASS.",
+        "Active workflow blob is 62b6f8f5b100d6bcabe656feffd447a2917c61ce."
+      ]
     }
   ],
-  "blockers": [],
-  "remaining_work": [
-    "Create a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 operator authority bound to merged main 991e932842c22a0dfd06cf324399d22f742bd32a and the exact live v3 predecessor state; do not reuse v3 authority.",
-    "Run scripts/lambda_ci_v3_workspace_control_codex_workflow_refresh_v4.py and require WORKSPACE_CONTROL_CODEX_WORKFLOW_REFRESH_V4=PASS plus postverify PASS while preserving root policy, capacity, GPU, scientific state, and validation workflow.",
-    "Only after trusted workflow v4 postverify passes, issue exactly one final /workspace-codex-calibrate attempt. The credential-free pinned-runtime zero-tool probe must pass before device authorization.",
-    "Verify exactly one real model action, exact output contract, telemetry, credential cleanup, redacted receipt, and close the task."
+  "blockers": [
+    "No new post-v6 calibration model quantum is authorized. The replacement quantum was already consumed by run 46696056869; another model action requires an explicit new user decision."
   ],
-  "next_safe_action": "Create and consume a fresh one-shot REFRESH_WORKSPACE_CONTROL_CODEX_WORKFLOW_V4 root authority for merged main 991e932842c22a0dfd06cf324399d22f742bd32a using the same operator-authority pattern previously used for v3, but recomputing every v4 binding from the live v3 predecessor and reviewed helper. Then run the reviewed v4 helper and exact postverify. Do not reuse v3 authority. Do not request Codex device authorization or run calibration until v4 postverify passes.",
+  "remaining_work": [
+    "Obtain an explicit user decision: AUTHORIZE_ONE_NEW_CALIBRATION_QUANTUM or HOLD_NO_FURTHER_INFERENCE.",
+    "If and only if explicitly authorized, first re-verify PR #590 remains at exact head e9de963b300b94d9c21dfa9c0b35246669b48546 and v6 remains the active trusted workflow; then issue exactly one /workspace-codex-calibrate command. Do not automatically retry.",
+    "Inspect the resulting single redacted receipt and exact output/telemetry. If it succeeds, close the task; if it fails, stop and diagnose from durable evidence without another model action."
+  ],
+  "next_safe_action": "User-only gate: explicitly choose AUTHORIZE_ONE_NEW_CALIBRATION_QUANTUM or HOLD_NO_FURTHER_INFERENCE. Until that decision exists, do not run Codex device authorization or any calibration/model action. If authorized, verify PR #590 exact head e9de963b300b94d9c21dfa9c0b35246669b48546 and the active v6 receipt before issuing exactly one calibration command.",
   "last_executor": "chatgpt",
-  "last_surface": "github+workspace-control",
-  "notes": "Chat-limit rollover handoff created after successful 2026-11-29 bootstrap and zero-inference preflight. Historical failure run 46192803384 was a 600-second device-auth timeout; runtime receipt showed cleanup_verified=true, resource_hold=false, runner_workspace_destroyed=true, staging_workspace_destroyed=true. Avoid tight GitHub polling; use state reads at meaningful transitions. Fresh-chat initialization must include the full repository URL https://github.com/adamtrott78/workspace-control. Calibration run 46294494079 on 2026-11-29 failed before inference: device auth succeeded, zero-tool probe raised app_server_closed:initialize, calibration inference was skipped, no receipt was created, and credential cleanup succeeded. Operator UX requirement strengthened: no device authorization should occur until all credential-free runtime/probe gates have passed. On 2026-11-29 the operator explicitly authorized continued bounded repair work with the requirement that testing must not repeatedly require Codex/ChatGPT device login. Same-executor pre-implementation review selected a PR-only repair path with unauthenticated pinned-runtime integration validation and device auth moved behind the probe gate. Repair PR #725 opened from main 63064f81a03e7b69fe6ce5ed24993964c7836d81. Initial no-auth validation run 46295863940 targets diagnostic head 755b21c84a8ff8f572cafabca142c2f8c90e5f47; branch subsequently hardened to b1e13390eb137a205d6b265029717c35753fafb0 before that run started. No-auth validation #660 / run 46296124339 isolated the probe failure to an invalid hand-built model catalog: gpt-6-astra lacked both base_instructions and model_messages.instructions_template. Codex 0.155.1 source confirms base_instructions is a supported compatibility field promoted into canonical model_messages.instructions_template. Repair scope expanded only to the calibration helper that owns this catalog. Existing tests/test_workspace_reasoning_economy_codex_runtime.py asserts the old combined runtime-setup/device-auth step and must be updated to prove prepare -> zero-tool probe -> device auth ordering. Mutation scope expanded only to that existing deterministic runtime test file. PR #725 remains frozen at c48184e894fe1375e368e267662937543c4bb7d4 so queued validation #662 remains exact-head valid. A scratch successor branch was created from that head and advanced to 34065d31e8d7d73ecf7144c099489408b73b375b with explicit per-thread zero_tool_probe provider binding plus the device-auth ordering refactor and deterministic tests; it has not been promoted to PR #725 pending #662 evidence. Scratch successor advanced to 57800f048e234e223375cb265bb998080bf08f2f. Compared with frozen PR head c48184e894fe1375e368e267662937543c4bb7d4, the diff is exactly three files: workflow ordering, probe thread/provider binding aligned with Codex 0.155.1 upstream loopback usage, and runtime-order tests. Trusted helper/probe blob constants are bound to actual successor blobs 1132cc1af23b2df6bdd77ea382602c42f19bb3f3 and 133bb0df475aa30caf53224fe4bb5238d9b1f434. Validation #662 completed at 2026-11-29T18:48:55Z with two no-auth findings: the effective thread provider/model were already correct and the turn reached user-item completion without model HTTP transport; the structured RPC diagnostic redactor failed to redact JSON access_token. Successor fixes were reconciled and PR #725 fast-forwarded to 362536d0af6420f6835819f6a6b387b1370b1356. Exact-head no-auth validation requested by comment 7260799775. Current PR #725 head 5794b15945bf432ffd5333c007f5b80106d22eb7 adds a probe-only Codex permissions profile extending :read-only with network allowlist localhost/127.0.0.1 and allow_local_binding=true. Exact-head no-auth Validation #667 / run 46298707675 is queued. Companion Codex workflow skipped; no auth path is active. Workspace Control Validation #669 / run 46299765173 proved the repaired checksum-pinned zero-tool integration path PASS without auth/inference. The sole remaining failure was stale trusted-workflow lineage: actual candidate codex-bootstrap blob 5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf vs accepted v3 blob 59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc. Repair now advances via a new v4 refresh lineage; v3 historical helper/receipt bindings must remain immutable. Validation #670 / run 46300341644 exposed a lineage-model ambiguity: WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB was serving both historical v3 and current-candidate semantics, causing route-activation tests to reject the updated catalog. Repair scope expanded only to v3 helper/test so v3 can bind a new immutable REFRESH_V3_BLOB constant while WORKFLOW_BLOB resumes meaning current candidate. This is semantic decoupling; the v3 blob value/receipt behavior remains unchanged. During queued Validation #671, static review found the v4 helper receipt constants still reversed due self-rematching string replacement. A scratch successor branch was created and corrected at b310b1e55215a8372868f5f764f638a3b7605b13 without moving PR #725, preserving the exact-head validity of #671. Validation #671 / run 46300777866 completed with exactly two lineage failures: the known v4 receipt swap and a scientific-lineage compatibility assertion still treating WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB as the historical v3 blob. Scope expanded only to tests/test_workspace_codex_route_scientific_lineage_compatibility.py so the test can assert immutable v3 separately from current v4.\n2026-11-29 EXACT-HEAD PASS: PR #725 head ff462e0884756636aa3bbec77c771d49b91a4ffd passed Validation #672 / run 46304953120. Canonical review automation request command comment 7261894818 produced automated durable authority-sensitive review request comment 7261896857 with request_digest 1bbf76d8f99fe27136b74316f04efbbb94bf0a28aaa1a3b08b41c8036fca03d5. Fresh independent review is now the only pre-merge gate.\n2026-11-30 V4 REVIEW/MERGE: Fresh independent authority-sensitive review of PR #725 completed with NO_BLOCKING_FINDING comment 7292998053, automatically consumed in receipt 7293001971. Exact reviewed head ff462e0884756636aa3bbec77c771d49b91a4ffd merged as main 991e932842c22a0dfd06cf324399d22f742bd32a. Operator explicitly directed continuation; front-door PROVIDE_DECISION candidate f4d0346e-c132-41f5-b956-0b6219cdc2c7 persisted UNDECIDED and did not create root authority. Next gate is fresh one-shot v4 operator authority + reviewed helper/postverify; no device auth/calibration before PASS."
+  "last_surface": "github+workspace-control+lambda-root-authority",
+  "notes": "Chat-limit rollover handoff created after successful 2026-11-29 bootstrap and zero-inference preflight. Historical failure run 46192803384 was a 600-second device-auth timeout; runtime receipt showed cleanup_verified=true, resource_hold=false, runner_workspace_destroyed=true, staging_workspace_destroyed=true. Avoid tight GitHub polling; use state reads at meaningful transitions. Fresh-chat initialization must include the full repository URL https://github.com/adamtrott78/workspace-control. Calibration run 46294494079 on 2026-11-29 failed before inference: device auth succeeded, zero-tool probe raised app_server_closed:initialize, calibration inference was skipped, no receipt was created, and credential cleanup succeeded. Operator UX requirement strengthened: no device authorization should occur until all credential-free runtime/probe gates have passed. On 2026-11-29 the operator explicitly authorized continued bounded repair work with the requirement that testing must not repeatedly require Codex/ChatGPT device login. Same-executor pre-implementation review selected a PR-only repair path with unauthenticated pinned-runtime integration validation and device auth moved behind the probe gate. Repair PR #725 opened from main 63064f81a03e7b69fe6ce5ed24993964c7836d81. Initial no-auth validation run 46295863940 targets diagnostic head 755b21c84a8ff8f572cafabca142c2f8c90e5f47; branch subsequently hardened to b1e13390eb137a205d6b265029717c35753fafb0 before that run started. No-auth validation #660 / run 46296124339 isolated the probe failure to an invalid hand-built model catalog: gpt-6-astra lacked both base_instructions and model_messages.instructions_template. Codex 0.155.1 source confirms base_instructions is a supported compatibility field promoted into canonical model_messages.instructions_template. Repair scope expanded only to the calibration helper that owns this catalog. Existing tests/test_workspace_reasoning_economy_codex_runtime.py asserts the old combined runtime-setup/device-auth step and must be updated to prove prepare -> zero-tool probe -> device auth ordering. Mutation scope expanded only to that existing deterministic runtime test file. PR #725 remains frozen at c48184e894fe1375e368e267662937543c4bb7d4 so queued validation #662 remains exact-head valid. A scratch successor branch was created from that head and advanced to 34065d31e8d7d73ecf7144c099489408b73b375b with explicit per-thread zero_tool_probe provider binding plus the device-auth ordering refactor and deterministic tests; it has not been promoted to PR #725 pending #662 evidence. Scratch successor advanced to 57800f048e234e223375cb265bb998080bf08f2f. Compared with frozen PR head c48184e894fe1375e368e267662937543c4bb7d4, the diff is exactly three files: workflow ordering, probe thread/provider binding aligned with Codex 0.155.1 upstream loopback usage, and runtime-order tests. Trusted helper/probe blob constants are bound to actual successor blobs 1132cc1af23b2df6bdd77ea382602c42f19bb3f3 and 133bb0df475aa30caf53224fe4bb5238d9b1f434. Validation #662 completed at 2026-11-29T18:48:55Z with two no-auth findings: the effective thread provider/model were already correct and the turn reached user-item completion without model HTTP transport; the structured RPC diagnostic redactor failed to redact JSON access_token. Successor fixes were reconciled and PR #725 fast-forwarded to 362536d0af6420f6835819f6a6b387b1370b1356. Exact-head no-auth validation requested by comment 7260799775. Current PR #725 head 5794b15945bf432ffd5333c007f5b80106d22eb7 adds a probe-only Codex permissions profile extending :read-only with network allowlist localhost/127.0.0.1 and allow_local_binding=true. Exact-head no-auth Validation #667 / run 46298707675 is queued. Companion Codex workflow skipped; no auth path is active. Workspace Control Validation #669 / run 46299765173 proved the repaired checksum-pinned zero-tool integration path PASS without auth/inference. The sole remaining failure was stale trusted-workflow lineage: actual candidate codex-bootstrap blob 5946d3c9b9f703dde61b3dd08cb21ff2e6b1feaf vs accepted v3 blob 59c93edc9fcc498e2ca2d89f6bce6bf0aac104fc. Repair now advances via a new v4 refresh lineage; v3 historical helper/receipt bindings must remain immutable. Validation #670 / run 46300341644 exposed a lineage-model ambiguity: WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB was serving both historical v3 and current-candidate semantics, causing route-activation tests to reject the updated catalog. Repair scope expanded only to v3 helper/test so v3 can bind a new immutable REFRESH_V3_BLOB constant while WORKFLOW_BLOB resumes meaning current candidate. This is semantic decoupling; the v3 blob value/receipt behavior remains unchanged. During queued Validation #671, static review found the v4 helper receipt constants still reversed due self-rematching string replacement. A scratch successor branch was created and corrected at b310b1e55215a8372868f5f764f638a3b7605b13 without moving PR #725, preserving the exact-head validity of #671. Validation #671 / run 46300777866 completed with exactly two lineage failures: the known v4 receipt swap and a scientific-lineage compatibility assertion still treating WORKSPACE_CONTROL_CODEX_WORKFLOW_BLOB as the historical v3 blob. Scope expanded only to tests/test_workspace_codex_route_scientific_lineage_compatibility.py so the test can assert immutable v3 separately from current v4.\n2026-11-29 EXACT-HEAD PASS: PR #725 head ff462e0884756636aa3bbec77c771d49b91a4ffd passed Validation #672 / run 46304953120. Canonical review automation request command comment 7261894818 produced automated durable authority-sensitive review request comment 7261896857 with request_digest 1bbf76d8f99fe27136b74316f04efbbb94bf0a28aaa1a3b08b41c8036fca03d5. Fresh independent review is now the only pre-merge gate.\n2026-11-30 V4 REVIEW/MERGE: Fresh independent authority-sensitive review of PR #725 completed with NO_BLOCKING_FINDING comment 7292998053, automatically consumed in receipt 7293001971. Exact reviewed head ff462e0884756636aa3bbec77c771d49b91a4ffd merged as main 991e932842c22a0dfd06cf324399d22f742bd32a. Operator explicitly directed continuation; front-door PROVIDE_DECISION candidate f4d0346e-c132-41f5-b956-0b6219cdc2c7 persisted UNDECIDED and did not create root authority. Next gate is fresh one-shot v4 operator authority + reviewed helper/postverify; no device auth/calibration before PASS.\n2026-12-01 V6 CLOSEOUT/HANDOFF: PR #748 source-completeness review passed and was consumed; merged source b788782e70604be0f8579ab32b2fba57caf31896. V6 one-shot authority 581bc5d4-56f3-449a-ab09-2a107e8e1535 produced transaction refresh-81f83e1b-3449-411a-b60f-bbdfb37800f3; refresh, postverify, and activation all PASS with workflow blob 62b6f8f5b100d6bcabe656feffd447a2917c61ce. The previously authorized replacement calibration quantum was consumed in run 46696056869 and failed strict trace validation; no new model quantum is authorized. Workspace Control front-door projections have recently been stale, so fresh executors must recover the Git capsule and verify runtime evidence before trusting front-door stage text."
 }
