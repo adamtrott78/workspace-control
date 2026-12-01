@@ -7,6 +7,8 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  renameSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,6 +29,7 @@ import {
 import {
   HOP_AUTH_HEADER,
   createHttpHandler,
+  resolveTaskStateSnapshot,
   verifySandboxBoundary,
 } from "../server.js";
 
@@ -47,6 +50,48 @@ test("front-door install shell operators have valid Bash syntax", () => {
     });
   }
 });
+
+test(
+  "refresh bootstrap accepts only exact reviewed legacy-invalid active capsules",
+  { skip: process.env.CI !== "true" },
+  () => {
+    const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
+    const script = fileURLToPath(
+      new URL("../install/refresh_task_state_snapshot_v1.sh", import.meta.url),
+    );
+    const sha = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], {
+      encoding: "utf8",
+    }).trim();
+    const root = mkdtempSync(join(tmpdir(), "wc-frontdoor-refresh-e2e-"));
+    const stateBase = join(root, "task-state");
+    const lockBase = join(root, "locks");
+    try {
+      const output = execFileSync(
+        "bash",
+        [script, repoRoot, sha, "bootstrap"],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            WORKSPACE_CONTROL_FRONTDOOR_TASK_STATE_BASE: stateBase,
+            WORKSPACE_CONTROL_FRONTDOOR_LOCK_BASE: lockBase,
+          },
+        },
+      );
+      assert.match(
+        output,
+        /FRONTDOOR_TASK_CAPSULE_VALIDATION=PASS .*legacy_invalid=6/,
+      );
+      assert.match(output, /FRONTDOOR_TASK_STATE_BOOTSTRAP=PASS/);
+      assert.equal(
+        readFileSync(join(stateBase, "current", "SOURCE_SHA"), "utf8").trim(),
+        sha,
+      );
+    } finally {
+      execFileSync("sudo", ["-n", "rm", "-rf", root], { stdio: "pipe" });
+    }
+  },
+);
 
 test("submit candidate requires authentic openai/session metadata", () => {
   assert.throws(
@@ -441,6 +486,101 @@ test("query status reads task state from the separate snapshot root", async () =
     );
     assert.equal(value.result?.structuredContent?.task?.current_stage, "fresh");
     assert.equal(value.result?.structuredContent?.task?.latest_checkpoint_id, "cp-fresh");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("query status pins one snapshot across an atomic current switch", async () => {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "wc-workspace-"));
+  const stateRoot = mkdtempSync(join(tmpdir(), "wc-frontdoor-state-"));
+  const taskStateBase = mkdtempSync(join(tmpdir(), "wc-task-state-race-"));
+  const snapshots = join(taskStateBase, "snapshots");
+  mkdirSync(snapshots, { recursive: true });
+
+  const oldSha = "1111111111111111111111111111111111111111";
+  const newSha = "2222222222222222222222222222222222222222";
+  const makeSnapshot = (sha, stage, checkpoint) => {
+    const root = join(snapshots, sha);
+    mkdirSync(join(root, "tasks", "active"), { recursive: true });
+    writeFileSync(join(root, "SOURCE_SHA"), sha + "\n");
+    writeFileSync(
+      join(root, "tasks", "active", "example-task.json"),
+      JSON.stringify({
+        task_id: "example-task",
+        title: stage,
+        status: "IN_PROGRESS",
+        current_stage: stage,
+        next_safe_action: "continue",
+        blockers: [],
+        remaining_work: [],
+        checkpoints: [{ id: checkpoint }],
+      }),
+    );
+  };
+  makeSnapshot(oldSha, "old-stage", "old-cp");
+  makeSnapshot(newSha, "new-stage", "new-cp");
+
+  const current = join(taskStateBase, "current");
+  symlinkSync(`snapshots/${oldSha}`, current);
+
+  let switched = false;
+  const resolver = (root) => {
+    const pinned = resolveTaskStateSnapshot(root);
+    if (!switched) {
+      const next = join(taskStateBase, ".current-next");
+      symlinkSync(`snapshots/${newSha}`, next);
+      renameSync(next, current);
+      switched = true;
+    }
+    return pinned;
+  };
+
+  const server = createServer(
+    createHttpHandler({
+      workspaceRoot,
+      taskStateRoot: current,
+      stateRoot,
+      hopToken: HOP_TOKEN,
+      taskSnapshotResolver: resolver,
+    }),
+  );
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  try {
+    const { port } = server.address();
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 8,
+      method: "tools/call",
+      params: {
+        name: "workspace_control_query_status",
+        arguments: { task_id: "example-task" },
+      },
+    });
+    const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        [HOP_AUTH_HEADER]: HOP_TOKEN,
+      },
+      body,
+    });
+    assert.equal(response.status, 200);
+    const value = await response.json();
+    assert.equal(value.result?.structuredContent?.task_state_sha, oldSha);
+    assert.equal(
+      value.result?.structuredContent?.task?.current_stage,
+      "old-stage",
+    );
+    assert.equal(
+      value.result?.structuredContent?.task?.latest_checkpoint_id,
+      "old-cp",
+    );
+    assert.equal(resolveTaskStateSnapshot(current).sha, newSha);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
