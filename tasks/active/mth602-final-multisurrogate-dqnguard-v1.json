@@ -3,10 +3,10 @@
   "task_id": "mth602-final-multisurrogate-dqnguard-v1",
   "title": "MTH 602 final project / PADataset multi-surrogate DQNGuard",
   "status": "IN_PROGRESS",
-  "goal": "Build and evaluate a leakage-safe target-blind surrogate-all B/C expert gate over the completed 30 target×rep decision groups, freeze the simplest defensible picker under the MTH602 stop rule, and finish the final-project tables, figures, methods, results, discussion, limitations, and reproducibility package.",
+  "goal": "Use the frozen six-rep robustness study and leakage-safe B/C gate to build one evidence-grounded figure/table package reused by the MTH602 final presentation/report and the DQNGuard IEEE journal extension, then adapt the MILCOM manuscript methodology without collecting new data.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "PADataset:docs/experiments/multisurrogate_dqnguard/TASK.md",
-  "current_stage": "surrogate_all_bc_gate_and_final_project_closeout",
+  "current_stage": "paper_figure_package_and_final_writeup",
   "acceptance_criteria": [
     "Final robustness remains exactly 60 canonical backbone cells, 120 target-surrogate directions, and 360 method-direction results across p0t0,p1t0,p2t0,p3t0,p4t0,p0t1.",
     "The B/C gate is evaluated by outer leave-one-target-out cross-fitting over PA1, PA2, PA3, PA4, and PA8, producing exactly 30 held-out decisions.",
@@ -31,7 +31,7 @@
       "base_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
       "remote": {
         "branch": "mth602-final-multisurrogate-dqnguard-v1",
-        "checkpoint_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
+        "checkpoint_sha": "dcd024d17ee45e1cb7d19b2b1d092e7801aa77c4",
         "verified": true
       },
       "local": null,
@@ -222,9 +222,33 @@
         "Cross-fitted U-F1=0.9103961213087348, KR=0.056167271940118946, OSR macro-F1=0.9039167075076544.",
         "Stop rule met; no tree/logistic selector exploration is permitted for MTH602 closeout."
       ]
+    },
+    {
+      "id": "paper-data-and-evidence-workspace-2026-12-01",
+      "kind": "git_commit",
+      "identity": "dcd024d17ee45e1cb7d19b2b1d092e7801aa77c4",
+      "required_for_resume": true,
+      "evidence": [
+        "PADataset branch contains tracked canonical 120-direction table, six-rep 20-cell method summary, gate explanation rows, and per-group selector outcomes.",
+        "Journal workspace papers/dqnguard_journal_extension contains CONTEXT.md, DATA_REGISTRY.md, PAPER_GROUND_TRUTH.md, PAPER_EVIDENCE_MAP.md, FIGURE_PLAN.md, and PAPER_PLAN.md.",
+        "Figure generation order is frozen and Figure 1 is the immediate next action; no new experiment data are required."
+      ]
     }
   ],
-  "artifacts": [],
+  "artifacts": [
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/canonical_final_osr_120_v1.csv",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/final_method_comparison_v1.csv",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_crossfit_v1.csv",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/surrogate_all_bc_gate_summary_v1.json",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/bc_gate_explanation_v1.csv",
+    "PADataset:docs/experiments/multisurrogate_dqnguard/results/selector_group_outcomes_v1.csv",
+    "PADataset:papers/dqnguard_journal_extension/DATA_REGISTRY.md",
+    "PADataset:papers/dqnguard_journal_extension/PAPER_GROUND_TRUTH.md",
+    "PADataset:papers/dqnguard_journal_extension/PAPER_EVIDENCE_MAP.md",
+    "PADataset:papers/dqnguard_journal_extension/FIGURE_PLAN.md",
+    "PADataset:papers/dqnguard_journal_extension/PAPER_PLAN.md"
+  ],
   "validation": [
     {
       "check": "Final robustness dataset",
@@ -244,8 +268,12 @@
     },
     {
       "check": "Surrogate-all B/C cross-fitted gate",
-      "result": "NOT_RUN",
-      "evidence": []
+      "result": "PASS",
+      "evidence": [
+        "Frozen outer leave-one-target-out B/C gate result is durably recorded in PADataset.",
+        "U-F1 0.910396 ± 0.109285; KR 0.056167 ± 0.006046; OSR macro-F1 0.903917 ± 0.071835.",
+        "All 7 cases where Rule C loses to Rule B by >=0.10 U-F1 are demoted."
+      ]
     },
     {
       "check": "Final MTH602 package",
@@ -264,13 +292,13 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Persist the canonical machine-readable 120-candidate table, 30 cross-fitted gate decisions, and frozen gate summary into PADataset research artifacts.",
-    "Produce robustness table/figures, Rule A/B/C comparison, frozen B/C gate comparison, picker regret/rank figure, and seed-responsiveness/choice figure.",
-    "Produce the final DQNGuard vs DQN-IDS vs VarMax vs random vs Rule A/B/C vs frozen gate vs oracle comparison.",
-    "Write final methods, results/discussion, limitations, exact provenance/reproducibility, and Future Work for the MTH602 package; generated/synthetic-surrogate experiments remain deferred."
+    "Generate Figure 1: DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap from all_seed_l2o_cell_summary_v1.csv.",
+    "Generate Figures 2-8 in the frozen order documented at papers/dqnguard_journal_extension/FIGURE_PLAN.md, using only tracked paper-data sources.",
+    "Generate the core T1-T4 tables from the same tracked sources and verify numerical agreement against PAPER_GROUND_TRUTH.md.",
+    "Use papers/CONTEXT.md and the MILCOM source as the composition methodology to formulate the journal extension and MTH602 final report/presentation in parallel; synthetic/generated surrogate experiments remain Future Work."
   ],
-  "next_safe_action": "Freeze Rule-B-margin gate v1 and proceed directly to MTH602 final-project closeout. Do not run the shallow tree, logistic gate, direct four-way surrogate-all classifier/ranker, or generated/synthetic-surrogate experiments. Persist canonical gate artifacts, then build final tables/figures and report text.",
+  "next_safe_action": "Create Figure 1 only: the DQNGuard six-rep averaged 20-cell Target--Surrogate U-F1 heatmap. Read docs/experiments/multisurrogate_dqnguard/results/all_seed_l2o_cell_summary_v1.csv; use papers/milcom2026/figures/target_surrogate_matrix/make_target_surrogate_matrix.py as the historical style/reproducibility starting point; write the new generator and outputs under papers/dqnguard_journal_extension/figures/. Do not modify historical MILCOM assets and do not run new experiments.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell+artifact-analysis",
-  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate.\n\n2026-12-01 surrogate-all B/C gate result: the simplest predeclared Rule-B confidence-margin gate met the MTH602 stop rule under outer leave-one-target-out cross-fitting. Frozen final refit threshold = 39.37067277177854; TRUST_RULE_C at/above threshold, otherwise TRUST_RULE_B. Cross-fitted U-F1 0.910396, KR 0.056167, OSR macro-F1 0.903917. Selector invention is frozen; final-project closeout is now the only scientific work."
+  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate.\n\n2026-12-01 surrogate-all B/C gate result: the simplest predeclared Rule-B confidence-margin gate met the MTH602 stop rule under outer leave-one-target-out cross-fitting. Frozen final refit threshold = 39.37067277177854; TRUST_RULE_C at/above threshold, otherwise TRUST_RULE_B. Cross-fitted U-F1 0.910396, KR 0.056167, OSR macro-F1 0.903917. Selector invention is frozen; final-project closeout is now the only scientific work.\n\n2026-12-01 paper-production freeze: professor guidance confirms the completed robustness/selector/gate study is sufficient journal scope; synthetic/generated surrogate work is Future Work. PADataset now contains a MILCOM-style evidence workspace and tracked paper-data layer. The immediate scientific-production task is Figure 1, followed by Figures 2-8 and then evidence-grounded journal/MTH602 writing."
 }
