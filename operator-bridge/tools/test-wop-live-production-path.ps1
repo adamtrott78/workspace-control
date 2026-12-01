@@ -47,10 +47,13 @@ $installer = Join-Path $sourceRoot "operator-bridge\tools\install-wop-commands.p
 if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_REGRESSION_INSTALL_FAILED" }
 
 $shim = Join-Path $commandDirectory "wop-live.cmd"
-$output = & $shim $sha -VerifySourceOnly 2>&1
-$exitCode = $LASTEXITCODE
-$joined = ($output | Out-String)
-if ($exitCode -ne 0) { throw ("PRODUCTION_REGRESSION_WOP_LIVE_FAILED:" + $joined) }
+$shimOut = Join-Path $env:RUNNER_TEMP ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".out")
+$shimErr = Join-Path $env:RUNNER_TEMP ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".err")
+$shimArgs = @("/d","/c",("`"" + $shim + "`""),$sha,"-VerifySourceOnly")
+$shimProcess = Start-Process -FilePath $env:ComSpec -ArgumentList $shimArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $shimOut -RedirectStandardError $shimErr
+$joined = ((Get-Content $shimOut -Raw -ErrorAction SilentlyContinue) + "`n" + (Get-Content $shimErr -Raw -ErrorAction SilentlyContinue))
+Remove-Item $shimOut,$shimErr -Force -ErrorAction SilentlyContinue
+if ($shimProcess.ExitCode -ne 0) { throw ("PRODUCTION_REGRESSION_WOP_LIVE_FAILED:" + $joined) }
 if ($joined -notmatch "WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS") {
   throw ("PRODUCTION_REGRESSION_VERIFY_MARKER_MISSING:" + $joined)
 }
