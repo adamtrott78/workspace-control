@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "mode": "CODEX_0_155_1_PRE_TURN_DIAGNOSTIC_INVENTORY_V1",
+  "codex_release_tag": "rust-v0.155.1",
+  "codex_release_commit": "be2951ea34f0d295ed0becf97079f92fa5f6950e",
+  "calibration_policy": "ZERO_EXPECTED_PRE_TURN_DIAGNOSTICS",
+  "expected_pre_turn_diagnostics": [],
+  "frozen_config": {
+    "deprecated_feature_keys": [],
+    "legacy_feature_aliases_present": [],
+    "under_development_features_enabled": [],
+    "configured_feature_registry": {
+      "stable_disabled": [
+        "apps",
+        "code_mode_host",
+        "goals",
+        "image_generation",
+        "memories",
+        "multi_agent",
+        "multi_agent_v2",
+        "plugins",
+        "shell_tool",
+        "skill_search",
+        "sleep_tool",
+        "tool_suggest",
+        "unified_exec",
+        "unified_exec_tty",
+        "view_image"
+      ],
+      "under_development_disabled": [
+        "code_mode",
+        "current_time_reminder",
+        "deferred_executor",
+        "executor_capability_discovery",
+        "request_permissions_tool",
+        "standalone_web_search",
+        "token_budget"
+      ]
+    },
+    "canonical_web_search_control": "web_search = \"disabled\"",
+    "removed_legacy_keys": [
+      "features.web_search_request",
+      "features.web_search_cached"
+    ],
+    "removed_warning_sources": [
+      "features.web_search_request",
+      "features.web_search_cached",
+      "features.skip_host_skill_discovery"
+    ],
+    "model_visible_skill_controls": {
+      "orchestrator.skills.enabled": false,
+      "skills.include_instructions": false,
+      "skills.bundled.enabled": false
+    },
+    "runtime_assumptions": {
+      "codex_home": "fresh_mktemp",
+      "cwd": "new_empty_git_repository",
+      "json_mode": true,
+      "ephemeral": true,
+      "ambient_api_credentials": "removed"
+    },
+    "unsupported_controls_absent": [
+      "cloud.skills"
+    ],
+    "orchestrator_skill_exposure_proof": {
+      "config_field": "ConfigToml.orchestrator.skills -> Config.orchestrator_skills_enabled",
+      "default_if_omitted": true,
+      "provider_installed_in_app_server": true,
+      "thread_gate": "orchestrator_skills_available && config.orchestrator_skills_enabled",
+      "list_gate": "SkillSourceKind::Orchestrator -> query.include_orchestrator_skills",
+      "frozen_value": false
+    }
+  },
+  "source_bindings": [
+    {
+      "path": "codex-rs/app-server/src/bespoke_event_handling.rs",
+      "blob_sha": "be146d82c75c86ecf31b142d2d03a7bd64098687"
+    },
+    {
+      "path": "codex-rs/app-server/src/extensions.rs",
+      "blob_sha": "46af9c9a9c97129833e0749e46bb1410db436961"
+    },
+    {
+      "path": "codex-rs/app-server/src/in_process.rs",
+      "blob_sha": "20e44d325329f2c02bf40e7ce5c80d5cb768bcbb"
+    },
+    {
+      "path": "codex-rs/app-server/src/message_processor.rs",
+      "blob_sha": "be62b731bf5066877b75c6527c1cdfd6495bc662"
+    },
+    {
+      "path": "codex-rs/app-server/src/request_processors/initialize_processor.rs",
+      "blob_sha": "d6c77f12ebadcf6d6210530bbbad2c1f7ef84061"
+    },
+    {
+      "path": "codex-rs/app-server/src/request_processors/thread_processor.rs",
+      "blob_sha": "172177cdac00ba61229efff35c46fb098b393eac"
+    },
+    {
+      "path": "codex-rs/config/src/config_toml.rs",
+      "blob_sha": "7bf981482f6ade394c484c5794f9bbdb42404b9b"
+    },
+    {
+      "path": "codex-rs/config/src/loader/mod.rs",
+      "blob_sha": "82dbcc3d599a7124bdd7ede65ee7d6f9004b5415"
+    },
+    {
+      "path": "codex-rs/config/src/skills_config.rs",
+      "blob_sha": "cc944d817c1a65c8424e069b5a7cd466646f84bf"
+    },
+    {
+      "path": "codex-rs/core/src/config/mod.rs",
+      "blob_sha": "ffbda1e8e46f83d9e228ba8178db27ca6628e868"
+    },
+    {
+      "path": "codex-rs/core/src/exec_policy.rs",
+      "blob_sha": "21e414ed01b2040830790e8b486d17edd83309dd"
+    },
+    {
+      "path": "codex-rs/core/src/session/mod.rs",
+      "blob_sha": "98bfa792b2843b940e2aecadea54f1b80df0d199"
+    },
+    {
+      "path": "codex-rs/core/src/session/session.rs",
+      "blob_sha": "1f2a4b0517a55960b053340015c70e4b3ccd0362"
+    },
+    {
+      "path": "codex-rs/exec/src/event_processor_with_jsonl_output.rs",
+      "blob_sha": "488cbc52e9ca31cea1203fb8ba923af50e2b39df"
+    },
+    {
+      "path": "codex-rs/exec/src/lib.rs",
+      "blob_sha": "c7c54fe8339c67c4287e10c2deb1bda45d6d5434"
+    },
+    {
+      "path": "codex-rs/ext/skills/src/config.rs",
+      "blob_sha": "fe98df93bd368fecc71e4a326d7ab8f660b433f4"
+    },
+    {
+      "path": "codex-rs/ext/skills/src/extension.rs",
+      "blob_sha": "e2400b9db4694cd6d13d177b485b530aa281e30d"
+    },
+    {
+      "path": "codex-rs/ext/skills/src/provider/orchestrator.rs",
+      "blob_sha": "d5b7015e230045dd6a50d227806db883cb01770d"
+    },
+    {
+      "path": "codex-rs/ext/skills/src/sources.rs",
+      "blob_sha": "691eb3fa869fa20dc197387393537607a6ce127b"
+    },
+    {
+      "path": "codex-rs/ext/skills/src/state.rs",
+      "blob_sha": "bb1361132067978f3a45fd5b59178ed72f2e560e"
+    },
+    {
+      "path": "codex-rs/features/src/legacy.rs",
+      "blob_sha": "3e6df58ed1852665c58c3173550d18dbe43f2d06"
+    },
+    {
+      "path": "codex-rs/features/src/lib.rs",
+      "blob_sha": "1a31316b79aedece3666507d57a10fc60ce71aa6"
+    },
+    {
+      "path": "codex-rs/hooks/src/engine/mod.rs",
+      "blob_sha": "deaf29679a8ce5b35af474d4309b52a8a3a72ff7"
+    }
+  ],
+  "json_exec_diagnostic_mapping": {
+    "item_completed_error_sources": [
+      "ServerNotification::ConfigWarning",
+      "ServerNotification::Warning",
+      "ServerNotification::DeprecationNotice",
+      "ServerNotification::ModelRerouted",
+      "InProcessServerEvent::Lagged -> process_warning"
+    ],
+    "top_level_error_sources": [
+      "ServerNotification::Error"
+    ],
+    "ordinary_item_mapper_can_emit_error": false,
+    "system_bwrap_warning_enabled_in_json_mode": false
+  },
+  "emitter_inventory": [
+    {
+      "id": "initialize_config_startup_warning",
+      "source": "exec config.startup_warnings -> InProcessStartArgs.config_warnings -> initialize_processor.send_initialize_notifications -> ConfigWarning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "before thread.started",
+      "reachability_after_v6": "ENVIRONMENT_OR_CONFIG_DRIFT_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT",
+      "rationale": "Fresh CODEX_HOME and valid frozen config expect no loader/startup warning; any warning invalidates calibration."
+    },
+    {
+      "id": "initialize_execpolicy_warning",
+      "source": "in_process::start -> check_execpolicy_for_warnings -> ConfigWarning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "before thread.started",
+      "reachability_after_v6": "ENVIRONMENT_OR_POLICY_DRIFT_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT",
+      "rationale": "Fresh CODEX_HOME and empty temporary git worktree configure no exec-policy rules; parse warnings are drift."
+    },
+    {
+      "id": "thread_start_execpolicy_warning",
+      "source": "thread_processor config reload -> check_execpolicy_for_warnings -> ConfigWarning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "after thread.started before turn.started",
+      "reachability_after_v6": "ENVIRONMENT_OR_POLICY_DRIFT_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT",
+      "rationale": "A newly introduced or changed rule warning during thread reload invalidates calibration."
+    },
+    {
+      "id": "session_legacy_feature_deprecation",
+      "source": "core session post_session_configured_events <- config.features.legacy_feature_usages() -> DeprecationNotice",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "after thread.started before turn.started",
+      "reachability_after_v6": "UNREACHABLE_BY_FROZEN_CONFIG",
+      "disposition": "REJECT_AND_FINGERPRINT_IF_OBSERVED",
+      "rationale": "Every configured [features] key is canonical in the pinned registry; legacy aliases web_search_request/web_search_cached were removed."
+    },
+    {
+      "id": "session_config_startup_warning",
+      "source": "core session post_session_configured_events <- config.startup_warnings -> Warning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "after thread.started before turn.started",
+      "reachability_after_v6": "ENVIRONMENT_OR_CONFIG_DRIFT_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT",
+      "rationale": "Session replay of any startup warning is not successful calibration evidence."
+    },
+    {
+      "id": "session_unstable_feature_warning",
+      "source": "unstable_features_warning_event(effective [features]) -> Warning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "after thread.started before turn.started",
+      "reachability_after_v6": "UNREACHABLE_BY_FROZEN_CONFIG",
+      "disposition": "REJECT_AND_FINGERPRINT_IF_OBSERVED",
+      "rationale": "Pinned source warns only for Stage::UnderDevelopment feature keys configured true; v6 has none and removes skip_host_skill_discovery=true."
+    },
+    {
+      "id": "session_hook_startup_warning",
+      "source": "hooks.startup_warnings() -> Warning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "after thread.started before turn.started",
+      "reachability_after_v6": "ENVIRONMENT_OR_PROJECT_DRIFT_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT",
+      "rationale": "Calibration runs in a new empty git repository with fresh CODEX_HOME and no hook declarations."
+    },
+    {
+      "id": "extension_warning",
+      "source": "app-server ExtensionEventSink.emit_warning -> ServerNotification::Warning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "thread-scoped; may race before turn.started",
+      "reachability_after_v6": "RUNTIME_EXTENSION_WARNING_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT_IF_PRE_TURN",
+      "rationale": "No extension warning is successful calibration evidence. Pinned app-server installs an orchestrator skill provider, but frozen [orchestrator.skills] enabled=false gates orchestrator discovery; skills.include_instructions=false and skills.bundled.enabled=false additionally suppress model-visible skill catalog surfaces."
+    },
+    {
+      "id": "transport_lagged_warning",
+      "source": "InProcessServerEvent::Lagged -> exec process_warning",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "any event-loop phase",
+      "reachability_after_v6": "RUNTIME_FAILURE_ONLY",
+      "disposition": "REJECT_AND_FINGERPRINT_IF_PRE_TURN",
+      "rationale": "Dropped app-server events invalidate trace completeness."
+    },
+    {
+      "id": "model_reroute",
+      "source": "ServerNotification::ModelRerouted",
+      "json_exec_shape": "item.completed/error",
+      "possible_phase": "turn-bound",
+      "reachability_after_v6": "TURN_RUNTIME_ONLY",
+      "disposition": "REJECT",
+      "rationale": "Pinned exec filters reroutes to the active thread+turn; a reroute changes calibrated model identity."
+    },
+    {
+      "id": "critical_server_error",
+      "source": "ServerNotification::Error",
+      "json_exec_shape": "top-level error",
+      "possible_phase": "turn-bound",
+      "reachability_after_v6": "TURN_RUNTIME_FAILURE_ONLY",
+      "disposition": "REJECT",
+      "rationale": "Pinned exec filters server errors to the active thread+turn; fatal/retry errors are not success."
+    },
+    {
+      "id": "system_bwrap_warning",
+      "source": "exec local system_bwrap_warning",
+      "json_exec_shape": "item.completed/error if processed",
+      "possible_phase": "after thread.started before task submission",
+      "reachability_after_v6": "UNREACHABLE_IN_JSON_MODE",
+      "disposition": "REJECT_IF_OBSERVED",
+      "rationale": "Pinned exec source calls process_warning only when !json_mode; calibration always uses --json."
+    }
+  ],
+  "parser_contract": {
+    "before_thread_started": "valid-shaped item.completed/error is rejected and safely fingerprinted; all other items/events reject",
+    "after_thread_started_before_turn_started": "valid-shaped item.completed/error is rejected and safely fingerprinted; every other item/event except turn.started rejects",
+    "diagnostic_receipt": "diagnostic message is never persisted; only phase/event/item type, SHA-256, and UTF-8 byte length are retained",
+    "post_turn_start": "all error/tool/command/file/web/todo activity remains fail-closed"
+  },
+  "review_requirements": [
+    "Verify every source_binding against pinned release commit be2951ea34f0d295ed0becf97079f92fa5f6950e.",
+    "Verify the finite JSON-exec diagnostic mapping has no unrepresented error-producing match arm.",
+    "Verify initialize-time, thread-start, session-configured, extension, transport-lag, reroute, and critical-error producers each map to an emitter_inventory row.",
+    "Verify the frozen [features] table contains only canonical registry keys, no legacy aliases, and no Stage::UnderDevelopment key configured true.",
+    "Verify deprecated web_search_request/web_search_cached and under-development skip_host_skill_discovery are absent.",
+    "Verify skills.include_instructions=false, skills.bundled.enabled=false, and orchestrator.skills.enabled=false are real pinned 0.155.1 controls; verify cloud.skills is absent because that control does not exist in the pinned release.",
+    "Verify calibration uses fresh CODEX_HOME, a new empty git repository, JSON mode, ephemeral execution, and strips ambient API credentials.",
+    "Verify every valid-shaped pre-turn diagnostic is rejected and safely fingerprinted without persisting diagnostic/model/prompt text.",
+    "Do not authorize or execute a model calibration quantum as part of v6 review.",
+    "Verify pinned app-server installs OrchestratorSkillProvider and the frozen orchestrator.skills.enabled=false value reaches SkillsThreadState/list gating despite the control defaulting true when omitted."
+  ]
+}
