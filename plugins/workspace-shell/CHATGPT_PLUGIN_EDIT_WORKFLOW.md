@@ -8,6 +8,18 @@ This procedure records the proven ChatGPT-side workflow used for Workspace Shell
 
 Changing only the MCP server implementation does not require creating a new ChatGPT app identity. Changing the MCP **tool schema** does require ChatGPT to rediscover the server's tools. The authoritative app identity must be preserved; do not create duplicate private apps just to refresh tools.
 
+
+## Workspace Shell state model
+
+Before deciding how to apply a Workspace Shell change, read `plugins/workspace-shell/README.md`.
+
+Workspace Shell deliberately separates GitHub source, installed runtime/plugin code, the root-owned authority snapshot, and the root-owned workspace-control execution snapshot. A GitHub merge does not update the other three states.
+
+In particular:
+- use `refresh_workspace_control_snapshots_v1.sh` for task/SHA authority or workspace-control execution-snapshot drift when runtime code is unchanged;
+- do **not** use snapshot refresh to deploy changed `plugins/workspace-shell/**` runtime code;
+- after a runtime/schema deployment, refresh ChatGPT tools only when the MCP frontend is healthy and only if the tool schema changed.
+
 ## Required order
 
 1. **Implement and validate the server change first.**
