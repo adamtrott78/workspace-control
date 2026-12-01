@@ -3,144 +3,222 @@
   "task_id": "mth602-final-multisurrogate-dqnguard-v1",
   "title": "MTH 602 final project / PADataset multi-surrogate DQNGuard",
   "status": "IN_PROGRESS",
-  "goal": "Provide Workspace Shell authority for the PADataset multi-surrogate DQNGuard project so Stage 00 can recover canonical MILCOM baseline/runtime provenance directly from the prepared Lambda checkout before architecture implementation.",
+  "goal": "Build and evaluate a leakage-safe target-blind surrogate-all B/C expert gate over the completed 30 target×rep decision groups, freeze the simplest defensible picker under the MTH602 stop rule, and finish the final-project tables, figures, methods, results, discussion, limitations, and reproducibility package.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "PADataset:docs/experiments/multisurrogate_dqnguard/TASK.md",
-  "current_stage": "workspace_shell_bootstrap",
+  "current_stage": "surrogate_all_bc_gate_and_final_project_closeout",
   "acceptance_criteria": [
-    "Workspace Shell can inspect PADataset at the exact task-bound source SHA without changing the historical checkout.",
-    "Stage 00 recovers the fixed-Scan DQNGuard, full 20-cell target-surrogate matrix, and VarMax surrogate-all evidence chains with machine-readable provenance.",
-    "Target labels remain evaluation-only and the final operating threshold remains known-calibration-only at the explicit 5% known-rejection budget.",
-    "Architecture implementation does not begin until Stage 00 baseline/provenance recovery is complete or a genuine evidence blocker is recorded."
+    "Final robustness remains exactly 60 canonical backbone cells, 120 target-surrogate directions, and 360 method-direction results across p0t0,p1t0,p2t0,p3t0,p4t0,p0t1.",
+    "The B/C gate is evaluated by outer leave-one-target-out cross-fitting over PA1, PA2, PA3, PA4, and PA8, producing exactly 30 held-out decisions.",
+    "Inference and tuning never consume held-out true-target samples, true-target labels, target U-F1, target KR, target OSR macro-F1, or target-aware diagnostic quantities.",
+    "Model hierarchy is deterministic one/two-threshold rules or tiny rule list first, shallow depth-constrained tree second, strongly regularized logistic gate only if simpler rules materially underperform.",
+    "If a leakage-safe simple gate reaches approximately U-F1 >= 0.90 with KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention for MTH602.",
+    "Final package reports selected U-F1/KR/OSR uncertainty, paired gains versus Rule B/Rule C/random, oracle-gap closure, rank/regret, per-target/per-rep behavior, switching, bad-seed demotion, and exact provenance."
   ],
   "constraints": [
-    "Scientific truth and experiment design remain authoritative in PADataset docs/experiments/multisurrogate_dqnguard/TASK.md; this workspace-control capsule grants Shell authority only.",
-    "Do not switch branches, reset, clean, stash, delete results, or overwrite local work in the historical Lambda checkout.",
-    "Read-only evidence profiles may inspect a dirty checkout snapshot; research-bounded execution requires a clean source snapshot and runs only in disposable scratch.",
-    "Preserve the surviving pooled-length provenance of 16384 even where the accepted manuscript says 8192.",
-    "Do not use target-test labels for architecture selection, normalization, aggregation, threshold selection, or tuning.",
-    "Clean PADataset execution authority is exact SHA 17e1147614f27702e43565089d618182ff71c5af.",
-    "Historical Stage 00 evidence is sourced from the untouched Lambda checkout observed at branch leaf2026-review-1571342865, local HEAD b5a09cede6680b9e2a53eac244db4fbd7eaf76ec, dirty, approximately 107 GB.",
-    "Do not require the historical evidence checkout to match the clean execution branch; preserve it read-only and record provenance differences explicitly."
+    "Scientific truth remains authoritative in PADataset docs/experiments/multisurrogate_dqnguard/TASK.md and the repaired handoff at workspace-control PR #640 head 2bf07d297ba3ef5975337948dd2e958c3ab480bc.",
+    "Never use true held-out target data or target-derived test outcomes for gate inference, feature selection, threshold tuning, model choice, regularization selection, or retry decisions.",
+    "Known-validation and surrogate-open-validation quantities allowed by the frozen picker protocol may be used.",
+    "Do not jump directly to a flexible classifier; there are only 30 decision groups.",
+    "A retrospective B/C meta-oracle is diagnostic only and is not deployable.",
+    "Do not execute generated/synthetic-surrogate experiments as part of MTH602 closeout; retain them as journal Future Work.",
+    "No merge authority is inferred from scientific completion or validation."
   ],
   "repositories": [
     {
       "name": "PADataset",
-      "intent": "read",
-      "base_sha": "17e1147614f27702e43565089d618182ff71c5af",
+      "intent": "mutate",
+      "base_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
       "remote": {
         "branch": "mth602-final-multisurrogate-dqnguard-v1",
-        "checkpoint_sha": "17e1147614f27702e43565089d618182ff71c5af",
+        "checkpoint_sha": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
         "verified": true
       },
       "local": null,
-      "allowed_mutation_scope": []
+      "allowed_mutation_scope": [
+        "MTH602 final-project analysis/results artifacts",
+        "scientific documentation/task state",
+        "no generated/synthetic-surrogate experiment execution",
+        "no merge without separate authority"
+      ]
+    },
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/mth602-final-multisurrogate-dqnguard-v1.json",
+        "tasks/active/mth602-final-multisurrogate-dqnguard-v1.md",
+        "candidate-evidence acceptance recording"
+      ]
     }
   ],
   "stages": [
     {
-      "id": "workspace_shell_bootstrap",
-      "status": "IN_PROGRESS",
-      "execution_owner": "workspace-shell-multirepo-research-v1",
-      "selected_executor": "chatgpt",
+      "id": "final_robustness_and_frozen_rules",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt+automation",
+      "selected_executor": "padataset-scientific-pipeline",
       "selected_surface": "github+lambda",
       "inputs": [
-        "Workspace Shell v1",
-        "PADataset@17e1147614f27702e43565089d618182ff71c5af"
+        "60 canonical backbone cells",
+        "120 target-surrogate directions",
+        "six replication settings"
       ],
       "outputs": [
-        "live task-bound PADataset inspection"
+        "360 method-direction results",
+        "Rule A/B/C 30-group selector results",
+        "full best-surrogate oracle"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Final robustness and frozen selector completion",
+          "result": "PASS",
+          "evidence": [
+            "DQNGuard U-F1 0.6975 ± 0.3056; KR 0.0557 ± 0.0090; OSR macro-F1 0.8037 ± 0.1375.",
+            "DQN-IDS-style U-F1 0.3106 ± 0.3477; KR 0.1782 ± 0.3042; OSR macro-F1 0.5579 ± 0.1449.",
+            "VarMax U-F1 0.7184 ± 0.2099; KR 0.1459 ± 0.0289; OSR macro-F1 0.7599 ± 0.0867.",
+            "Full best-surrogate oracle U-F1 0.9418 ± 0.0905; KR 0.0553 ± 0.0078; OSR macro-F1 0.9321 ± 0.0619.",
+            "Rules A, B, and C are complete across all 30 target×rep decisions."
+          ]
+        }
+      ],
       "resume_condition": null
     },
     {
-      "id": "stage00_baseline_provenance_recovery",
-      "status": "PLANNED",
+      "id": "surrogate_all_bc_gate_and_final_project_closeout",
+      "status": "IN_PROGRESS",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
-      "selected_surface": "workspace-shell",
+      "selected_surface": "github+workspace-shell+bounded-analysis",
       "inputs": [
-        "workspace_shell_bootstrap"
+        "repaired handoff PR #640 head 2bf07d297ba3ef5975337948dd2e958c3ab480bc",
+        "completed Rule A/B/C geometry",
+        "canonical 120-direction robustness table"
       ],
       "outputs": [
-        "machine-readable baseline provenance artifact",
-        "updated authoritative PADataset TASK.md"
+        "30 cross-fitted B/C expert choices",
+        "frozen deployable picker",
+        "final MTH602 tables/figures/text/provenance"
       ],
-      "validation": [],
-      "resume_condition": "workspace_shell_bootstrap validated."
+      "validation": [
+        {
+          "check": "Leakage-safe leave-one-target-out B/C gate and final closeout",
+          "result": "NOT_RUN",
+          "evidence": []
+        }
+      ],
+      "resume_condition": null
     },
     {
-      "id": "stage01_evidence_partition_design",
-      "status": "PLANNED",
-      "execution_owner": "chatgpt",
-      "selected_executor": "chatgpt",
-      "selected_surface": "github",
+      "id": "journal_surrogate_generation_future",
+      "status": "SUSPENDED",
+      "execution_owner": "future-journal-program",
+      "selected_executor": "not_authorized_for_mth602",
+      "selected_surface": "none",
       "inputs": [
-        "stage00_baseline_provenance_recovery"
+        "completed MTH602 picker baseline"
       ],
       "outputs": [
-        "exact A/B/C evidence partition designs"
+        "future synthetic/learned pseudo-unknown surrogate program"
       ],
-      "validation": [],
-      "resume_condition": "Stage 00 complete."
+      "validation": [
+        {
+          "check": "Separate journal authorization",
+          "result": "NOT_RUN",
+          "evidence": []
+        }
+      ],
+      "resume_condition": "Separate post-MTH602 authorization."
     }
   ],
   "checkpoints": [
     {
-      "id": "padataset-project-head",
+      "id": "repaired-surrogate-all-handoff",
       "kind": "git_commit",
-      "identity": "17e1147614f27702e43565089d618182ff71c5af",
+      "identity": "2bf07d297ba3ef5975337948dd2e958c3ab480bc",
       "required_for_resume": true,
       "evidence": [
-        "Authoritative PADataset MTH602 research branch head from project handoff."
+        "Workspace Control PR #640 repaired handoff head; both task files were read directly before takeover.",
+        "This current-schema capsule preserves its scientific state by exact provenance rather than copying legacy extension keys."
       ]
     },
     {
-      "id": "padataset-project-task",
-      "kind": "repository_artifact",
-      "identity": "docs/experiments/multisurrogate_dqnguard/TASK.md",
+      "id": "padataset-scientific-execution",
+      "kind": "git_commit",
+      "identity": "befe383fd67c8bca8d8ce370344b33c7e13cd52f",
       "required_for_resume": true,
       "evidence": [
-        "Owns the scientific stage plan, no-leakage contract, known-budget semantics, and evaluation requirements."
+        "PADataset execution checkpoint retained from the repaired handoff."
       ]
     },
     {
-      "id": "historical-evidence-checkout",
-      "kind": "runtime_git_observation",
-      "identity": "leaf2026-review-1571342865@b5a09cede6680b9e2a53eac244db4fbd7eaf76ec",
+      "id": "workspace-shell-execution-snapshot",
+      "kind": "git_commit",
+      "identity": "70bb62215d698044d0304b13dec27f3835e2a963",
       "required_for_resume": true,
       "evidence": [
-        "Lambda read-only preflight observed this checkout and its dirty working tree.",
-        "The 107 GB checkout contains the ignored/local MILCOM-era artifacts needed for Stage 00 and must not be cleaned, switched, reset, stashed, or copied wholesale."
+        "Current active task binds its unique workspace-control repository checkpoint to the reviewed execution SHA required by the snapshot-refresh contract."
+      ]
+    },
+    {
+      "id": "bc-meta-oracle-diagnostic",
+      "kind": "scientific_result",
+      "identity": "bc-meta-oracle-30-groups-2026-12-01",
+      "required_for_resume": true,
+      "evidence": [
+        "Retrospective diagnostic B/C meta-oracle: U-F1 0.9278 ± 0.0900, KR 0.0562 ± 0.0072, OSR macro-F1 0.9163 ± 0.0621.",
+        "It is 0.0140 U-F1 below the full four-surrogate oracle, closes 94.3% of the available oracle gap, and chooses B/C 15/15."
       ]
     }
   ],
   "artifacts": [],
   "validation": [
     {
-      "check": "Live PADataset Workspace Shell binding",
+      "check": "Final robustness dataset",
+      "result": "PASS",
+      "evidence": [
+        "60 backbone cells, 120 target-surrogate directions, and 360 method-direction results are complete."
+      ]
+    },
+    {
+      "check": "Frozen Rule A/B/C comparison",
+      "result": "PASS",
+      "evidence": [
+        "Rule A selected U-F1 0.8289, KR 0.0580, OSR macro-F1 0.8585, mean regret 0.1129, top-1 10/30, top-2 22/30.",
+        "Rule B selected U-F1 0.8534 ± 0.1510, KR 0.0571, OSR macro-F1 0.8707, mean regret 0.0884, top-1 10/30, top-2 22/30.",
+        "Rule C selected U-F1 0.8285 ± 0.1789, KR 0.0549, OSR macro-F1 0.8532, mean regret 0.1133, median regret 0.0134, top-1 12/30, top-2 19/30."
+      ]
+    },
+    {
+      "check": "Surrogate-all B/C cross-fitted gate",
       "result": "NOT_RUN",
       "evidence": []
     },
     {
-      "check": "Stage 00 baseline provenance artifact",
+      "check": "Final MTH602 package",
       "result": "NOT_RUN",
       "evidence": []
     }
   ],
   "blockers": [
-    "Parent Workspace Shell implementation is validated at execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8, but this task still returns TASK_NOT_FOUND through the live trusted authority snapshot. No PADataset read or research execution is permitted until the authority refresh completes."
+    "Direct Workspace Shell use is waiting on live deployment of reviewed runtime 70bb62215d698044d0304b13dec27f3835e2a963; the prior call reached the launcher and failed with EVIDENCE_MOUNTPOINT_MISSING. GitHub-based scientific recovery remains available."
   ],
   "remaining_work": [
-    "Apply the validated parent authority refresh and prove this task is visible through Workspace Shell.",
-    "Verify clean PADataset execution HEAD is 17e1147614f27702e43565089d618182ff71c5af and historical evidence is mounted read-only.",
-    "Recover baseline CSVs, evaluator summaries, run directories, configs, checkpoints, cache identities, and calibration/evaluator settings.",
-    "Persist machine-readable Stage 00 provenance in PADataset and update its authoritative task.",
-    "Proceed to Stage 01 only after the provenance gate closes."
+    "Complete the reviewed Workspace Shell runtime activation and rerun the failed MTH602 shell call.",
+    "Assemble the canonical 30-row B/C gate dataset from allowed-side Rule A/B/C and geometry features plus retrospective B-won/C-won training labels.",
+    "Run outer leave-one-target-out deterministic one/two-threshold and tiny rule-list gates with training-target-only tuning; use inner target blocking where practical.",
+    "Only if needed, test a shallow decision tree and then a strongly regularized logistic gate under the same outer folds.",
+    "Freeze the simplest defensible gate under the stop rule and compute final metrics, paired uncertainty, regret/rank/tail suppression, figures, methods/results/discussion/limitations/provenance, and Future Work."
   ],
-  "next_safe_action": "After the parent live upgrade reports LOCAL_TASK_AUTHORITY=PASS, verify this task through ChatGPT Workspace Shell and verify PADataset exact HEAD 17e1147614f27702e43565089d618182ff71c5af. Only then begin Stage 00 read-only provenance recovery from the clean execution snapshot and untouched historical evidence checkout leaf2026-review-1571342865@b5a09cede6680b9e2a53eac244db4fbd7eaf76ec.",
+  "next_safe_action": "First finish the reviewed Workspace Shell runtime activation and verify the MTH602 task can execute past the prior EVIDENCE_MOUNTPOINT_MISSING boundary. Then build the canonical 30-group surrogate-all B/C gate dataset and run leakage-safe leave-one-target-out deterministic gate experiments; do not use target outcomes in inference or tuning.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell",
-  "notes": "This capsule is a Workspace Shell authority mirror only. It must not supersede or rewrite the PADataset scientific task.\n\n2026-11-10 fresh-chat gate result: refreshed Workspace Shell schema/transport are healthy, but this task returns TASK_NOT_FOUND because the independent trusted authority snapshot was not refreshed by the prior multirepo deployment. Parent candidate ce19452c644599bda23f6e3766c9390fa0d906db addresses that defect.\n\n2026-11-10 parent validation: the independent authority/execution repair passed the 548-test Python repository suite (1 intentional skip) at authority-state head 0af55c4af8c5d3cb8c753b1fee9944bdfa11bf64. The remaining blocker is live authority deployment and task visibility, not repository implementation.\n\n2026-11-10 rerun hardening: parent execution candidate 1a9a24fc1bc6e5cda2984e296151a378138600c8 safely handles the already-mounted historical evidence bind and is repository-validated; live task visibility remains the gate."
+  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. The live Workspace Control projection may still show obsolete workspace_shell_bootstrap state until the authority snapshot is refreshed; the previously persisted event 84bc3e82-d19d-4cee-a579-bba059fcf2c8 was UNDECIDED and must not be treated as an authoritative mutation.\n\nRule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work."
 }
