@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator instruction in current ChatGPT session",
-  "current_stage": "correct_second_review_blockers",
+  "current_stage": "post_merge_temp_path_hotfix",
   "acceptance_criteria": [
     "workspace_control_query_status reads from an independently identified task-state root rather than the writable candidate mirror root.",
     "The active task-state snapshot is exact-SHA bound, immutable to the MCP service identity, atomically switchable, rollback-capable, and reported by production health/verification.",
@@ -30,8 +30,8 @@
       "intent": "mutate",
       "base_sha": "f65cb5dd12270ce77591e4df6b49ea9db64e5cf5",
       "remote": {
-        "branch": "workspace-frontdoor-task-state-refresh-v1",
-        "checkpoint_sha": "ae25cd865a893808733fe38a505539bc9e42824a",
+        "branch": "workspace-frontdoor-task-state-temp-path-hotfix-v1",
+        "checkpoint_sha": "e83b0a325fba4f8a07b9bd7d752ea45650424530",
         "verified": true
       },
       "local": null,
@@ -116,7 +116,7 @@
     },
     {
       "id": "correct_review_blockers",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -174,7 +174,7 @@
     },
     {
       "id": "correct_second_review_blockers",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -206,7 +206,7 @@
     },
     {
       "id": "fresh_independent_authority_sensitive_rereview_v2",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "independent-reviewer",
       "selected_executor": null,
       "selected_surface": "github",
@@ -216,8 +216,37 @@
       "outputs": [
         "NO_BLOCKING_FINDING or actionable blockers bound to exact head/tree/blobs"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Fresh independent second-corrected review",
+          "result": "PASS",
+          "evidence": [
+            "Request 7319476401 reviewed exact head 655c781982dd7728270f3cf4314ef445ea60b3e5 / tree 332b486e64ad25803029dd2aee761b691ac7f940.",
+            "Disposition 7319583476 = NO_BLOCKING_FINDING; consumption receipt 7319587702 bound the exact reviewed head.",
+            "Validation 46704210983 / job 142845722848 SUCCESS with 19/19 front-door tests PASS."
+          ]
+        }
+      ],
       "resume_condition": "Second-corrected exact-head validation succeeds."
+    },
+    {
+      "id": "post_merge_temp_path_hotfix",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "Merged PR #747 commit dfabe0d3fab352ec256dfeb5782d0bd20625e0a5 with exact reviewed tree 332b486e64ad25803029dd2aee761b691ac7f940",
+        "Pre-deploy exact blob inspection of refresh_task_state_snapshot_v1.sh blob 86882e08d1d0934905f968fadcea5fe50bde7a8a",
+        "Observed literal NEXT=...tmp.$ despite intended tmp.$$"
+      ],
+      "outputs": [
+        "restore per-process unique temp snapshot suffix .tmp.$$",
+        "regression proving stale literal .tmp.$ does not block refresh",
+        "fresh exact-head validation and authority-sensitive review before any production deployment"
+      ],
+      "validation": [],
+      "resume_condition": null
     },
     {
       "id": "deploy_and_accept",
@@ -235,7 +264,7 @@
         "live QUERY_STATUS acceptance"
       ],
       "validation": [],
-      "resume_condition": "Second-corrected fresh independent review is consumed with NO_BLOCKING_FINDING."
+      "resume_condition": "Post-merge temp-path hotfix is exact-head validated, freshly independently reviewed with NO_BLOCKING_FINDING, merged, and the resulting merge tree is verified equal to the reviewed tree."
     }
   ],
   "checkpoints": [
@@ -278,6 +307,18 @@
         "Second-corrected implementation checkpoint ae25cd865a893808733fe38a505539bc9e42824a contains both integrity blocker fixes.",
         "Front-door package validation on run 46704023184 passed the source TOCTOU and corrupted-reuse regressions.",
         "Next operation: synchronize handoff, require one full exact-head validation, then issue a new authority-sensitive review request."
+      ]
+    },
+    {
+      "id": "post-merge-predeploy-hotfix",
+      "kind": "predeploy_integrity_check",
+      "identity": "dfabe0d3fab352ec256dfeb5782d0bd20625e0a5",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #747 merged successfully and merge tree exactly matched reviewed tree.",
+        "Pre-deploy blob sanity check detected literal .tmp.$ in reviewed refresh operator.",
+        "Root cause: authoring replacement-string semantics collapsed intended $$ to a single $.",
+        "Production deployment was stopped before any runtime mutation."
       ]
     }
   ],
@@ -368,15 +409,15 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Run one full Workspace Control Validation on the final second-corrected task/handoff synchronization head.",
-    "Create a new automated authority-sensitive review request bound to that exact final head/tree/blobs and obtain a fresh independent review.",
-    "Merge only the exact reviewed head after NO_BLOCKING_FINDING is consumed.",
+    "Open and validate the minimal temp-path hotfix PR from workspace-frontdoor-task-state-temp-path-hotfix-v1.",
+    "Obtain fresh independent authority-sensitive review of the exact hotfix head and consume the disposition.",
+    "Merge only the exact reviewed hotfix head and verify merge-tree identity.",
     "Deploy the reviewed front-door runtime while preserving candidate-write state; bootstrap/refresh the exact task-state snapshot and verify persistent services against the expected SHA.",
     "Refresh the existing ChatGPT Workspace Control app tools because QUERY_STATUS adds task_state_sha; preserve app identity.",
     "Verify live QUERY_STATUS returns current MTH602 state plus the exact active task_state_sha."
   ],
-  "next_safe_action": "After synchronizing this JSON/Markdown handoff, require full exact-head Workspace Control Validation on the second-corrected PR #747 head. If SUCCESS, issue a new automated authority-sensitive review request for that exact head and obtain a fresh independent disposition before merge or production mutation.",
+  "next_safe_action": "Open the minimal post-merge temp-path hotfix PR, run full exact-head validation including the stale-literal-temp regression, then obtain fresh independent authority-sensitive review before any production deployment.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Production remains unchanged. First review blockers were fixed and confirmed fixed by second review. Second review (request 7318994224, disposition 7319331894) found two exact-SHA integrity blockers, now corrected on the branch via immutable Git-object materialization, full existing-snapshot rehash, crash-durable publication, and targeted CI regressions. No merge or live front-door mutation has occurred."
+  "notes": "PR #747 is merged as dfabe0d3fab352ec256dfeb5782d0bd20625e0a5 with the exact reviewed tree. Production remains unchanged because pre-deploy exact-blob inspection found the refresh operator's temp snapshot suffix rendered as literal .tmp.$ rather than .tmp.$$. A minimal hotfix restores process-unique temp paths and adds a regression that leaves a stale literal .tmp.$ directory in place and requires refresh to succeed."
 }
