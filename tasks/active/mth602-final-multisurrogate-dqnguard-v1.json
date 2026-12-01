@@ -53,8 +53,8 @@
       "intent": "mutate",
       "base_sha": "4469009659182c8c2f4d12d727e556f2a2995fc9",
       "remote": {
-        "branch": "workspace-shell-candidate-evidence-current-v1",
-        "checkpoint_sha": "4469009659182c8c2f4d12d727e556f2a2995fc9",
+        "branch": "main",
+        "checkpoint_sha": "70bb62215d698044d0304b13dec27f3835e2a963",
         "verified": true
       },
       "local": null,
@@ -1476,6 +1476,14 @@
         "Run #101 / 44180560029 completed SUCCESS after one deterministic serialization repair; artifact 14372803489 digest sha256:c72fe383cdfd03ffb96eb3dda632ff1f27325066e109542e9a2209ff383423ea.",
         "Winner PA3|gap_variance_equal|scale=2 is frozen entirely from off-diagonal pseudo-open development evidence; target quarantine and known-only thresholding verified.",
         "Final PA2 unknown-F1=0.17829822290220076 and AUROC=0.8637250281879134 are descriptive only."
+      ]
+    },
+    {
+      "check": "Workspace Shell snapshot-refresh execution binding",
+      "result": "PASS_CANDIDATE_STATE",
+      "evidence": [
+        "MTH602 remains IN_PROGRESS and now binds its unique workspace-control remote checkpoint to current reviewed execution SHA 70bb62215d698044d0304b13dec27f3835e2a963.",
+        "This aligns the task capsule with refresh_workspace_control_snapshots_v1.sh preflight and does not change scientific state, PADataset execution SHA, selector protocol, or target firewall."
       ]
     }
   ],
