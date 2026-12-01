@@ -605,3 +605,14 @@ Report B-vs-C expert-choice accuracy; selected U-F1/KR/OSR mean±SD/95% CI; pair
 **MTH602 stop rule:** if a leakage-safe simple gate reaches about **≥0.90 U-F1 at ≤0.06 KR** and materially suppresses Rule-C tail failures, freeze it and stop selector invention for the final project. A direct four-way surrogate-all classifier/ranker is secondary exploration only and should not displace the simpler B/C gate without leakage-safe improvement.
 
 After freezing the picker, finish the final-project tables/figures/methods/results/discussion/provenance and Future Work. Synthetic/generated surrogate experiments remain journal continuation, not MTH602 execution.
+
+
+## Workspace Shell execution snapshot binding — 2026-12-01
+
+The repaired scientific handoff is unchanged. Its Workspace Shell infrastructure binding is refreshed so this active task now points to the current reviewed workspace-control execution snapshot:
+
+- workspace-control execution SHA: `70bb62215d698044d0304b13dec27f3835e2a963`
+- task status: `IN_PROGRESS`
+- snapshot-refresh contract: the unique `workspace-control` remote checkpoint equals the requested execution SHA
+
+This is an infrastructure/provenance binding only. It does not change PADataset scientific authority, selector metrics, the target firewall, or the surrogate-all B/C gate protocol.
