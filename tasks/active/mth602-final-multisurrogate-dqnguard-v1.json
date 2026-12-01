@@ -105,13 +105,36 @@
       "outputs": [
         "30 cross-fitted B/C expert choices",
         "frozen deployable picker",
-        "final MTH602 tables/figures/text/provenance"
+        "final MTH602 tables/figures/text/provenance",
+        "canonical 30-group B/C gate dataset assembled from 120 frozen candidate directions",
+        "frozen leakage-safe Rule-B-margin B/C meta-gate",
+        "cross-fitted 30-decision evaluation",
+        "MTH602 stop-rule decision: STOP selector invention and proceed to final-project closeout"
       ],
       "validation": [
         {
           "check": "Leakage-safe leave-one-target-out B/C gate and final closeout",
           "result": "NOT_RUN",
           "evidence": []
+        },
+        {
+          "check": "Leakage-safe frozen B/C gate stop-rule evaluation",
+          "result": "PASS",
+          "evidence": [
+            "Outer leave-one-target-out evaluation over PA1, PA2, PA3, PA4, PA8; 6 held-out groups per target; 30 total cross-fitted decisions.",
+            "Frozen gate feature is target-blind Rule-B top1-minus-top2 confidence_geometry_score margin over all four surrogate candidates.",
+            "Gate semantics: TRUST_RULE_C when Rule-B margin >= training-fold threshold; otherwise TRUST_RULE_B.",
+            "Fold thresholds were 43.119873 (hold PA1), 39.370673 (hold PA2), 39.370673 (hold PA3), 39.370673 (hold PA4), 37.094547 (hold PA8). Final refit threshold on all historical groups is 39.37067277177854 and reproduces all 30 cross-fitted decisions.",
+            "Cross-fitted expert-choice accuracy 24/30 = 80.0% (22/28 = 78.6% on true B/C disagreements).",
+            "Selected DQNGuard U-F1 0.910396 ± 0.109285; 95% t CI [0.869588, 0.951204].",
+            "Selected KR 0.056167 ± 0.006046; 95% t CI [0.053910, 0.058425].",
+            "Selected OSR macro-F1 0.903917 ± 0.071835; 95% t CI [0.877093, 0.930740].",
+            "Mean/median/worst U-F1 regret = 0.031426 / 0.000000 / 0.294674; selected top-1 18/30 and top-2 24/30.",
+            "Paired U-F1 improvement: +0.056960 vs Rule B, +0.081894 vs Rule C, +0.212871 vs uniform-random/all-surrogate expectation.",
+            "Gate closes 87.14% of the full four-surrogate oracle gap from random and 76.56% of the Rule-B to B/C-meta-oracle gain; only 0.017438 U-F1 remains to retrospective B/C meta-oracle.",
+            "All 7 cases where Rule C loses to Rule B by >=0.10 U-F1 are demoted to Rule B. PA2 is TRUST_RULE_B on 6/6 reps, eliminating its Rule-C catastrophic tail including p0t1 delta -0.668978. PA4 p0t1 delta -0.584405 is also demoted to B.",
+            "MTH602 stop rule is met: U-F1 >= ~0.90, KR <= 0.06, and Rule-C catastrophic failures are materially suppressed. Tree/logistic gates are therefore not executed."
+          ]
         }
       ],
       "resume_condition": null
@@ -187,6 +210,18 @@
         "Live Workspace Control query returns surrogate_all_bc_gate_and_final_project_closeout.",
         "Workspace Shell receipt job-4dd6304a-517e-4fe1-95ec-4d9d5bd3c7a1 verified PADataset HEAD befe383fd67c8bca8d8ce370344b33c7e13cd52f with clean source and empty cleanup."
       ]
+    },
+    {
+      "id": "bc-gate-frozen-stop-rule-2026-12-01",
+      "kind": "scientific_freeze",
+      "identity": "rule-b-margin-gate-v1",
+      "required_for_resume": true,
+      "evidence": [
+        "30-group outer leave-one-target-out cross-fit completed with no target outcomes used at inference.",
+        "Frozen final rule: TRUST_RULE_C iff Rule-B top1-minus-top2 margin >= 39.37067277177854; else TRUST_RULE_B.",
+        "Cross-fitted U-F1=0.9103961213087348, KR=0.056167271940118946, OSR macro-F1=0.9039167075076544.",
+        "Stop rule met; no tree/logistic selector exploration is permitted for MTH602 closeout."
+      ]
     }
   ],
   "artifacts": [],
@@ -229,14 +264,13 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Assemble the canonical 30-row B/C gate dataset from allowed-side Rule A/B/C scores/ranks, B/C confidence margins, cross-ranks, normalized strengths, P1-drop, top-two-gap-drop, entropy-rise, centroid-margin, feature-distance, feature-boundary, surrogate/known-distance ratio, and allowed known/surrogate validation quantities.",
-    "Run outer leave-one-target-out deterministic one-threshold, two-threshold, and tiny rule-list gates with all tuning/model choice restricted to the four training targets; use inner target blocking where practical.",
-    "Only if deterministic rules materially underperform, test a tightly depth-constrained decision tree, then a strongly regularized logistic gate under the same outer folds.",
-    "Freeze the simplest leakage-safe gate that satisfies or best approaches the MTH602 stop rule and compute final U-F1/KR/OSR uncertainty, paired gains, oracle-gap closure, rank/regret, per-target/per-rep behavior, switching, seed responsiveness, and catastrophic-tail suppression.",
-    "Produce the final MTH602 tables, figures, methods, results/discussion, limitations, exact provenance/reproducibility, and Future Work; do not run generated/synthetic-surrogate experiments."
+    "Persist the canonical machine-readable 120-candidate table, 30 cross-fitted gate decisions, and frozen gate summary into PADataset research artifacts.",
+    "Produce robustness table/figures, Rule A/B/C comparison, frozen B/C gate comparison, picker regret/rank figure, and seed-responsiveness/choice figure.",
+    "Produce the final DQNGuard vs DQN-IDS vs VarMax vs random vs Rule A/B/C vs frozen gate vs oracle comparison.",
+    "Write final methods, results/discussion, limitations, exact provenance/reproducibility, and Future Work for the MTH602 package; generated/synthetic-surrogate experiments remain deferred."
   ],
-  "next_safe_action": "Build the canonical 30-group surrogate-all B/C gate dataset from target-blind allowed-side evidence and immediately run leakage-safe outer leave-one-target-out deterministic gate experiments. Do not use target outcomes in inference or tuning; target U-F1/KR/OSR are evaluation labels only after each held-out fold is frozen.",
+  "next_safe_action": "Freeze Rule-B-margin gate v1 and proceed directly to MTH602 final-project closeout. Do not run the shallow tree, logistic gate, direct four-way surrogate-all classifier/ranker, or generated/synthetic-surrogate experiments. Persist canonical gate artifacts, then build final tables/figures and report text.",
   "last_executor": "chatgpt",
-  "last_surface": "github+workspace-shell",
-  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate."
+  "last_surface": "github+workspace-shell+artifact-analysis",
+  "notes": "Repaired scientific handoff provenance: workspace-control PR #640 exact head 2bf07d297ba3ef5975337948dd2e958c3ab480bc. Rule C is high-upside/heavy-tail: PA1 is 6/6 oracle with mean regret 0; PA2 is 0/6 with mean regret 0.2982; PA3 1/6 mean regret 0.0484; PA4 5/6 mean regret 0.0974; PA8 0/6 mean regret 0.1226. Rule B and Rule C are strongly complementary. The deployable experiment is a target-blind B-vs-C expert gate using complete four-surrogate allowed-side evidence, not a direct target-aware picker.\n\nMTH602 stop rule: if a leakage-safe simple gate reaches approximately U-F1 >= 0.90 and KR <= 0.06 while materially suppressing Rule-C catastrophic failures, freeze it and stop selector invention. Direct four-way surrogate-all is secondary only. Synthetic/generated surrogate work is journal-only Future Work.\n\n2026-12-01 execution recovery: the Workspace Control front door now serves the current surrogate_all_bc_gate_and_final_project_closeout stage, and Workspace Shell independently verified PADataset at befe383fd67c8bca8d8ce370344b33c7e13cd52f. Infrastructure is no longer a scientific blocker; proceed directly with the leakage-safe 30-group B/C gate.\n\n2026-12-01 surrogate-all B/C gate result: the simplest predeclared Rule-B confidence-margin gate met the MTH602 stop rule under outer leave-one-target-out cross-fitting. Frozen final refit threshold = 39.37067277177854; TRUST_RULE_C at/above threshold, otherwise TRUST_RULE_B. Cross-fitted U-F1 0.910396, KR 0.056167, OSR macro-F1 0.903917. Selector invention is frozen; final-project closeout is now the only scientific work."
 }
