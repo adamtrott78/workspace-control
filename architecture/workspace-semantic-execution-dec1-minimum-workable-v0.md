@@ -11,7 +11,7 @@ It is **not** a declaration that every historical November production-readiness 
 - Ordinary Chat compatibility: `workspace-chat-executor-compatibility-v1` is COMPLETE with `PROMOTE_V0`; frozen GPT-5.6 baseline and GPT-6 ordinary-Chat candidate both scored 20/20 with zero critical failures.
 - Instant front door: production Workspace Control MCP read/write path is live. Task submissions and control decisions persist as `UNDECIDED` candidates and never manufacture execution authority.
 - Durable semantic kernel/scheduler: recursive decomposition, fan-in, waits, generation fencing, deterministic packet compilation, mixed deterministic + persistent-Instant routing, PostgreSQL recovery, immutable candidate intake and independent validation are repository-validated.
-- Human Instant transport: accepted A7 Operator Bridge frontend uses `Ctrl+Space -> Ctrl+V -> Enter`; it does not scrape ChatGPT DOM/content and does not synthesize typing/submission.
+- Human Instant transport: the authoritative accepted Operator successor is commit `33ef885354ada6522e7f2e482dd164c78e01c2ff` from merged PR #679. Its physically accepted UX is `Ctrl+Space -> Ctrl+V -> human Enter -> immediate Firefox minimize`; READY is notification-only/no focus steal, and Ctrl+Space while awaiting durable ACK must not refocus Firefox. It does not scrape ChatGPT DOM/content or synthesize typing/submission.
 - Live mixed workflow: E3-A10 proved Instant + deterministic execution, persistent-session replacement, stale-result fencing and final validated completion.
 - Subscription Codex: final calibration run `46736470361` passed with exactly one read-only low-reasoning model action, strict trace PASS, job-scoped ChatGPT Plus auth, no API key, redacted receipt and credential cleanup.
 
@@ -73,7 +73,7 @@ it does not touch benchmark/control state.
 
 ### B. General Windows launcher
 
-Add `wop-live <accepted-sha>` so the accepted A7 frontend can connect directly to the persistent production Operator Bridge URL. The exact reviewed SHA is mandatory; bare `wop-live` fails closed and must never resolve a moving branch head. The launcher must materialize the exact reviewed SHA into a unique standalone Git repository under the controlled LiveExecutions root and execute only there. The mutable DevCheckout may supply only the origin URL; its working tree, Git config, hooks, ignored files, and build outputs are never reused. The isolated repository must bind the expected SHA, disable repository hooks/autocrlf, reject tracked/untracked/ignored pre-existing inputs, preserve the accepted A7 blob, reject pre-existing helper output, and clear mutable live tool cache state before A7 rebuilds/starts.
+Use `wop-live <accepted-sha>` so the accepted PR #679 Operator successor can connect directly to the persistent production Operator Bridge URL. The exact reviewed SHA is mandatory; bare `wop-live` fails closed and must never resolve a moving branch head. The launcher must materialize the exact reviewed SHA into a unique standalone Git repository under the controlled LiveExecutions root and execute only there. The mutable DevCheckout may supply only the origin URL; its working tree, Git config, hooks, ignored files, and build outputs are never reused. The isolated repository must bind the expected SHA, disable repository hooks/autocrlf, reject tracked/untracked/ignored pre-existing inputs, preserve the reviewed successor frontend binding, reject pre-existing helper output, and clear mutable live tool cache state before the successor rebuilds/starts.
 
 It must **not** launch D4/E1/E2/E3 benchmark orchestrators.
 
@@ -81,7 +81,7 @@ Expected operator lifecycle:
 - `wop-self-test <accepted-sha>`
 - `wop-live <accepted-sha>`
 - `wop-status`
-- normal work: `Ctrl+Space -> Ctrl+V -> Enter`
+- normal work: `Ctrl+Space -> Ctrl+V -> Enter`; after the human Enter reaches ChatGPT, Firefox minimizes automatically. A later Ctrl+Space checks for new work; pending durable ACK must not refocus Firefox.
 - `wop-down`
 
 ### C. Scheduler-facing Codex job adapter
@@ -111,3 +111,7 @@ Minimum workable v0 is operational when one ordinary Instant supervisor interact
 6. optionally routes one bounded programmatic leaf through the queued subscription-Codex adapter;
 7. reaches durable terminal state with no paid API fallback and no authority widening.
 
+
+## Dec-2 frontend lineage correction
+
+The Dec-1 promotion incorrectly froze historical A7 even though merged PR #679 had already accepted successor `33ef885354ada6522e7f2e482dd164c78e01c2ff` after physical Windows acceptance. The corrective production lineage restores that successor's source/test semantics while retaining the newer persistent semantic backend and exact-SHA `wop-live` isolation. The only intentional launcher adaptation is replacing the nested generated `run-web-ext.cmd` boundary with direct pinned Node 24 -> pinned `web-ext` 10.8.0 JavaScript execution; the accepted human-input and browser-safety semantics remain unchanged.

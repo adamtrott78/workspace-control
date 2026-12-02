@@ -22,6 +22,26 @@ public sealed record WorkloadStatusPresentation(
     string ReadyLabel,
     string SentUnconfirmedLabel)
 {
+    public static bool BecameReady(
+        WorkloadStatusSnapshot previous,
+        WorkloadStatusSnapshot current)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(current);
+        ValidateCounters(previous);
+        ValidateCounters(current);
+
+        return previous.ReadyManualCycles == 0 &&
+            current.ReadyManualCycles > 0;
+    }
+
+    public static bool NoActionMayMinimize(WorkloadStatusSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ValidateCounters(snapshot);
+        return snapshot.ReadyManualCycles == 0 && snapshot.SentUnconfirmed == 0;
+    }
+
     public static WorkloadStatusPresentation Project(
         bool bridgeEnabled,
         WorkloadStatusSnapshot snapshot,
@@ -30,12 +50,7 @@ public sealed record WorkloadStatusPresentation(
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentException.ThrowIfNullOrWhiteSpace(schedulerHotkey);
 
-        if (snapshot.ReadyManualCycles < 0 || snapshot.SentUnconfirmed < 0)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(snapshot),
-                "Workload counters must be non-negative.");
-        }
+        ValidateCounters(snapshot);
 
         var readyLabel = $"Ready now: {snapshot.ReadyManualCycles}";
         var sentLabel = $"Sent / unconfirmed: {snapshot.SentUnconfirmed}";
@@ -80,5 +95,15 @@ public sealed record WorkloadStatusPresentation(
             "Nothing needs service",
             readyLabel,
             sentLabel);
+    }
+
+    private static void ValidateCounters(WorkloadStatusSnapshot snapshot)
+    {
+        if (snapshot.ReadyManualCycles < 0 || snapshot.SentUnconfirmed < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(snapshot),
+                "Workload counters must be non-negative.");
+        }
     }
 }

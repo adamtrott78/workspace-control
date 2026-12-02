@@ -243,7 +243,7 @@ try {
 
       $liveInputs = [ordered]@{
         "operator-bridge/tools/run-live-wop.ps1" = "WOP_LIVE_WRAPPER_WORKTREE_MISMATCH"
-        "operator-bridge/tools/workspace-operator-dev.ps1" = "WOP_LIVE_A7_WORKTREE_MISMATCH"
+        "operator-bridge/tools/workspace-operator-dev.ps1" = "WOP_LIVE_FRONTEND_WORKTREE_MISMATCH"
       }
       foreach ($entry in $liveInputs.GetEnumerator()) {
         $relative = [string]$entry.Key
@@ -264,9 +264,9 @@ try {
         }
       }
 
-      $acceptedA7 = (git -C $ExecutionRoot rev-parse ($actual + ":operator-bridge/tools/workspace-operator-dev.ps1")).Trim().ToLowerInvariant()
-      if ($LASTEXITCODE -ne 0 -or $acceptedA7 -ne "ac035d2fc898274c32cad43954ce44c15b198207") {
-        throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_A7:$acceptedA7"
+      $acceptedFrontend = (git -C $ExecutionRoot rev-parse ($actual + ":operator-bridge/tools/workspace-operator-dev.ps1")).Trim().ToLowerInvariant()
+      if ($LASTEXITCODE -ne 0 -or $acceptedFrontend -ne "ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a") {
+        throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_SUCCESSOR:$acceptedFrontend"
       }
 
       $helper = Join-Path $ExecutionRoot "operator-bridge\src\WorkspaceOperator\bin\Release\net10.0-windows\WorkspaceOperator.exe"

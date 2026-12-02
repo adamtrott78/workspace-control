@@ -120,7 +120,7 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("WOP_CHECKOUT_TREE_UNAVAILABLE", text)
         self.assertIn("WOP_LIVE_SHA_REQUIRED", text)
         self.assertIn("WOP_LIVE_EXACT_FETCH_FAILED", text)
-        self.assertIn("WOP_LIVE_A7_WORKTREE_MISMATCH", text)
+        self.assertIn("WOP_LIVE_FRONTEND_WORKTREE_MISMATCH", text)
         self.assertIn("WOP_LIVE_WRAPPER_WORKTREE_MISMATCH", text)
         self.assertIn('hash-object ("--path=" + $relative)', text)
         self.assertIn("git init $ExecutionRoot", text)
@@ -135,15 +135,15 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertNotIn("WOP_LIVE_BRANCH_FETCH_FAILED", text)
         self.assertNotIn("WOP_LIVE_BRANCH_HEAD_UNAVAILABLE", text)
 
-    def test_wop_live_reuses_accepted_a7_frontend_without_benchmark_harness(self):
+    def test_wop_live_reuses_accepted_successor_frontend_without_benchmark_harness(self):
         text = LIVE_WOP.read_text(encoding="utf-8")
-        self.assertIn("ac035d2fc898274c32cad43954ce44c15b198207", text)
+        self.assertIn("ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a", text)
         self.assertIn("workspace-operator-dev.ps1", text)
         self.assertIn("-OperatorBridgeUrl $OperatorBridgeUrl", text)
         self.assertIn("/operator-bridge/v1/status", text)
         self.assertIn("WOP_LIVE_ONLINE=PASS", text)
         self.assertIn("WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS", text)
-        self.assertIn("WOP_LIVE_A7_WORKTREE_MISMATCH", text)
+        self.assertIn("WOP_LIVE_FRONTEND_WORKTREE_MISMATCH", text)
         self.assertIn("WOP_LIVE_WRAPPER_WORKTREE_MISMATCH", text)
         self.assertIn("hash-object", text)
         self.assertIn("WOP_LIVE_EXECUTION_WORKTREE_DIRTY", text)
@@ -156,6 +156,22 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("--ignored", text)
         self.assertNotIn("run-stage12-wop.ps1", text)
         self.assertNotIn("run-research-iterate-e", text)
+
+    def test_accepted_successor_enter_minimize_and_direct_webext_launch_are_preserved(self):
+        dev = DEV_RUNTIME.read_text(encoding="utf-8")
+        tray = (ROOT / "operator-bridge/src/WorkspaceOperator/Windows/TrayApplicationContext.cs").read_text(encoding="utf-8")
+        gate = (ROOT / "operator-bridge/src/WorkspaceOperator/Windows/Hotkey/HumanSubmitConfirmationGate.cs").read_text(encoding="utf-8")
+        self.assertIn("_humanSubmitConfirmation.Confirmed += HumanSubmitConfirmed", tray)
+        self.assertIn("ProcessHumanSubmitUiEffects();", tray)
+        self.assertIn("MinimizeAfterHumanSubmit()", tray)
+        self.assertIn("New worker action ready — press Ctrl+Space to service.", tray)
+        self.assertIn("public event EventHandler? Confirmed;", gate)
+        self.assertIn("Confirmed?.Invoke(this, EventArgs.Empty);", gate)
+        self.assertIn("--self-contained true", dev)
+        self.assertIn("WORKSPACE_OPERATOR_BROWSER_ADAPTER_CONNECTED=PASS", dev)
+        self.assertIn('Start-Process -FilePath $nodeExe -ArgumentList $webExtArgs', dev)
+        self.assertIn('$env:WEB_EXT_CONFIG_DISCOVERY = "false"', dev)
+        self.assertNotIn("run-web-ext.cmd", dev)
 
     def test_dedicated_firefox_launchers_suppress_session_restore(self):
         dev = DEV_RUNTIME.read_text(encoding="utf-8")

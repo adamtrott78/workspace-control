@@ -60,3 +60,12 @@ Start from the normal workspace-control root route.
 Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
 Do not rely on previous conversation state.
 Follow the capsule's next_safe_action.
+
+
+## 2026-12-02 accepted frontend lineage correction
+
+- Authoritative latest physically accepted frontend: `33ef885354ada6522e7f2e482dd164c78e01c2ff` (merged PR #679 acceptance record).
+- Required UX: Ctrl+Space foreground/service -> Ctrl+V -> human Enter -> immediate Firefox minimize; READY notification does not steal focus; pending durable ACK does not refocus Firefox.
+- PR #753 accidentally promoted frozen A7 instead; this is the source of the observed UX regression.
+- Dec-2 one-shot activation attempt timed out before worker result and rolled back cleanly: `DEC2_INSTANT_V0_ROLLBACK=PASS`.
+- Repair branch: `repair-accepted-operator-successor-v1`; no live runtime mutation is authorized by the repair itself.
