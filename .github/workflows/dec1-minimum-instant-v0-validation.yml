@@ -58,6 +58,8 @@ jobs:
             tests/test_workspace_semantic_execution_backend_operator_server.py \
             tests/test_workspace_semantic_execution_backend_worker_results.py \
             tests/test_workspace_semantic_execution_backend_production_scheduler.py \
+            tests/test_workspace_semantic_execution_backend_git_candidate_reader.py \
+            tests/test_workspace_semantic_execution_backend_persistent_service.py \
             tests/test_workspace_semantic_execution_programmatic_token_economy.py
 
   operator-frontend:

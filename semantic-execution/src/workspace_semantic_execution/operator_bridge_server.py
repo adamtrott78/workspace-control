@@ -105,7 +105,10 @@ def build_operator_bridge_server(
         config.postgres_dsn,
         state_key=config.state_key,
     )
-    event_ledger = PostgresEventLedger(config.postgres_dsn)
+    event_ledger = PostgresEventLedger(
+        config.postgres_dsn,
+        state_key=config.state_key,
+    )
     runtime = RuntimeCoordinator(
         state_store=state_store,
         event_ledger=event_ledger,

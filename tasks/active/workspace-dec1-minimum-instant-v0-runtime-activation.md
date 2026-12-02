@@ -23,28 +23,29 @@ Create and consume a separate exact activation authority for the merged Dec-1 mi
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: workspace-dec1-minimum-instant-v0-runtime-activation
-- Remote checkpoint: 93c1eebea4bf1ffdbe35fc15ee9f570e25bba555
+- Remote branch: dec1-instant-v0-persistent-runtime-wiring
+- Remote checkpoint: 11eb6df06a733c1601863c0f2a12517cc0843946
 - Remote verified: true
 
 ## Next safe action
 
-Validate the task-materialization PR and obtain a fresh independent review. Do not mutate the live backend, host services, private route, PostgreSQL state, or Windows runtime before this task is merged and a separate exact live activation authority is explicitly created and consumed.
+Complete exact-head validation and fresh independent review of the persistent scheduler/result-intake wiring. Do not mutate the live host or reuse the pre-wiring operator authorization for the changed source.
 
 ## Remaining work
 
-- Validate and independently review this task-materialization proposal, then merge it without live runtime mutation.
-- Obtain explicit operator authorization for one exact activation effect bound to workspace-control@a8d0a5488d74668bb0f88ff00c655bdb6d242574 and the intended host/private route.
-- Use either a separately reviewed bounded privileged helper or an exact HUMAN_TERMINAL activation block; do not create generic root authority.
-- Activate and accept the persistent semantic backend/private route with restart and rollback evidence.
-- Connect the accepted Windows Operator Bridge using wop-live on the exact reviewed source and verify status/self-test.
-- Run one real ordinary-Instant end-to-end durable work cycle including worker replacement/recovery and independent result validation.
+- Validate, independently review, and merge the persistent-runtime wiring branch without live host/runtime mutation.
+- After merge, freeze the new exact source SHA and obtain fresh explicit operator authorization for one activation attempt bound to that SHA.
+- Construct and review one exact HUMAN_TERMINAL activation block with source/tree checks, dedicated PostgreSQL state key, service rollback, private-route checks, and secret-minimized receipt.
+- Activate and accept the persistent semantic backend/private route.
+- Connect the accepted Windows Operator Bridge using wop-live at the exact reviewed source and verify status/self-test.
+- Run the single ordinary-Instant durable acceptance cycle, then force/verify worker replacement from durable state.
 - Only after Instant-first acceptance, optionally bind the queued job-scoped subscription-Codex fallback.
 
 ## Blockers / gates
 
-- LIVE_ACTIVATION_AUTHORITY_REQUIRED: no consumed exact authority currently permits persistent backend/systemd/Tailscale/PostgreSQL or Windows live-runtime mutation.
-- PRIVILEGED_PATH_REQUIRED: Workspace Shell helper registry currently contains no reviewed semantic-backend activation helper; root mutation must not be improvised.
+- PERSISTENT_BACKEND_WIRING_REVIEW_REQUIRED: persistent scheduler and immutable-result consumer changes must pass exact-head validation and fresh independent review before merge.
+- FRESH_EXACT_SOURCE_REAUTHORIZATION_REQUIRED: the prior operator authorization predates the source changes and may not be reused for the future merge SHA.
+- PRIVILEGED_PATH_REQUIRED: Workspace Shell helper registry remains empty; absent a separately reviewed bounded helper, the actual activation must cross an exact HUMAN_TERMINAL boundary.
 
 ## Fresh-chat initialization
 
