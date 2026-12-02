@@ -1,4 +1,4 @@
-# General production frontend launcher. Reuses the accepted A7 dev harness unchanged.
+# General production frontend launcher. Uses the physically accepted Nov-26 Operator successor plus the reviewed exact-SHA live-path launcher adaptation.
 [CmdletBinding()]
 param(
   [Parameter(Mandatory=$true)]
@@ -94,9 +94,9 @@ $livePath = (Resolve-Path $MyInvocation.MyCommand.Path).Path
 $liveBlob = Assert-ExactWorkingTreeBlob $liveRelative $livePath "WOP_LIVE_WRAPPER_WORKTREE_MISMATCH"
 
 $devRelative = "operator-bridge/tools/workspace-operator-dev.ps1"
-$devBlob = Assert-ExactWorkingTreeBlob $devRelative $dev "WOP_LIVE_A7_WORKTREE_MISMATCH"
-if ($devBlob -ne "ac035d2fc898274c32cad43954ce44c15b198207") {
-  throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_A7:$devBlob"
+$devBlob = Assert-ExactWorkingTreeBlob $devRelative $dev "WOP_LIVE_FRONTEND_WORKTREE_MISMATCH"
+if ($devBlob -ne "ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a") {
+  throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_SUCCESSOR:$devBlob"
 }
 
 $webExtCache = Join-Path $env:LOCALAPPDATA "WorkspaceControl\OperatorBridge\Stage12\web-ext-10.8.0"

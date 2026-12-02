@@ -110,7 +110,7 @@ jobs:
               throw (($errors | ForEach-Object { $_.Message }) -join "; ")
             }
           }
-      - name: Validate A7 browser/frontend safety and wop-live wrapper
+      - name: Validate accepted successor browser/frontend safety and wop-live wrapper
         shell: powershell
         run: python -m unittest -v tests/test_workspace_semantic_execution_operator_bridge_firefox.py
       - name: Exercise actual wop-live production provenance path

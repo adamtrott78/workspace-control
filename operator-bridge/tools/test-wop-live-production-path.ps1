@@ -21,8 +21,8 @@ $devCheckout = Join-Path $fixtureLocal "WorkspaceControl\OperatorBridge\DevCheck
 git clone --no-local $sourceRoot $devCheckout
 if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_REGRESSION_DEV_CLONE_FAILED" }
 
-$devA7 = Join-Path $devCheckout "operator-bridge\tools\workspace-operator-dev.ps1"
-Add-Content -LiteralPath $devA7 -Value "# deliberate-dirty-a7-source"
+$devFrontend = Join-Path $devCheckout "operator-bridge\tools\workspace-operator-dev.ps1"
+Add-Content -LiteralPath $devFrontend -Value "# deliberate-dirty-successor-source"
 $exclude = Join-Path $devCheckout ".git\info\exclude"
 Add-Content -LiteralPath $exclude -Value "/operator-bridge/src/FirefoxAdapter/ignored-probe.js"
 Add-Content -LiteralPath $exclude -Value "/operator-bridge/src/WorkspaceOperator/bin/Release/net10.0-windows/WorkspaceOperator.exe"
@@ -69,9 +69,9 @@ if ((git -C $execRoot rev-parse HEAD).Trim().ToLowerInvariant() -ne $sha) { thro
 $execDirty = @(git -C $execRoot status --porcelain=v1 --untracked-files=all --ignored)
 if ($execDirty.Count -ne 0) { throw ("PRODUCTION_REGRESSION_EXEC_DIRTY:" + ($execDirty -join "|")) }
 
-$execA7 = Join-Path $execRoot "operator-bridge\tools\workspace-operator-dev.ps1"
-$execA7Blob = (git -C $execRoot hash-object --path=operator-bridge/tools/workspace-operator-dev.ps1 -- $execA7).Trim().ToLowerInvariant()
-if ($execA7Blob -ne "ac035d2fc898274c32cad43954ce44c15b198207") { throw ("PRODUCTION_REGRESSION_A7_BLOB_MISMATCH:" + $execA7Blob) }
+$execFrontend = Join-Path $execRoot "operator-bridge\tools\workspace-operator-dev.ps1"
+$execFrontendBlob = (git -C $execRoot hash-object --path=operator-bridge/tools/workspace-operator-dev.ps1 -- $execFrontend).Trim().ToLowerInvariant()
+if ($execFrontendBlob -ne "ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a") { throw ("PRODUCTION_REGRESSION_FRONTEND_BLOB_MISMATCH:" + $execFrontendBlob) }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\FirefoxAdapter\ignored-probe.js")) { throw "PRODUCTION_REGRESSION_DIRTY_FRONTEND_COPIED" }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\WorkspaceOperator\bin\Release\net10.0-windows\WorkspaceOperator.exe")) { throw "PRODUCTION_REGRESSION_DIRTY_HELPER_COPIED" }
 if (Test-Path -LiteralPath $cache) { throw "PRODUCTION_REGRESSION_MUTABLE_CACHE_NOT_CLEARED" }

@@ -63,4 +63,33 @@ public sealed class WorkloadStatusPresentationTests
 
         Assert.AreEqual("99+", presentation.IconText);
     }
+
+    [TestMethod]
+    public void ReadyNotificationIsEdgeTriggered()
+    {
+        var idle = WorkloadStatusSnapshot.Empty;
+        var readyOne = new WorkloadStatusSnapshot(1, 0);
+        var readyTwo = new WorkloadStatusSnapshot(2, 0);
+
+        Assert.IsTrue(
+            WorkloadStatusPresentation.BecameReady(idle, readyOne));
+        Assert.IsFalse(
+            WorkloadStatusPresentation.BecameReady(readyOne, readyTwo));
+        Assert.IsFalse(
+            WorkloadStatusPresentation.BecameReady(readyOne, idle));
+    }
+
+    [TestMethod]
+    public void NoActionMinimizeRequiresTrueIdleState()
+    {
+        Assert.IsTrue(
+            WorkloadStatusPresentation.NoActionMayMinimize(
+                WorkloadStatusSnapshot.Empty));
+        Assert.IsFalse(
+            WorkloadStatusPresentation.NoActionMayMinimize(
+                new WorkloadStatusSnapshot(0, 1)));
+        Assert.IsFalse(
+            WorkloadStatusPresentation.NoActionMayMinimize(
+                new WorkloadStatusSnapshot(1, 0)));
+    }
 }
