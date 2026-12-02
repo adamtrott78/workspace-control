@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-dec1-minimum-instant-v0-promotion",
-  "current_stage": "accepted_operator_successor_repair",
+  "current_stage": "windows_operator_activation",
   "acceptance_criteria": [
     "The activation task is independently validated/reviewed and merged before any live host/root/runtime mutation.",
     "All live activation source execution must be pinned to the exact independently reviewed merge commit that contains the persistent runtime wiring. Promotion commit a8d0a5488d74668bb0f88ff00c655bdb6d242574 remains immutable baseline evidence and MUST NOT be used as the live source after the wiring changes.",
@@ -92,7 +92,7 @@
     },
     {
       "id": "persistent_backend_wiring_review",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "workspace-control",
       "selected_executor": "chatgpt+fresh-independent-reviewer",
       "selected_surface": "github",
@@ -134,7 +134,7 @@
     },
     {
       "id": "windows_operator_activation",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "operator+chatgpt",
       "selected_executor": null,
       "selected_surface": null,

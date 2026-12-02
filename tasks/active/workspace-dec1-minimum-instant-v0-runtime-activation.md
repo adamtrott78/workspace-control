@@ -23,29 +23,28 @@ Create and consume a separate exact activation authority for the merged Dec-1 mi
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: dec1-instant-v0-persistent-runtime-wiring
-- Remote checkpoint: 11eb6df06a733c1601863c0f2a12517cc0843946
+- Remote branch: repair-accepted-operator-successor-v1
+- Remote checkpoint: 384a284ec0479c86870e8a9c534a3e15c1ede8dd
 - Remote verified: true
 
 ## Next safe action
 
-Complete exact-head validation and fresh independent review of the persistent scheduler/result-intake wiring. Do not mutate the live host or reuse the pre-wiring operator authorization for the changed source.
+Complete the accepted-Operator-successor repair on repair-accepted-operator-successor-v1, run exact-head CI plus one local production-path UX smoke, and obtain fresh independent review. Do not mutate the live Lambda runtime or reuse the consumed Dec-2 activation authorization.
 
 ## Remaining work
 
-- Validate, independently review, and merge the persistent-runtime wiring branch without live host/runtime mutation.
-- After merge, freeze the new exact source SHA and obtain fresh explicit operator authorization for one activation attempt bound to that SHA.
-- Construct and review one exact HUMAN_TERMINAL activation block with source/tree checks, dedicated PostgreSQL state key, service rollback, private-route checks, and secret-minimized receipt.
-- Activate and accept the persistent semantic backend/private route.
-- Connect the accepted Windows Operator Bridge using wop-live at the exact reviewed source and verify status/self-test.
-- Run the single ordinary-Instant durable acceptance cycle, then force/verify worker replacement from durable state.
+- Validate, independently review, and merge repair-accepted-operator-successor-v1 without live host/runtime mutation.
+- Run one local production-path Windows smoke from the exact repair head: Ctrl+Space -> Ctrl+V -> Enter must minimize immediately; Ctrl+Space while sent-unconfirmed must not refocus Firefox.
+- After merge, freeze the exact merge SHA/tree and obtain fresh explicit authorization for exactly one bounded live activation attempt.
+- Run the ordinary-Instant durable acceptance packet through the persistent backend, independently validate the candidate result, and reach durable terminal state.
+- Verify restart/recovery from durable PostgreSQL state without transcript reconstruction.
 - Only after Instant-first acceptance, optionally bind the queued job-scoped subscription-Codex fallback.
 
 ## Blockers / gates
 
-- PERSISTENT_BACKEND_WIRING_REVIEW_REQUIRED: persistent scheduler and immutable-result consumer changes must pass exact-head validation and fresh independent review before merge.
-- FRESH_EXACT_SOURCE_REAUTHORIZATION_REQUIRED: the prior operator authorization predates the source changes and may not be reused for the future merge SHA.
-- PRIVILEGED_PATH_REQUIRED: Workspace Shell helper registry remains empty; absent a separately reviewed bounded helper, the actual activation must cross an exact HUMAN_TERMINAL boundary.
+- ACCEPTED_OPERATOR_SUCCESSOR_REPAIR_REVIEW_REQUIRED: restore the PR #679 accepted successor semantics onto current persistent backend and adapt only the exact-SHA launcher boundary; exact-head CI and fresh independent review must pass before merge.
+- FRESH_EXACT_SOURCE_REAUTHORIZATION_REQUIRED: the Dec-2 one-bounded-attempt authorization was consumed and rolled back; a new activation requires a fresh authorization bound to the eventual repair merge SHA/tree.
+- PRIVILEGED_PATH_REQUIRED: Workspace Shell helper registry remains empty; absent a separately reviewed bounded helper, live activation continues through the exact HUMAN_TERMINAL boundary.
 
 ## Fresh-chat initialization
 
@@ -60,12 +59,3 @@ Start from the normal workspace-control root route.
 Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
 Do not rely on previous conversation state.
 Follow the capsule's next_safe_action.
-
-
-## 2026-12-02 accepted frontend lineage correction
-
-- Authoritative latest physically accepted frontend: `33ef885354ada6522e7f2e482dd164c78e01c2ff` (merged PR #679 acceptance record).
-- Required UX: Ctrl+Space foreground/service -> Ctrl+V -> human Enter -> immediate Firefox minimize; READY notification does not steal focus; pending durable ACK does not refocus Firefox.
-- PR #753 accidentally promoted frozen A7 instead; this is the source of the observed UX regression.
-- Dec-2 one-shot activation attempt timed out before worker result and rolled back cleanly: `DEC2_INSTANT_V0_ROLLBACK=PASS`.
-- Repair branch: `repair-accepted-operator-successor-v1`; no live runtime mutation is authorized by the repair itself.
