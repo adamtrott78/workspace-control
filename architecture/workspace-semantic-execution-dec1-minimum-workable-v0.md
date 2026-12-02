@@ -55,10 +55,21 @@ Current live proofs boot the production scheduler/operator server through benchm
 Required service responsibilities:
 - PostgreSQL-backed runtime/state adapters;
 - production scheduler cycles/event wake;
-- Operator Bridge `/operator-bridge/v1/status`, claim and local-prepared/result intake routes;
+- Operator Bridge `/operator-bridge/v1/status`, claim and local-prepared routes;
+- immutable GitHub worker-result candidate ingestion with independent validator binding;
 - exact reviewed Tailscale/private identity binding;
 - content-free logs;
 - clean restart from durable state.
+
+The persistent minimum-v0 process is implemented by
+`workspace_semantic_execution.persistent_service`. It composes the already
+validated `ProductionSchedulerService`, PostgreSQL runtime, localhost-only
+Operator Bridge HTTP server, and a fail-closed immutable Git candidate poller.
+The initial production registry remains Instant-first: deterministic execution
+has no ambient authority and programmatic execution remains unavailable unless
+separately provisioned. The acceptance bootstrap uses the dedicated PostgreSQL
+state key `dec1-instant-v0` and an exact candidate-only packet-echo validator;
+it does not touch benchmark/control state.
 
 ### B. General Windows launcher
 

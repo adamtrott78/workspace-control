@@ -6,6 +6,7 @@ reasoning, authority, or executor policy.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from ..domain import DomainKernel, WorkGraph
@@ -20,7 +21,8 @@ from .serialization import decode_work_graph, encode_work_graph
 
 _SCHEMA = "workspace_semantic_execution"
 _STATE_TABLE = f"{_SCHEMA}.current_state"
-_EVENT_TABLE = f"{_SCHEMA}.external_events"
+_EVENT_TABLE = f"{_SCHEMA}.external_events_v2"
+_STATE_KEY_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 
 
 def _load_psycopg():
@@ -71,18 +73,20 @@ class _PostgresBase:
                     f"""
                     CREATE TABLE IF NOT EXISTS {_EVENT_TABLE} (
                         event_seq BIGSERIAL PRIMARY KEY,
-                        event_id TEXT NOT NULL UNIQUE,
+                        state_key TEXT NOT NULL,
+                        event_id TEXT NOT NULL,
                         wait_key TEXT NOT NULL,
                         observed_at TEXT NOT NULL,
-                        payload_ref TEXT NULL
+                        payload_ref TEXT NULL,
+                        UNIQUE (state_key, event_id)
                     )
                     """
                 )
                 cur.execute(
                     f"""
                     CREATE INDEX IF NOT EXISTS
-                    workspace_semantic_execution_events_wait_key_idx
-                    ON {_EVENT_TABLE} (wait_key, event_seq)
+                    workspace_semantic_execution_events_v2_wait_key_idx
+                    ON {_EVENT_TABLE} (state_key, wait_key, event_seq)
                     """
                 )
 
@@ -193,7 +197,13 @@ class PostgresStateStore(_PostgresBase):
 
 
 class PostgresEventLedger(_PostgresBase):
-    """Immutable external wake-event evidence in PostgreSQL."""
+    """Immutable external wake-event evidence namespaced by state key."""
+
+    def __init__(self, dsn: str, *, state_key: str) -> None:
+        if not _STATE_KEY_RE.fullmatch(state_key):
+            raise ValueError("state_key_invalid")
+        self._state_key = state_key
+        super().__init__(dsn)
 
     def publish_event(self, event: RuntimeEvent) -> bool:
         if not event.event_id or not event.wait_key or not event.observed_at:
@@ -204,12 +214,13 @@ class PostgresEventLedger(_PostgresBase):
                 cur.execute(
                     f"""
                     INSERT INTO {_EVENT_TABLE}
-                        (event_id, wait_key, observed_at, payload_ref)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (event_id) DO NOTHING
+                        (state_key, event_id, wait_key, observed_at, payload_ref)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (state_key, event_id) DO NOTHING
                     RETURNING event_id
                     """,
                     (
+                        self._state_key,
                         event.event_id,
                         event.wait_key,
                         event.observed_at,
@@ -224,9 +235,10 @@ class PostgresEventLedger(_PostgresBase):
                     f"""
                     SELECT wait_key, observed_at, payload_ref
                     FROM {_EVENT_TABLE}
-                    WHERE event_id = %s
+                    WHERE state_key = %s
+                      AND event_id = %s
                     """,
-                    (event.event_id,),
+                    (self._state_key, event.event_id),
                 )
                 row = cur.fetchone()
 
@@ -251,11 +263,12 @@ class PostgresEventLedger(_PostgresBase):
                     f"""
                     SELECT event_id, wait_key, observed_at, payload_ref
                     FROM {_EVENT_TABLE}
-                    WHERE wait_key = %s
+                    WHERE state_key = %s
+                      AND wait_key = %s
                     ORDER BY event_seq ASC
                     LIMIT 1
                     """,
-                    (wait_key,),
+                    (self._state_key, wait_key),
                 )
                 row = cur.fetchone()
         if row is None:
