@@ -13,7 +13,7 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP="/var/lib/workspace-shell/upgrades/padataset-multirepo-v1-${STAMP}"
 AUTHORITY_ROOT="/etc/workspace-shell/authority"
 EVIDENCE_MOUNT="/srv/workspace-shell/PADataset-evidence"
-SERVICES=(workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service)
+SERVICES=(workspace-shell-candidate-materializer.service workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service)
 
 [[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha]"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected workspace-control execution SHA must be full lowercase SHA"
@@ -174,6 +174,12 @@ PY
 
 sudo mkdir -p "$BACKUP"
 sudo chmod 0700 "$BACKUP"
+CANDIDATE_CONFIG_PREEXISTING=0
+CANDIDATE_UNIT_PREEXISTING=0
+CANDIDATE_STORE_PREEXISTING=0
+sudo test -e /etc/workspace-shell/candidate-materializer.json && CANDIDATE_CONFIG_PREEXISTING=1 || true
+sudo test -e /etc/systemd/system/workspace-shell-candidate-materializer.service && CANDIDATE_UNIT_PREEXISTING=1 || true
+sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
 
 for p in \
   "$AUTHORITY_ROOT" \
@@ -181,7 +187,9 @@ for p in \
   /srv/workspace-shell/PADataset \
   /opt/workspace-shell/runtime/plugins/workspace-shell \
   /etc/workspace-shell/profiles.v1.json \
+  /etc/workspace-shell/candidate-materializer.json \
   /etc/workspace-shell/job-launcher.json \
+  /etc/systemd/system/workspace-shell-candidate-materializer.service \
   /etc/workspace-shell/broker-verifier.json; do
   if sudo test -e "$p"; then
     name="$(echo "$p" | sed 's#^/##; s#/#__#g')"
@@ -216,17 +224,24 @@ rollback() {
   restore /srv/workspace-shell/PADataset
   restore /opt/workspace-shell/runtime/plugins/workspace-shell
   restore /etc/workspace-shell/profiles.v1.json
+  restore /etc/workspace-shell/candidate-materializer.json
   restore /etc/workspace-shell/job-launcher.json
+  restore /etc/systemd/system/workspace-shell-candidate-materializer.service
+  [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
+  [[ "$CANDIDATE_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-candidate-materializer.service
+  if [[ "$CANDIDATE_STORE_PREEXISTING" != "1" ]]; then
+    sudo rmdir /var/lib/workspace-shell/candidates >/dev/null 2>&1 || true
+  fi
   restore /etc/workspace-shell/broker-verifier.json
 
   sudo systemctl daemon-reload || true
-  sudo systemctl start workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service || true
+  sudo systemctl start workspace-shell-candidate-materializer.service workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service || true
   cleanup_tmp
   exit "$rc"
 }
 trap 'rollback "$?"' EXIT
 
-sudo systemctl stop workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service
+sudo systemctl stop workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service workspace-shell-candidate-materializer.service
 
 AUTH_NEXT="$AUTHORITY_ROOT.next.$$"
 WC_NEXT="/srv/workspace-shell/workspace-control.next.$$"
@@ -289,6 +304,35 @@ sudo chmod -R go-w "$RUNTIME_PLUGIN"
 echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
+sudo install -d -o root -g root -m 0700 /var/lib/workspace-shell/candidates /etc/workspace-shell/candidate-sources
+sudo python3 - "$WC_FETCH" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+cfg = {
+    "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
+    "candidate_store_root": "/var/lib/workspace-shell/candidates",
+    "sources": {
+        "workspace-control": {
+            "repository": "adamtrott78/workspace-control",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/workspace-control.git",
+        },
+        "PADataset": {
+            "repository": "adamtrott78/PADataset",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/PADataset.git",
+        },
+    },
+}
+out = Path("/tmp/workspace-shell-candidate-materializer.json")
+out.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+PY
+sudo install -o root -g root -m 0600 /tmp/workspace-shell-candidate-materializer.json /etc/workspace-shell/candidate-materializer.json
+rm -f /tmp/workspace-shell-candidate-materializer.json
+sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in"   /etc/systemd/system/workspace-shell-candidate-materializer.service
 
 sudo python3 - <<'PY'
 import json
@@ -301,6 +345,8 @@ roots["workspace-control"] = "/srv/workspace-shell/workspace-control"
 roots["PADataset"] = "/srv/workspace-shell/PADataset"
 evidence = data.setdefault("evidence_roots", {})
 evidence["PADataset"] = "/srv/workspace-shell/PADataset-evidence"
+data["candidate_materializer_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+data["candidate_store_root"] = "/var/lib/workspace-shell/candidates"
 tmp = launcher.with_suffix(launcher.suffix + ".tmp")
 tmp.write_text(json.dumps(data, indent=2) + "\n")
 tmp.chmod(0o600)
@@ -318,6 +364,8 @@ vtmp.replace(verifier)
 PY
 
 sudo systemctl daemon-reload
+sudo systemctl disable workspace-shell-candidate-materializer.service >/dev/null 2>&1 || true
+sudo systemctl start workspace-shell-candidate-materializer.service
 sudo systemctl start workspace-shell-job-launcher.service
 sudo systemctl start workspace-shell-root-broker.service
 sudo systemctl start workspace-shell-mcp.service
