@@ -20,10 +20,39 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Checkout tested tree
+      - name: Checkout exact reviewed source
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Verify exact checkout binding
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_MERGE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          observed_head="$(git rev-parse HEAD)"
+          observed_tree="$(git rev-parse 'HEAD^{tree}')"
+          [[ "$observed_head" == "$EXPECTED_HEAD_SHA" ]] || {
+            echo "::error title=Exact-head checkout mismatch::observed=$observed_head expected=$EXPECTED_HEAD_SHA"
+            exit 1
+          }
+          echo "EXACT_REVIEW_HEAD_CHECKOUT=PASS"
+          echo "EXACT_REVIEW_HEAD_SHA=$observed_head"
+          echo "EXACT_REVIEW_TREE_SHA=$observed_tree"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            [[ -n "$EXPECTED_BASE_SHA" ]] || {
+              echo "::error title=Missing exact PR base::pull_request.base.sha is empty"
+              exit 1
+            }
+            git cat-file -e "$EXPECTED_BASE_SHA^{commit}"
+            echo "EXACT_REVIEW_BASE_SHA=$EXPECTED_BASE_SHA"
+            echo "GITHUB_SYNTHETIC_MERGE_SHA_NOT_TESTED=$EVENT_MERGE_SHA"
+          fi
 
       - name: Resolve exact changed paths
         id: changes
@@ -31,9 +60,10 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          TESTED_SHA: ${{ github.sha }}
+          TESTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$TESTED_SHA" ]]
           : > changed-paths.txt
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then

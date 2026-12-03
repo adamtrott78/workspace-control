@@ -186,8 +186,8 @@ export function assertTarget(value) {
 export function assertTargetProfile(target, profile) {
   assertTarget(target);
   const allowed = target === "workspace-control"
-    ? new Set(["git-read", "pytest-bounded", "validation-bounded", "file-list", "file-read", "file-hash"])
-    : new Set(["git-read", "file-list", "file-read", "file-hash", "research-bounded"]);
+    ? new Set(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"])
+    : new Set(["git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"]);
   if (!allowed.has(profile)) {
     fail("TARGET_PROFILE_DENIED", `profile ${profile} is not authorized for target ${target}`);
   }
@@ -358,6 +358,7 @@ export function resolveProfile(profile, argv) {
         },
       };
     case "pytest-bounded":
+    case "candidate-pytest":
       validatePytest(argv);
       return {
         executable: "/usr/bin/python3",
@@ -455,21 +456,21 @@ export function loadTaskCapsule(authorityRoot, taskId, { ownerUid = 0 } = {}) {
   fail("TASK_NOT_FOUND", "durable task capsule not found in trusted authority root");
 }
 
-export function authorizeTaskExecution({
-  authorityRoot,
+export function authorizeTaskCapsule({
+  capsule,
   taskId,
   target,
   expectedSha,
-  authorityOwnerUid = 0,
 }) {
   assertTaskId(taskId);
   assertTarget(target);
   assertSha(expectedSha, "expected_sha");
-  const { capsule, path: capsulePath } = loadTaskCapsule(
-    authorityRoot,
-    taskId,
-    { ownerUid: authorityOwnerUid },
-  );
+  if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
+    fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
+  }
+  if (capsule.task_id !== taskId) {
+    fail("TASK_ID_MISMATCH", "capsule task_id does not match requested task");
+  }
   if (capsule.status !== "IN_PROGRESS") {
     fail(
       "TASK_STATE_DENIED",
@@ -492,7 +493,85 @@ export function authorizeTaskExecution({
   if (expectedSha !== boundSha) {
     fail("TASK_SHA_MISMATCH", "expected_sha differs from durable task checkpoint");
   }
-  return { capsule, capsulePath, repository };
+  return { capsule, repository, taskCheckpointSha: boundSha };
+}
+
+export function authorizeTaskExecution({
+  authorityRoot,
+  taskId,
+  target,
+  expectedSha,
+  authorityOwnerUid = 0,
+}) {
+  const { capsule, path: capsulePath } = loadTaskCapsule(
+    authorityRoot,
+    taskId,
+    { ownerUid: authorityOwnerUid },
+  );
+  return {
+    ...authorizeTaskCapsule({ capsule, taskId, target, expectedSha }),
+    capsulePath,
+  };
+}
+
+export function authorizeCandidateCapsule({
+  capsule,
+  taskId,
+  target,
+  candidateSha,
+}) {
+  assertTaskId(taskId);
+  assertTarget(target);
+  assertSha(candidateSha, "candidate_sha");
+  if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
+    fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
+  }
+  if (capsule.task_id !== taskId) {
+    fail("TASK_ID_MISMATCH", "capsule task_id does not match requested task");
+  }
+  if (capsule.status !== "IN_PROGRESS") {
+    fail(
+      "TASK_STATE_DENIED",
+      `task status ${capsule.status} does not permit candidate evidence execution`,
+    );
+  }
+  const repository = (capsule.repositories ?? []).find(
+    (entry) => entry?.name === target,
+  );
+  if (!repository) {
+    fail("TASK_TARGET_DENIED", "target repository is absent from durable task scope");
+  }
+  const boundSha =
+    repository.remote?.checkpoint_sha ??
+    repository.local?.head_sha ??
+    null;
+  if (!boundSha || !/^[0-9a-f]{40}$/.test(boundSha)) {
+    fail("TASK_PROVENANCE_MISSING", "task repository has no exact checkpoint SHA binding");
+  }
+  return {
+    capsule,
+    repository,
+    taskCheckpointSha: boundSha,
+    candidateSha,
+  };
+}
+
+export function authorizeCandidateEvidence({
+  authorityRoot,
+  taskId,
+  target,
+  candidateSha,
+  authorityOwnerUid = 0,
+}) {
+  const { capsule, path: capsulePath } = loadTaskCapsule(
+    authorityRoot,
+    taskId,
+    { ownerUid: authorityOwnerUid },
+  );
+  return {
+    ...authorizeCandidateCapsule({ capsule, taskId, target, candidateSha }),
+    capsulePath,
+  };
 }
 
 export function buildFrontendRequest({

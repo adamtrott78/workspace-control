@@ -15,11 +15,11 @@ import {
   assertRelativePath,
   assertSha,
   assertTargetProfile,
-  authorizeTaskExecution,
+  authorizeCandidateCapsule,
+  authorizeTaskCapsule,
   buildFrontendRequest,
   canonicalDigest,
   fail,
-  loadTaskCapsule,
   readBoundedJsonBody,
   readReceiptNoFollow,
   resolveProfile,
@@ -83,6 +83,7 @@ function loadConfig() {
   const cfg = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
   for (const field of [
     "authority_root",
+    "authority_resolver_socket",
     "launcher_socket",
     "broker_socket",
     "receipt_root",
@@ -108,6 +109,39 @@ function loadConfig() {
 }
 
 const config = loadConfig();
+
+async function resolveTaskAuthority(taskId, signal = undefined) {
+  const response = await unixRpc(
+    config.authority_resolver_socket,
+    {
+      schema: "workspace-shell-authority-resolve.v1",
+      task_id: taskId,
+    },
+    {
+      timeoutMs: 45000,
+      maxResponseBytes: 1024 * 1024,
+      signal,
+    },
+  );
+  if (!response || response.ok !== true) {
+    fail(
+      response?.code ?? "AUTHORITY_RESOLUTION_FAILED",
+      response?.message ?? "trusted authority resolver did not return ok=true",
+    );
+  }
+  const result = response.result;
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    fail("AUTHORITY_RESOLUTION_INVALID", "trusted authority resolver returned invalid result");
+  }
+  assertSha(result.authority_sha, "authority_sha");
+  if (!result.capsule || typeof result.capsule !== "object" || Array.isArray(result.capsule)) {
+    fail("AUTHORITY_RESOLUTION_INVALID", "trusted authority resolver omitted task capsule");
+  }
+  if (result.capsule.task_id !== taskId) {
+    fail("TASK_ID_MISMATCH", "resolved task capsule does not match requested task");
+  }
+  return result;
+}
 
 function verifyRuntimeIdentity() {
   if (!Number.isInteger(config.frontend_uid) || !Number.isInteger(config.frontend_gid) || !Number.isInteger(config.worker_uid) || !Number.isInteger(config.tunnel_uid)) {
@@ -251,12 +285,12 @@ function createShellServer() {
     },
     async (args, extra = {}) => {
       try {
-        loadTaskCapsule(config.authority_root, args.task_id, { ownerUid: 0 });
+        const authority = await resolveTaskAuthority(args.task_id, extra.signal);
         if (args.operation.startsWith("git_")) {
           if (!["workspace-control", "PADataset"].includes(args.target)) fail("TARGET_NOT_AUTHORIZED", "Git inspection target is not authorized");
           if (!args.expected_sha) fail("EXPECTED_SHA_REQUIRED", "Git inspection requires expected_sha");
-          authorizeTaskExecution({
-            authorityRoot: config.authority_root,
+          const authorization = authorizeTaskCapsule({
+            capsule: authority.capsule,
             taskId: args.task_id,
             target: args.target,
             expectedSha: args.expected_sha,
@@ -274,6 +308,9 @@ function createShellServer() {
             task_id: args.task_id,
             target: args.target,
             expected_sha: args.expected_sha,
+            authority_sha: authority.authority_sha,
+            source_mode: "task",
+            task_checkpoint_sha: authorization.taskCheckpointSha,
             profile: "git-read",
             argv: map[args.operation],
             cwd: ".",
@@ -329,7 +366,7 @@ function createShellServer() {
         task_id: z.string().min(3).max(100),
         target: z.enum(["workspace-control", "PADataset"]),
         expected_sha: z.string().regex(/^[0-9a-f]{40}$/),
-        profile: z.enum(["git-read", "pytest-bounded", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]),
+        profile: z.enum(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]),
         argv: z.array(z.string().max(512)).min(1).max(32),
         cwd: z.string().min(1).max(512),
         timeout_ms: z.number().int().min(1000).max(90000),
@@ -340,12 +377,21 @@ function createShellServer() {
     },
     async (args, extra = {}) => {
       try {
-        authorizeTaskExecution({
-          authorityRoot: config.authority_root,
-          taskId: args.task_id,
-          target: args.target,
-          expectedSha: args.expected_sha,
-        });
+        const authority = await resolveTaskAuthority(args.task_id, extra.signal);
+        const candidateMode = args.profile === "candidate-pytest";
+        const authorization = candidateMode
+          ? authorizeCandidateCapsule({
+              capsule: authority.capsule,
+              taskId: args.task_id,
+              target: args.target,
+              candidateSha: args.expected_sha,
+            })
+          : authorizeTaskCapsule({
+              capsule: authority.capsule,
+              taskId: args.task_id,
+              target: args.target,
+              expectedSha: args.expected_sha,
+            });
         assertRelativePath(args.cwd, "cwd");
         assertTargetProfile(args.target, args.profile);
         resolveProfile(args.profile, args.argv);
@@ -356,6 +402,9 @@ function createShellServer() {
           task_id: args.task_id,
           target: args.target,
           expected_sha: args.expected_sha,
+          authority_sha: authority.authority_sha,
+          source_mode: candidateMode ? "candidate" : "task",
+          task_checkpoint_sha: authorization.taskCheckpointSha,
           profile: args.profile,
           argv: args.argv,
           cwd: args.cwd,
@@ -393,8 +442,9 @@ function createShellServer() {
     },
     async (args, extra = {}) => {
       try {
-        authorizeTaskExecution({
-          authorityRoot: config.authority_root,
+        const authority = await resolveTaskAuthority(args.task_id, extra.signal);
+        authorizeTaskCapsule({
+          capsule: authority.capsule,
           taskId: args.task_id,
           target: args.target,
           expectedSha: args.expected_sha,
@@ -440,9 +490,9 @@ function createShellServer() {
       _meta: {},
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true },
     },
-    async ({ task_id, receipt_id }) => {
+    async ({ task_id, receipt_id }, extra = {}) => {
       try {
-        loadTaskCapsule(config.authority_root, task_id, { ownerUid: 0 });
+        await resolveTaskAuthority(task_id, extra.signal);
         const receipt = readReceiptNoFollow(config.receipt_root, receipt_id, {
           expectedUid: config.receipt_uid,
           expectedGid: config.frontend_gid,

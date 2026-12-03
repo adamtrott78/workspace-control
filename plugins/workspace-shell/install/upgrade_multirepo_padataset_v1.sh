@@ -13,7 +13,12 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP="/var/lib/workspace-shell/upgrades/padataset-multirepo-v1-${STAMP}"
 AUTHORITY_ROOT="/etc/workspace-shell/authority"
 EVIDENCE_MOUNT="/srv/workspace-shell/PADataset-evidence"
-SERVICES=(workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service)
+SERVICES=(workspace-shell-candidate-materializer.service workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service)
+STOP_SERVICES=(workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service workspace-shell-candidate-materializer.service)
+SERVICE_STATE_LIB="$ROOT/plugins/workspace-shell/install/service_state_v1.sh"
+[[ -r "$SERVICE_STATE_LIB" ]] || fail "service state helper missing: $SERVICE_STATE_LIB"
+# shellcheck source=service_state_v1.sh
+source "$SERVICE_STATE_LIB"
 
 [[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha]"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected workspace-control execution SHA must be full lowercase SHA"
@@ -123,9 +128,96 @@ fi
 
 WC_FETCH="$(mktemp -d /tmp/workspace-control-exec.XXXXXX)"
 PAD_FETCH="$(mktemp -d /tmp/padataset-exec.XXXXXX)"
+CONFIG_STAGE=""
 cleanup_tmp() {
   rm -rf "$WC_FETCH" "$PAD_FETCH" >/dev/null 2>&1 || true
+  if [[ -n "${CONFIG_STAGE:-}" ]]; then
+    sudo rm -rf -- "$CONFIG_STAGE" >/dev/null 2>&1 || true
+  fi
 }
+
+create_root_private_config_stage() {
+  local base="${1:-/var/lib/workspace-shell/upgrades}"
+  local expected_uid="${2:-0}"
+  local expected_gid="${3:-0}"
+  local meta stage
+  sudo install -d -o "$expected_uid" -g "$expected_gid" -m 0700 "$base"
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$base")"
+  [[ "$meta" == "$expected_uid:$expected_gid:700:directory" ]] \
+    || fail "config staging parent is not trusted/private: $meta"
+  stage="$(sudo mktemp -d "$base/.candidate-config.XXXXXXXX")" \
+    || fail "failed to create root-private candidate config staging directory"
+  sudo chown "$expected_uid:$expected_gid" "$stage"
+  sudo chmod 0700 "$stage"
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$stage")"
+  [[ "$meta" == "$expected_uid:$expected_gid:700:directory" ]] \
+    || fail "candidate config staging directory is not trusted/private: $meta"
+  printf '%s\n' "$stage"
+}
+
+install_candidate_materializer_config() {
+  local frontend_path="${1:-/etc/workspace-shell/frontend.json}"
+  local launcher_path="${2:-/etc/workspace-shell/job-launcher.json}"
+  local destination="${3:-/etc/workspace-shell/candidate-materializer.json}"
+  local staging_base="${4:-/var/lib/workspace-shell/upgrades}"
+  local staged meta dest_meta
+
+  CONFIG_STAGE="$(create_root_private_config_stage "$staging_base" 0 0)"
+  staged="$CONFIG_STAGE/candidate-materializer.json"
+
+  sudo python3 - "$frontend_path" "$launcher_path" "$staged" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+frontend = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+launcher = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+out = Path(sys.argv[3])
+cfg = {
+    "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
+    "candidate_store_root": "/var/lib/workspace-shell/candidates",
+    "frontend_uid": int(frontend["frontend_uid"]),
+    "frontend_gid": int(frontend["frontend_gid"]),
+    "worker_gid": int(launcher["worker_gid"]),
+    "authority_branch": "main",
+    "sources": {
+        "workspace-control": {
+            "repository": "adamtrott78/workspace-control",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/workspace-control.git",
+        },
+        "PADataset": {
+            "repository": "adamtrott78/PADataset",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/PADataset.git",
+        },
+    },
+}
+payload = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+fd = os.open(out, flags, 0o600)
+with os.fdopen(fd, "wb") as handle:
+    handle.write(payload)
+    handle.flush()
+    os.fsync(handle.fileno())
+PY
+
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$staged")"
+  [[ "$meta" == "0:0:600:regular file" ]] \
+    || fail "candidate config staged file is not root-owned/private: $meta"
+
+  sudo install -o root -g root -m 0600 "$staged" "$destination"
+  sudo cmp -s "$staged" "$destination" \
+    || fail "candidate config installed bytes differ from trusted staged bytes"
+  dest_meta="$(sudo stat -Lc '%u:%g:%a:%F' "$destination")"
+  [[ "$dest_meta" == "0:0:600:regular file" ]] \
+    || fail "installed candidate config is not root-owned/private: $dest_meta"
+
+  sudo rm -rf -- "$CONFIG_STAGE"
+  CONFIG_STAGE=""
+}
+
 trap cleanup_tmp EXIT
 
 echo "Materializing clean workspace-control execution source at exact SHA $EXPECTED_EXEC_SHA"
@@ -174,6 +266,13 @@ PY
 
 sudo mkdir -p "$BACKUP"
 sudo chmod 0700 "$BACKUP"
+CANDIDATE_CONFIG_PREEXISTING=0
+CANDIDATE_UNIT_PREEXISTING=0
+CANDIDATE_STORE_PREEXISTING=0
+sudo test -e /etc/workspace-shell/candidate-materializer.json && CANDIDATE_CONFIG_PREEXISTING=1 || true
+sudo test -e /etc/systemd/system/workspace-shell-candidate-materializer.service && CANDIDATE_UNIT_PREEXISTING=1 || true
+sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
+workspace_shell_capture_service_state "${SERVICES[@]}"
 
 for p in \
   "$AUTHORITY_ROOT" \
@@ -181,7 +280,10 @@ for p in \
   /srv/workspace-shell/PADataset \
   /opt/workspace-shell/runtime/plugins/workspace-shell \
   /etc/workspace-shell/profiles.v1.json \
+  /etc/workspace-shell/candidate-materializer.json \
+  /etc/workspace-shell/frontend.json \
   /etc/workspace-shell/job-launcher.json \
+  /etc/systemd/system/workspace-shell-candidate-materializer.service \
   /etc/workspace-shell/broker-verifier.json; do
   if sudo test -e "$p"; then
     name="$(echo "$p" | sed 's#^/##; s#/#__#g')"
@@ -194,7 +296,18 @@ rollback() {
   rc="$1"
   if [[ $rc -eq 0 ]]; then return; fi
   echo "Upgrade failed; attempting rollback from $BACKUP" >&2
-  sudo systemctl stop "${SERVICES[@]}" >/dev/null 2>&1 || true
+
+  # Destructive restoration is forbidden unless every currently installed
+  # Workspace Shell service can first be discovered and stopped. If that
+  # quiescence boundary cannot be established, preserve the backup and leave
+  # runtime/authority paths untouched for explicit operator recovery.
+  if ! workspace_shell_stop_existing_services_now "${SERVICES[@]}"; then
+    echo "ROLLBACK_SERVICE_STOP=FAIL" >&2
+    echo "ROLLBACK_QUIESCENCE=FAIL" >&2
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
+  fi
 
   if [[ "$EVIDENCE_MOUNT_CREATED" == "1" ]] && sudo mountpoint -q "$EVIDENCE_MOUNT"; then
     sudo umount "$EVIDENCE_MOUNT" >/dev/null 2>&1 || true
@@ -216,17 +329,42 @@ rollback() {
   restore /srv/workspace-shell/PADataset
   restore /opt/workspace-shell/runtime/plugins/workspace-shell
   restore /etc/workspace-shell/profiles.v1.json
+  restore /etc/workspace-shell/candidate-materializer.json
+  restore /etc/workspace-shell/frontend.json
   restore /etc/workspace-shell/job-launcher.json
+  restore /etc/systemd/system/workspace-shell-candidate-materializer.service
+  [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
+  [[ "$CANDIDATE_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-candidate-materializer.service
+  if [[ "$CANDIDATE_STORE_PREEXISTING" != "1" ]]; then
+    sudo rmdir /var/lib/workspace-shell/candidates >/dev/null 2>&1 || true
+  fi
   restore /etc/workspace-shell/broker-verifier.json
 
-  sudo systemctl daemon-reload || true
-  sudo systemctl start workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service || true
+  # Services remain quiesced unless the restored unit substrate is accepted by
+  # systemd. A reload failure must not be followed by service restart.
+  if ! sudo systemctl daemon-reload; then
+    echo "ROLLBACK_DAEMON_RELOAD=FAIL" >&2
+    echo "ROLLBACK_INCOMPLETE=FAIL" >&2
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
+  fi
+  if ! workspace_shell_restore_service_state "${SERVICES[@]}"; then
+    echo "ROLLBACK_SERVICE_STATE_RESTORE=FAIL" >&2
+    echo "ROLLBACK_INCOMPLETE=FAIL" >&2
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
+  fi
   cleanup_tmp
   exit "$rc"
 }
 trap 'rollback "$?"' EXIT
 
-sudo systemctl stop workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service
+# First-install safe: do not ask systemd to stop a unit that did not exist
+# when the upgrade began. A missing candidate materializer therefore cannot
+# trip set -e before installation.
+workspace_shell_stop_preexisting_services "${STOP_SERVICES[@]}"
 
 AUTH_NEXT="$AUTHORITY_ROOT.next.$$"
 WC_NEXT="/srv/workspace-shell/workspace-control.next.$$"
@@ -289,10 +427,22 @@ sudo chmod -R go-w "$RUNTIME_PLUGIN"
 echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
+sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
+sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
+install_candidate_materializer_config
+sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in"   /etc/systemd/system/workspace-shell-candidate-materializer.service
 
 sudo python3 - <<'PY'
 import json
 from pathlib import Path
+
+frontend = Path("/etc/workspace-shell/frontend.json")
+fdata = json.loads(frontend.read_text())
+fdata["authority_resolver_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+ftmp = frontend.with_suffix(frontend.suffix + ".tmp")
+ftmp.write_text(json.dumps(fdata, indent=2) + "\n")
+ftmp.chmod(0o640)
+ftmp.replace(frontend)
 
 launcher = Path("/etc/workspace-shell/job-launcher.json")
 data = json.loads(launcher.read_text())
@@ -301,6 +451,8 @@ roots["workspace-control"] = "/srv/workspace-shell/workspace-control"
 roots["PADataset"] = "/srv/workspace-shell/PADataset"
 evidence = data.setdefault("evidence_roots", {})
 evidence["PADataset"] = "/srv/workspace-shell/PADataset-evidence"
+data["candidate_materializer_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+data["candidate_store_root"] = "/var/lib/workspace-shell/candidates"
 tmp = launcher.with_suffix(launcher.suffix + ".tmp")
 tmp.write_text(json.dumps(data, indent=2) + "\n")
 tmp.chmod(0o600)
@@ -316,8 +468,12 @@ vtmp.write_text(json.dumps(vdata, indent=2) + "\n")
 vtmp.chmod(0o600)
 vtmp.replace(verifier)
 PY
+sudo chown root:workspace-shell-mcp /etc/workspace-shell/frontend.json
+sudo chmod 0640 /etc/workspace-shell/frontend.json
 
 sudo systemctl daemon-reload
+sudo systemctl disable workspace-shell-candidate-materializer.service >/dev/null 2>&1 || true
+sudo systemctl start workspace-shell-candidate-materializer.service
 sudo systemctl start workspace-shell-job-launcher.service
 sudo systemctl start workspace-shell-root-broker.service
 sudo systemctl start workspace-shell-mcp.service
