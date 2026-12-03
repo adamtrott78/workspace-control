@@ -209,6 +209,7 @@ test("task authority is read from the trusted authority root and target-bound", 
         taskId: "task-abc",
         target: "research-engine",
         expectedSha: "a".repeat(40),
+        authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
       }),
     /TARGET_NOT_AUTHORIZED/,
   );
