@@ -18,7 +18,7 @@ import uuid
 from pathlib import Path
 
 REQUEST_LIMIT = 32768
-RESPONSE_LIMIT = 65536
+RESPONSE_LIMIT = 1024 * 1024
 
 
 class MaterializerError(RuntimeError):
@@ -245,8 +245,8 @@ def resolve_authority_task(cfg, task_id):
             continue
         if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode) or st.st_mode & 0o022:
             fail("AUTHORITY_FILE_INVALID", "resolved task capsule is not a protected regular file")
-        if st.st_size > 512 * 1024:
-            fail("AUTHORITY_FILE_TOO_LARGE", "resolved task capsule exceeds size bound")
+        if st.st_size > 1024 * 1024:
+            fail("AUTHORITY_FILE_TOO_LARGE", "resolved task capsule exceeds 1 MiB bound")
         try:
             value = json.loads(path.read_text(encoding="utf-8"))
         except Exception as exc:
@@ -322,7 +322,14 @@ def serve(config_path):
         except Exception as exc:
             payload = {"ok": False, "code": "INTERNAL_ERROR", "message": str(exc)[:1200]}
         body = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
-        conn.sendall(body[:RESPONSE_LIMIT])
+        if len(body) > RESPONSE_LIMIT:
+            payload = {
+                "ok": False,
+                "code": "RESPONSE_TOO_LARGE",
+                "message": "materializer response exceeds 1 MiB bound",
+            }
+            body = (json.dumps(payload, separators=(",", ":")) + "\n").encode("utf-8")
+        conn.sendall(body)
         conn.close()
 
 
