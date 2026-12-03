@@ -188,6 +188,7 @@ for p in \
   /opt/workspace-shell/runtime/plugins/workspace-shell \
   /etc/workspace-shell/profiles.v1.json \
   /etc/workspace-shell/candidate-materializer.json \
+  /etc/workspace-shell/frontend.json \
   /etc/workspace-shell/job-launcher.json \
   /etc/systemd/system/workspace-shell-candidate-materializer.service \
   /etc/workspace-shell/broker-verifier.json; do
@@ -225,6 +226,7 @@ rollback() {
   restore /opt/workspace-shell/runtime/plugins/workspace-shell
   restore /etc/workspace-shell/profiles.v1.json
   restore /etc/workspace-shell/candidate-materializer.json
+  restore /etc/workspace-shell/frontend.json
   restore /etc/workspace-shell/job-launcher.json
   restore /etc/systemd/system/workspace-shell-candidate-materializer.service
   [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
@@ -311,9 +313,13 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
+frontend = json.loads(Path("/etc/workspace-shell/frontend.json").read_text(encoding="utf-8"))
 cfg = {
     "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
     "candidate_store_root": "/var/lib/workspace-shell/candidates",
+    "frontend_uid": int(frontend["frontend_uid"]),
+    "frontend_gid": int(frontend["frontend_gid"]),
+    "authority_branch": "main",
     "sources": {
         "workspace-control": {
             "repository": "adamtrott78/workspace-control",
@@ -337,6 +343,14 @@ sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/instal
 sudo python3 - <<'PY'
 import json
 from pathlib import Path
+
+frontend = Path("/etc/workspace-shell/frontend.json")
+fdata = json.loads(frontend.read_text())
+fdata["authority_resolver_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+ftmp = frontend.with_suffix(frontend.suffix + ".tmp")
+ftmp.write_text(json.dumps(fdata, indent=2) + "\n")
+ftmp.chmod(0o640)
+ftmp.replace(frontend)
 
 launcher = Path("/etc/workspace-shell/job-launcher.json")
 data = json.loads(launcher.read_text())
@@ -362,6 +376,8 @@ vtmp.write_text(json.dumps(vdata, indent=2) + "\n")
 vtmp.chmod(0o600)
 vtmp.replace(verifier)
 PY
+sudo chown root:workspace-shell-mcp /etc/workspace-shell/frontend.json
+sudo chmod 0640 /etc/workspace-shell/frontend.json
 
 sudo systemctl daemon-reload
 sudo systemctl disable workspace-shell-candidate-materializer.service >/dev/null 2>&1 || true
