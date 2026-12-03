@@ -128,9 +128,33 @@ fi
 
 WC_FETCH="$(mktemp -d /tmp/workspace-control-exec.XXXXXX)"
 PAD_FETCH="$(mktemp -d /tmp/padataset-exec.XXXXXX)"
+CONFIG_STAGE=""
 cleanup_tmp() {
   rm -rf "$WC_FETCH" "$PAD_FETCH" >/dev/null 2>&1 || true
+  if [[ -n "${CONFIG_STAGE:-}" ]]; then
+    sudo rm -rf -- "$CONFIG_STAGE" >/dev/null 2>&1 || true
+  fi
 }
+
+create_root_private_config_stage() {
+  local base="${1:-/var/lib/workspace-shell/upgrades}"
+  local expected_uid="${2:-0}"
+  local expected_gid="${3:-0}"
+  local meta stage
+  sudo install -d -o "$expected_uid" -g "$expected_gid" -m 0700 "$base"
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$base")"
+  [[ "$meta" == "$expected_uid:$expected_gid:700:directory" ]] \
+    || fail "config staging parent is not trusted/private: $meta"
+  stage="$(sudo mktemp -d "$base/.candidate-config.XXXXXXXX")" \
+    || fail "failed to create root-private candidate config staging directory"
+  sudo chown "$expected_uid:$expected_gid" "$stage"
+  sudo chmod 0700 "$stage"
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$stage")"
+  [[ "$meta" == "$expected_uid:$expected_gid:700:directory" ]] \
+    || fail "candidate config staging directory is not trusted/private: $meta"
+  printf '%s\n' "$stage"
+}
+
 trap cleanup_tmp EXIT
 
 echo "Materializing clean workspace-control execution source at exact SHA $EXPECTED_EXEC_SHA"
@@ -209,10 +233,17 @@ rollback() {
   rc="$1"
   if [[ $rc -eq 0 ]]; then return; fi
   echo "Upgrade failed; attempting rollback from $BACKUP" >&2
-  ROLLBACK_FAILED=0
+
+  # Destructive restoration is forbidden unless every currently installed
+  # Workspace Shell service can first be discovered and stopped. If that
+  # quiescence boundary cannot be established, preserve the backup and leave
+  # runtime/authority paths untouched for explicit operator recovery.
   if ! workspace_shell_stop_existing_services_now "${SERVICES[@]}"; then
     echo "ROLLBACK_SERVICE_STOP=FAIL" >&2
-    ROLLBACK_FAILED=1
+    echo "ROLLBACK_QUIESCENCE=FAIL" >&2
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
   fi
 
   if [[ "$EVIDENCE_MOUNT_CREATED" == "1" ]] && sudo mountpoint -q "$EVIDENCE_MOUNT"; then
@@ -246,17 +277,21 @@ rollback() {
   fi
   restore /etc/workspace-shell/broker-verifier.json
 
+  # Services remain quiesced unless the restored unit substrate is accepted by
+  # systemd. A reload failure must not be followed by service restart.
   if ! sudo systemctl daemon-reload; then
     echo "ROLLBACK_DAEMON_RELOAD=FAIL" >&2
-    ROLLBACK_FAILED=1
+    echo "ROLLBACK_INCOMPLETE=FAIL" >&2
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
   fi
   if ! workspace_shell_restore_service_state "${SERVICES[@]}"; then
     echo "ROLLBACK_SERVICE_STATE_RESTORE=FAIL" >&2
-    ROLLBACK_FAILED=1
-  fi
-  if [[ "$ROLLBACK_FAILED" == "1" ]]; then
     echo "ROLLBACK_INCOMPLETE=FAIL" >&2
-    rc=70
+    echo "ROLLBACK_BACKUP_PRESERVED=$BACKUP" >&2
+    cleanup_tmp
+    exit 70
   fi
   cleanup_tmp
   exit "$rc"
@@ -331,12 +366,16 @@ echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
 sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
 sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
-sudo python3 - "$WC_FETCH" <<'PY'
+CONFIG_STAGE="$(create_root_private_config_stage)"
+CANDIDATE_CONFIG_STAGE="$CONFIG_STAGE/candidate-materializer.json"
+sudo python3 - "$WC_FETCH" "$CANDIDATE_CONFIG_STAGE" <<'PY'
 import json
+import os
 import sys
 from pathlib import Path
 
 root = Path(sys.argv[1])
+out = Path(sys.argv[2])
 frontend = json.loads(Path("/etc/workspace-shell/frontend.json").read_text(encoding="utf-8"))
 launcher = json.loads(Path("/etc/workspace-shell/job-launcher.json").read_text(encoding="utf-8"))
 cfg = {
@@ -359,11 +398,18 @@ cfg = {
         },
     },
 }
-out = Path("/tmp/workspace-shell-candidate-materializer.json")
-out.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+payload = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+fd = os.open(out, flags, 0o600)
+with os.fdopen(fd, "wb") as handle:
+    handle.write(payload)
 PY
-sudo install -o root -g root -m 0600 /tmp/workspace-shell-candidate-materializer.json /etc/workspace-shell/candidate-materializer.json
-rm -f /tmp/workspace-shell-candidate-materializer.json
+CANDIDATE_STAGE_META="$(sudo stat -Lc '%u:%g:%a:%F' "$CANDIDATE_CONFIG_STAGE")"
+[[ "$CANDIDATE_STAGE_META" == "0:0:600:regular file" ]] \
+  || fail "candidate config staged file is not root-owned/private: $CANDIDATE_STAGE_META"
+sudo install -o root -g root -m 0600 "$CANDIDATE_CONFIG_STAGE" /etc/workspace-shell/candidate-materializer.json
+sudo rm -rf -- "$CONFIG_STAGE"
+CONFIG_STAGE=""
 sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in"   /etc/systemd/system/workspace-shell-candidate-materializer.service
 
 sudo python3 - <<'PY'

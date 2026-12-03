@@ -603,6 +603,133 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
             self.assertIn("SERVICE_STATE_RESTORE_FAILURE_PROPAGATES=PASS", cp.stdout)
 
+    def test_upgrade_private_config_stage_resists_hostile_preexisting_path(self):
+        upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
+        start = upgrade.index("create_root_private_config_stage() {")
+        end = upgrade.index("\n\ntrap cleanup_tmp EXIT", start)
+        stage_function = upgrade[start:end]
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            shared = td / "shared"
+            shared.mkdir()
+            shared.chmod(0o777)
+            hostile = shared / "workspace-shell-candidate-materializer.json"
+            hostile.write_text("attacker-controlled\n")
+            hostile.chmod(0o666)
+            log = td / "probe.log"
+            script = td / "probe-stage.sh"
+            script.write_text(
+                "#!/usr/bin/env bash\n"
+                "set -euo pipefail\n"
+                f"SHARED={str(shared)!r}\n"
+                f"HOSTILE={str(hostile)!r}\n"
+                f"LOG={str(log)!r}\n"
+                "sudo() { \"$@\"; }\n"
+                "fail() { echo \"ERROR: $*\" >&2; exit 1; }\n"
+                + stage_function
+                + "\n"
+                'stage="$(create_root_private_config_stage "$SHARED" "$(id -u)" "$(id -g)")"\n'
+                '[[ "$stage" != "$HOSTILE" ]]\n'
+                '[[ "$(stat -Lc \'%a:%F\' "$stage")" == "700:directory" ]]\n'
+                'cfg="$stage/candidate-materializer.json"\n'
+                "python3 - \"$cfg\" <<'PY'\n"
+                "import os, sys\n"
+                "path = sys.argv[1]\n"
+                "fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)\n"
+                "with os.fdopen(fd, 'wb') as handle:\n"
+                "    handle.write(b'trusted\\n')\n"
+                "PY\n"
+                '[[ "$(stat -Lc \'%a:%F\' "$cfg")" == "600:regular file" ]]\n'
+                '[[ "$(cat "$HOSTILE")" == "attacker-controlled" ]]\n'
+                'echo "PRIVATE_CONFIG_STAGE_HOSTILE_PATH=PASS"\n'
+            )
+            script.chmod(0o755)
+            cp = subprocess.run(
+                ["/usr/bin/bash", str(script)],
+                cwd=ROOT,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn("PRIVATE_CONFIG_STAGE_HOSTILE_PATH=PASS", cp.stdout)
+
+    def test_upgrade_rollback_quiescence_failure_blocks_destructive_restore(self):
+        upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
+        start = upgrade.index("rollback() {")
+        end = upgrade.index("\ntrap 'rollback \"$?\"' EXIT", start)
+        rollback_function = upgrade[start:end]
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            log = td / "actions.log"
+            err = td / "stderr.log"
+            backup = td / "backup"
+            backup.mkdir()
+            sentinel = backup / "sentinel"
+            sentinel.write_text("preserve-me\n")
+            script = td / "probe-rollback.sh"
+            prefix = textwrap.dedent(
+                f"""
+                #!/usr/bin/env bash
+                set -euo pipefail
+                LOG={str(log)!r}
+                BACKUP={str(backup)!r}
+                AUTHORITY_ROOT={str(td / "authority")!r}
+                SERVICES=(workspace-shell-mcp.service)
+                EVIDENCE_MOUNT_CREATED=0
+                EVIDENCE_MOUNT={str(td / "evidence")!r}
+                CANDIDATE_CONFIG_PREEXISTING=1
+                CANDIDATE_UNIT_PREEXISTING=1
+                CANDIDATE_STORE_PREEXISTING=1
+
+                cleanup_tmp() {{ :; }}
+                workspace_shell_stop_existing_services_now() {{
+                  echo "quiesce-attempt" >>"$LOG"
+                  return 1
+                }}
+                workspace_shell_restore_service_state() {{
+                  echo "restore-state" >>"$LOG"
+                  return 0
+                }}
+                sudo() {{
+                  echo "sudo $*" >>"$LOG"
+                  return 0
+                }}
+                """
+            )
+            suffix = textwrap.dedent(
+                f"""
+                set +e
+                ( rollback 1 ) 2>{str(err)!r}
+                rc=$?
+                set -e
+                [[ "$rc" == "70" ]]
+                [[ "$(cat "$LOG")" == "quiesce-attempt" ]]
+                [[ "$(cat {str(sentinel)!r})" == "preserve-me" ]]
+                grep -qx 'ROLLBACK_SERVICE_STOP=FAIL' {str(err)!r}
+                grep -qx 'ROLLBACK_QUIESCENCE=FAIL' {str(err)!r}
+                grep -q '^ROLLBACK_BACKUP_PRESERVED=' {str(err)!r}
+                if grep -Eq 'sudo |restore-state' "$LOG"; then
+                  echo "destructive restore or restart occurred after failed quiescence" >&2
+                  exit 95
+                fi
+                echo "ROLLBACK_QUIESCENCE_GUARD=PASS"
+                """
+            )
+            script.write_text(prefix + rollback_function + "\n" + suffix)
+            script.chmod(0o755)
+            cp = subprocess.run(
+                ["/usr/bin/bash", str(script)],
+                cwd=ROOT,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn("ROLLBACK_QUIESCENCE_GUARD=PASS", cp.stdout)
+
     def test_install_and_upgrade_separate_clean_execution_from_historical_evidence(self):
         render = (PLUGIN / "install" / "render_install.py").read_text()
         self.assertIn('padataset_root = "/srv/workspace-shell/PADataset"', render)
@@ -660,6 +787,12 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('workspace_shell_stop_existing_services_now "${SERVICES[@]}"', upgrade)
         self.assertIn("ROLLBACK_SERVICE_STATE_RESTORE=FAIL", upgrade)
         self.assertIn("ROLLBACK_INCOMPLETE=FAIL", upgrade)
+        self.assertIn("ROLLBACK_QUIESCENCE=FAIL", upgrade)
+        self.assertIn("ROLLBACK_BACKUP_PRESERVED=", upgrade)
+        self.assertIn("create_root_private_config_stage()", upgrade)
+        self.assertIn('sudo mktemp -d "$base/.candidate-config.XXXXXXXX"', upgrade)
+        self.assertIn("os.O_EXCL | os.O_NOFOLLOW", upgrade)
+        self.assertNotIn("/tmp/workspace-shell-candidate-materializer.json", upgrade)
 
     def test_authority_resolver_pins_current_main_and_returns_exact_task_capsule(self):
         authority_sha = "a" * 40
