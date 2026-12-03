@@ -722,6 +722,10 @@ def run_request(cfg, manifest, request, cancel_check=None):
     if not isinstance(expected_sha, str) or not expected_sha.islower() or len(expected_sha) != 40 or any(c not in "0123456789abcdef" for c in expected_sha):
         fail("INVALID_SHA", "expected_sha must be full lowercase Git SHA")
 
+    authority_sha = request.get("authority_sha")
+    if not isinstance(authority_sha, str) or not authority_sha.islower() or len(authority_sha) != 40 or any(c not in "0123456789abcdef" for c in authority_sha):
+        fail("AUTHORITY_SHA_INVALID", "authority_sha must be the exact Workspace Control authority commit")
+
     profile = request.get("profile")
     assert_target_profile(request.get("target"), profile)
     resolved = resolve_profile(manifest, profile, request.get("argv"))
@@ -824,6 +828,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "target": request.get("target"),
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
         "policy_version_sha": cfg.get("policy_version_sha"),
+        "authority_sha": authority_sha,
         "review_approval_sha": None,
         "expected_git_sha": expected_sha,
         "observed_git_sha": observed_sha,
