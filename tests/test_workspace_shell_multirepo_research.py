@@ -739,7 +739,45 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                     text=True,
                 ).strip()
                 self.assertEqual(meta, "0:0:600:regular file")
-                self.assertFalse(any(staging_base.glob(".candidate-config.*")))
+
+                # Cleanup must be verified through the same privilege boundary
+                # that owns the private 0700 staging root. Unprivileged globbing
+                # cannot distinguish "empty" from "permission denied".
+                def privileged_stage_entries():
+                    cp = subprocess.run(
+                        [
+                            sudo, "-n", "find", str(staging_base),
+                            "-mindepth", "1", "-maxdepth", "1",
+                            "-name", ".candidate-config.*", "-print",
+                        ],
+                        cwd=ROOT,
+                        check=False,
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+                    return [line for line in cp.stdout.splitlines() if line]
+
+                self.assertEqual(privileged_stage_entries(), [])
+
+                # Negative control: deliberately retain a root-private staging
+                # directory and prove privileged enumeration detects it.
+                retained = staging_base / ".candidate-config.negative-control"
+                subprocess.run(
+                    [sudo, "-n", "install", "-d", "-o", "0", "-g", "0", "-m", "0700", str(retained)],
+                    cwd=ROOT,
+                    check=True,
+                )
+                detected = privileged_stage_entries()
+                self.assertEqual(detected, [str(retained)])
+                subprocess.run(
+                    [sudo, "-n", "rm", "-rf", "--", str(retained)],
+                    cwd=ROOT,
+                    check=True,
+                )
+                self.assertEqual(privileged_stage_entries(), [])
+
+                print("PRIVILEGED_CONFIG_CLEANUP_ENUMERATION=PASS")
                 print("PRIVILEGED_CONFIG_BYTE_INTEGRITY=PASS")
             finally:
                 subprocess.run([sudo, "-n", "rm", "-rf", str(privileged)], check=False)
