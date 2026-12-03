@@ -1328,6 +1328,7 @@ class WorkspaceShellContractTests(unittest.TestCase):
             "task_id": "task-abc",
             "target": "workspace-control",
             "expected_sha": expected,
+            "authority_sha": "c" * 40,
             "profile": "git-read",
             "argv": ["status", "--porcelain=v1", "--untracked-files=normal"],
             "cwd": ".",
@@ -1335,7 +1336,8 @@ class WorkspaceShellContractTests(unittest.TestCase):
             "request_id": "request-one",
         }
 
-        with patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
+        with patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
+             patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
              patch.object(job_launcher, "hardened_git", side_effect=fake_git), \
              patch.object(job_launcher, "require_secure_directory", return_value=Path("/scratch")), \
              patch.object(job_launcher, "build_bwrap_command", return_value=["/usr/bin/true"]), \
@@ -1351,7 +1353,8 @@ class WorkspaceShellContractTests(unittest.TestCase):
             "profile": "pytest-bounded",
             "argv": ["tests/test_workspace_shell_contract.py", "-q"],
         })
-        with patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
+        with patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
+             patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
              patch.object(job_launcher, "hardened_git", side_effect=fake_git):
             with self.assertRaisesRegex(
                 runtime_common.ShellRuntimeError,
