@@ -169,6 +169,7 @@ def materialize(cfg, target, sha):
         if observed != sha or dirty:
             fail("STORE_CORRUPT", "cached candidate does not match exact clean SHA")
         tree = run_git(["-C", str(final), "rev-parse", "HEAD^{tree}"], env=git_env(source), timeout=5)
+        harden_tree(final, worker_gid)
         return {
             "path": str(final),
             "candidate_sha": sha,
