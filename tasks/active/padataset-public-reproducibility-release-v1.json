@@ -6,7 +6,7 @@
   "goal": "Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dataset-release surface without damaging the authoritative research history. Separate publication/reproducibility material from internal orchestration, local-machine paths, stale experimental scratch work, and task-control artifacts; stage a reader-facing code/data release suitable for linking from the archival paper and for later Kaggle publication.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "workspace-control:tasks/active/mth602-final-multisurrogate-dqnguard-v1.json",
-  "current_stage": "public_surface_inventory_and_release_design",
+  "current_stage": "repository_hygiene_and_public_docs",
   "acceptance_criteria": [
     "Authoritative PADataset scientific history and frozen manuscript evidence remain preserved; cleanup is non-destructive until every candidate removal/move has been classified and reviewable.",
     "A public-surface inventory classifies repository material into publish, archive/internal, generated/cache, local-machine-specific, sensitive/secret-risk, and paper-reproducibility categories.",
@@ -36,7 +36,7 @@
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
         "branch": "padataset-public-reproducibility-release-v1",
-        "checkpoint_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+        "checkpoint_sha": "ac3983ed82d83de5689826120d968fd8548947d0",
         "verified": true
       },
       "local": null,
@@ -69,7 +69,7 @@
   "stages": [
     {
       "id": "public_surface_inventory_and_release_design",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -83,17 +83,25 @@
         "release architecture recommendation",
         "risk/secret/path audit"
       ],
-      "validation": [],
+      "validation": [
+        "PADataset release branch lease verified at ff8446b43bfa8a550845a9e3be24f9d2287a1a82 before stage-1 mutation.",
+        "Exact baseline tree verified as 33e3a229c21a13c8ff8f7a133d5bed25646e7883.",
+        "Inventory, architecture recommendation, and security/portability audit committed together at ac3983ed82d83de5689826120d968fd8548947d0.",
+        "Recommended architecture: curated release-oriented surface inside PADataset with whitelist-based release packaging; no new repository by default."
+      ],
       "resume_condition": null
     },
     {
       "id": "repository_hygiene_and_public_docs",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
       "inputs": [
-        "approved inventory/release architecture"
+        "PADataset public-release checkpoint ac3983ed82d83de5689826120d968fd8548947d0",
+        "docs/public_release/INVENTORY.md",
+        "docs/public_release/RELEASE_ARCHITECTURE.md",
+        "docs/public_release/SECURITY_AND_PORTABILITY_AUDIT.md"
       ],
       "outputs": [
         "clean README/navigation",
@@ -186,6 +194,17 @@
         "Stable manuscript/research checkpoint before public-release cleanup.",
         "Scientific experiments are frozen; repository cleanup must not mutate scientific truth."
       ]
+    },
+    {
+      "id": "public-release-inventory-design-2026-12-02",
+      "kind": "git_commit",
+      "identity": "ac3983ed82d83de5689826120d968fd8548947d0",
+      "required_for_resume": true,
+      "evidence": [
+        "Stage-1 inventory/design completed non-destructively on the dedicated PADataset release branch.",
+        "Release architecture decision is option 2: curated in-repository public surface plus explicit allowlist packaging.",
+        "No scientific results, manuscript composition, repository visibility, releases, tags, or Kaggle publication were changed."
+      ]
     }
   ],
   "artifacts": [
@@ -218,6 +237,42 @@
       "regeneration": null,
       "review_requirement": "Classify public-reproducibility value versus internal orchestration detail before exposing.",
       "evidence": []
+    },
+    {
+      "path": "PADataset:docs/public_release/INVENTORY.md",
+      "state": "VALIDATED",
+      "role": "stage-1 public/internal/archive classification and repository inventory",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Reader-facing release design input; preserve exact stage-1 checkpoint.",
+      "evidence": [
+        "PADataset ac3983ed82d83de5689826120d968fd8548947d0"
+      ]
+    },
+    {
+      "path": "PADataset:docs/public_release/RELEASE_ARCHITECTURE.md",
+      "state": "VALIDATED",
+      "role": "release architecture decision",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Use as the governing architecture unless later licensing/maintenance evidence justifies a dedicated repository.",
+      "evidence": [
+        "PADataset ac3983ed82d83de5689826120d968fd8548947d0"
+      ]
+    },
+    {
+      "path": "PADataset:docs/public_release/SECURITY_AND_PORTABILITY_AUDIT.md",
+      "state": "VALIDATED",
+      "role": "stage-1 secret/privacy/local-path risk audit",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Final release still requires exact-candidate clean-clone secret/path/link scanning.",
+      "evidence": [
+        "PADataset ac3983ed82d83de5689826120d968fd8548947d0"
+      ]
     }
   ],
   "validation": [
@@ -232,20 +287,30 @@
       "check": "Public release package",
       "result": "NOT_RUN",
       "evidence": []
+    },
+    {
+      "check": "Public-surface inventory and release design",
+      "result": "PASS",
+      "evidence": [
+        "PADataset ac3983ed82d83de5689826120d968fd8548947d0",
+        "Repository classified into public, reproducibility, dataset, archival, internal, generated, scratch, local-machine, security-risk, and review-required material.",
+        "No obvious committed credential literal found in stage-1 prefix scan; pervasive local paths and internal CI surfaces were documented for isolation."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Inventory the current repository tree for public-value, internal-only, generated/cache, local-path, secret-risk, and archival material.",
-    "Recommend whether the publication should link the existing PADataset repository, a cleaned release branch/package, or a new dedicated DQNGuard public repository.",
-    "Prepare reader-facing README, setup, citation, licensing, reproducibility and data-availability documentation.",
-    "Prepare a clean paper reproduction surface for the final figures/tables/results without exposing Workspace Control or local operator infrastructure.",
-    "Prepare a Kaggle-ready dataset release package/data card/checksums; do not perform the external upload without authorization.",
-    "Perform secret/local-path/dead-link/clean-clone audits before any public publication action.",
-    "Return the final public repository and dataset URLs to the paper recomposition task for insertion."
+    "Replace the root README with a concise public-first DQNGuard/PADataset overview and navigation while preserving operational history outside the reader path.",
+    "Create the reproducibility/ entry surface for frozen manuscript result inputs, figure/table regeneration commands, terminology mapping, and checksum verification.",
+    "Create the dataset_release/ documentation surface with data card, schema, manifest/checksum design, usage notes, and Kaggle metadata staging.",
+    "Make active public setup/commands portable by removing hard-coded user-machine paths where this does not alter frozen scientific evidence.",
+    "Prepare dependency/environment documentation; licensing and final license selection remain a publication decision if not already established by rights.",
+    "Exclude internal CI/operator/task surfaces, third-party reference material, stale scratch/smoke assets, and nonessential diagnostics from the curated release package without rewriting scientific history.",
+    "Perform clean-clone reproduction, secret/path/dead-link audits, and exact release-candidate validation before publication.",
+    "Return final repository/release/data URLs and concise availability wording to the manuscript task after explicit publication authorization."
   ],
-  "next_safe_action": "Continue on PADataset branch padataset-public-reproducibility-release-v1. Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.",
+  "next_safe_action": "Continue on PADataset branch padataset-public-reproducibility-release-v1 from exact checkpoint ac3983ed82d83de5689826120d968fd8548947d0. Stage 1 is complete. Implement non-destructive reader-facing hygiene/documentation only: public-first README/navigation, reproducibility and dataset-release documentation skeletons, terminology mapping, portable setup/dependency documentation, and release-package allowlist design. Do not delete scientific history, publish/tag/release, change visibility, upload to Kaggle, edit manuscript prose, choose a final license without rights/owner resolution, or run experiments.",
   "last_executor": "chatgpt",
-  "last_surface": "github+workspace-control",
-  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them."
+  "last_surface": "github",
+  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work."
 }
