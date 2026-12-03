@@ -167,6 +167,20 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         )
         self.assertEqual(helper.returncode, 0, helper.stdout + helper.stderr)
 
+    def test_upgrade_authority_task_id_is_explicit_and_fail_closed(self):
+        upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
+        self.assertIn('AUTHORITY_TASK_ID="${4:-workspace-shell-multirepo-research-v1}"', upgrade)
+        self.assertIn('[[ "$AUTHORITY_TASK_ID" =~ ^[a-z0-9][a-z0-9._-]{2,100}$ ]]', upgrade)
+        self.assertIn('"$EXPECTED_PAD_EXEC_SHA" "$AUTHORITY_TASK_ID"', upgrade)
+        self.assertIn('authority_task_id = sys.argv[4]', upgrade)
+        self.assertIn('authority_task = load(authority_task_id)', upgrade)
+        self.assertIn('checkpoint(authority_task, "workspace-control") != expected_exec', upgrade)
+        self.assertIn('authority_pad = checkpoint(authority_task, "PADataset")', upgrade)
+        self.assertIn('authority_pad is not None and authority_pad != expected_pad', upgrade)
+        self.assertIn('DURABLE_TASK_BINDINGS=PASS authority_task_id=', upgrade)
+        self.assertIn('\"task_id\":\"$AUTHORITY_TASK_ID\"', upgrade)
+        self.assertIn('AUTHORITY_TASK_ID=$AUTHORITY_TASK_ID', upgrade)
+
     def test_materializer_installed_identity_can_chown_socket_fresh_and_legacy_cache(self):
         service = MATERIALIZER_SERVICE.read_text()
         self.assertIn("User=root", service)
@@ -880,6 +894,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('AUTHORITY_ROOT="/etc/workspace-shell/authority"', upgrade)
         self.assertIn('EXPECTED_AUTHORITY_SHA="${1:-}"', upgrade)
         self.assertIn('EXPECTED_EXEC_SHA="${2:-}"', upgrade)
+        self.assertIn('AUTHORITY_TASK_ID="${4:-workspace-shell-multirepo-research-v1}"', upgrade)
         self.assertIn('DURABLE_TASK_BINDINGS=PASS', upgrade)
         self.assertIn('sudo cp -a --reflink=auto "$ROOT/." "$AUTH_NEXT/"', upgrade)
         self.assertIn('sudo cp -a --reflink=auto "$WC_FETCH/." "$WC_NEXT/"', upgrade)

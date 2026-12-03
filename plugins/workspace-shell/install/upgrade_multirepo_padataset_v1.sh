@@ -6,6 +6,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 EXPECTED_AUTHORITY_SHA="${1:-}"
 EXPECTED_EXEC_SHA="${2:-}"
 EXPECTED_PAD_EXEC_SHA="${3:-17e1147614f27702e43565089d618182ff71c5af}"
+AUTHORITY_TASK_ID="${4:-workspace-shell-multirepo-research-v1}"
 PAD_EVIDENCE_ROOT="${PADATASET_CHECKOUT:-$HOME/adamArchives/Adam/varMax/PADataset}"
 PAD_EXEC_REPO_URL="https://github.com/adamtrott78/PADataset.git"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -20,9 +21,10 @@ SERVICE_STATE_LIB="$ROOT/plugins/workspace-shell/install/service_state_v1.sh"
 # shellcheck source=service_state_v1.sh
 source "$SERVICE_STATE_LIB"
 
-[[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha]"
+[[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha] [authority-task-id]"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected workspace-control execution SHA must be full lowercase SHA"
 [[ "$EXPECTED_PAD_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected PADataset execution SHA must be full lowercase SHA"
+[[ "$AUTHORITY_TASK_ID" =~ ^[a-z0-9][a-z0-9._-]{2,100}$ ]] || fail "authority task id is invalid"
 [[ -d "$ROOT/.git" || -f "$ROOT/.git" ]] || fail "upgrade script must run from a workspace-control Git checkout"
 [[ -d "$PAD_EVIDENCE_ROOT/.git" || -f "$PAD_EVIDENCE_ROOT/.git" ]] || fail "historical PADataset checkout not found at $PAD_EVIDENCE_ROOT"
 command -v mountpoint >/dev/null || fail "mountpoint is required"
@@ -45,7 +47,7 @@ PY
 )"
 [[ "$LIVE_AUTHORITY_ROOT" == "$AUTHORITY_ROOT" ]] || fail "live frontend authority_root $LIVE_AUTHORITY_ROOT != expected independent authority root $AUTHORITY_ROOT"
 
-python3 - "$ROOT" "$EXPECTED_EXEC_SHA" "$EXPECTED_PAD_EXEC_SHA" <<'PY'
+python3 - "$ROOT" "$EXPECTED_EXEC_SHA" "$EXPECTED_PAD_EXEC_SHA" "$AUTHORITY_TASK_ID" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -53,6 +55,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 expected_exec = sys.argv[2]
 expected_pad = sys.argv[3]
+authority_task_id = sys.argv[4]
 
 def load(task_id):
     path = root / "tasks" / "active" / f"{task_id}.json"
@@ -71,15 +74,16 @@ def checkpoint(task, repository):
                 return value
     return None
 
-shell = load("workspace-shell-multirepo-research-v1")
+authority_task = load(authority_task_id)
 research = load("mth602-final-multisurrogate-dqnguard-v1")
-if checkpoint(shell, "workspace-control") != expected_exec:
-    raise SystemExit("workspace-shell task does not bind expected workspace-control execution SHA")
-if checkpoint(shell, "PADataset") != expected_pad:
-    raise SystemExit("workspace-shell task does not bind expected PADataset execution SHA")
+if checkpoint(authority_task, "workspace-control") != expected_exec:
+    raise SystemExit(f"{authority_task_id}: task does not bind expected workspace-control execution SHA")
+authority_pad = checkpoint(authority_task, "PADataset")
+if authority_pad is not None and authority_pad != expected_pad:
+    raise SystemExit(f"{authority_task_id}: PADataset checkpoint does not bind expected execution SHA")
 if checkpoint(research, "PADataset") != expected_pad:
     raise SystemExit("MTH602 task does not bind expected PADataset execution SHA")
-print("DURABLE_TASK_BINDINGS=PASS")
+print(f"DURABLE_TASK_BINDINGS=PASS authority_task_id={authority_task_id}")
 PY
 
 EVIDENCE_BRANCH="$(git -C "$PAD_EVIDENCE_ROOT" branch --show-current)"
@@ -548,7 +552,7 @@ sudo -u workspace-shell-tunnel /usr/bin/curl -fsS --max-time 5 \
   --key /etc/workspace-shell/tunnel/client.key \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
-  --data-binary '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"workspace_shell_inspect","arguments":{"task_id":"workspace-shell-multirepo-research-v1","target":"workspace-shell","operation":"runtime_inventory"}}}' \
+  --data-binary "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"workspace_shell_inspect\",\"arguments\":{\"task_id\":\"$AUTHORITY_TASK_ID\",\"target\":\"workspace-shell\",\"operation\":\"runtime_inventory\"}}}" \
   https://127.0.0.1:8797/mcp >"$MCP_TASK_PRIMARY"
 
 sudo -u workspace-shell-tunnel /usr/bin/curl -fsS --max-time 5 \
@@ -590,7 +594,7 @@ def accepted(path, label):
             return
     raise SystemExit(f"{label} did not return an ok=true tool result: {payload}")
 
-accepted(sys.argv[1], "workspace-shell-multirepo-research-v1")
+accepted(sys.argv[1], "selected-authority-task")
 accepted(sys.argv[2], "mth602-final-multisurrogate-dqnguard-v1")
 print("LOCAL_TASK_AUTHORITY=PASS")
 PY
@@ -598,6 +602,7 @@ PY
 rm -f "$MCP_INIT" "$MCP_TOOLS" "$MCP_TASK_PRIMARY" "$MCP_TASK_DEPENDENT"
 trap 'rollback "$?"' EXIT
 
+echo "AUTHORITY_TASK_ID=$AUTHORITY_TASK_ID"
 echo "WORKSPACE_CONTROL_AUTHORITY_SNAPSHOT=$(sudo git -c safe.directory="$AUTHORITY_ROOT" -C "$AUTHORITY_ROOT" rev-parse HEAD)"
 echo "WORKSPACE_CONTROL_SNAPSHOT=$(sudo git -c safe.directory=/srv/workspace-shell/workspace-control -C /srv/workspace-shell/workspace-control rev-parse HEAD)"
 echo "PADataset_EXECUTION_SNAPSHOT=$(sudo git -c safe.directory=/srv/workspace-shell/PADataset -C /srv/workspace-shell/PADataset rev-parse HEAD)"
