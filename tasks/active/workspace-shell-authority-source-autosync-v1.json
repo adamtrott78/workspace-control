@@ -33,7 +33,7 @@
       "base_sha": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
       "remote": {
         "branch": "workspace-shell-authority-source-autosync-v1",
-        "checkpoint_sha": "3a721f7b5cc0a3a6255e41b12b8e69579823889d",
+        "checkpoint_sha": "d9fea3a1748b1b013b1813ceb72f35db2cb32a26",
         "verified": true
       },
       "local": null,
@@ -113,8 +113,8 @@
       "selected_executor": null,
       "selected_surface": "github+workspace-shell",
       "inputs": [
-        "third corrective implementation head 3a721f7b5cc0a3a6255e41b12b8e69579823889d",
-        "prior BLOCKING_FINDINGS comment 7392988449 (B1 privileged config staging integrity; B2 rollback quiescence boundary)"
+        "fourth corrective implementation head d9fea3a1748b1b013b1813ceb72f35db2cb32a26",
+        "prior BLOCKING_FINDINGS comment 7393211233 (B1 exact validation substrate; B2 privileged config byte-integrity regression)"
       ],
       "outputs": [
         "NO_BLOCKING_FINDING",
@@ -123,21 +123,25 @@
       ],
       "validation": [
         {
-          "check": "Third corrective exact-head validation",
+          "check": "Fourth corrective exact-source validation",
           "result": "PASS",
           "evidence": [
-            "PR #763 implementation head 3a721f7b5cc0a3a6255e41b12b8e69579823889d, tree 14c69444325bd9bebe23b1d43ca16239c9c5911d.",
-            "Workspace Control Validation run 47208769875 SUCCESS.",
-            "Unit regression PASS: 1187 tests; OK (skipped=2), with unrelated live-host skips only.",
+            "PR #763 implementation head d9fea3a1748b1b013b1813ceb72f35db2cb32a26, tree 45a403c22a8df466a115c3c58b9efde17c4d9b77.",
+            "Workspace Control Validation run 47210259692 SUCCESS.",
+            "Exact checkout log: EXACT_REVIEW_HEAD_CHECKOUT=PASS.",
+            "Exact checkout log: EXACT_REVIEW_HEAD_SHA=d9fea3a1748b1b013b1813ceb72f35db2cb32a26.",
+            "Exact checkout log: EXACT_REVIEW_TREE_SHA=45a403c22a8df466a115c3c58b9efde17c4d9b77.",
+            "Exact checkout log: EXACT_REVIEW_BASE_SHA=14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb.",
+            "Exact checkout log explicitly records GITHUB_SYNTHETIC_MERGE_SHA_NOT_TESTED=1ecc64465ca35648ba99d0aac873b2ea2262f29a.",
+            "Unit regression PASS: 1188 tests; OK (skipped=2), with unrelated live-host skips only.",
+            "CI log: test_validation_workflow_checks_out_exact_pr_head ... ok.",
             "CI log: test_upgrade_private_config_stage_resists_hostile_preexisting_path ... ok.",
-            "CI log: test_upgrade_rollback_quiescence_failure_blocks_destructive_restore ... ok.",
-            "B1 correction: candidate config staging now uses a root-owned mode-0700 /var/lib/workspace-shell/upgrades parent, unpredictable mktemp directory, exclusive O_EXCL|O_NOFOLLOW file creation, root ownership/mode verification, then privileged install; the fixed shared /tmp candidate-config pathname is removed.",
-            "B2 correction: rollback exits 70 immediately on failed service quiescence before unmount, destructive restore, daemon-reload, or service restart; backup is explicitly preserved for operator recovery.",
-            "Caller-level rollback regression executes the exact rollback() function extracted from the upgrade script and proves no sudo restore/restart call follows failed quiescence."
+            "CI log: PRIVILEGED_CONFIG_BYTE_INTEGRITY=PASS.",
+            "The privileged staging regression invokes the exact production create_root_private_config_stage/install_candidate_materializer_config functions with real sudo -n, root-owned staging/destination, asserts unprivileged staging prepopulation fails, verifies exact installed JSON bytes, root:root 0600 metadata, cleanup, and attacker-controlled shared-path bytes remain irrelevant."
           ]
         }
       ],
-      "resume_condition": "Bookkeeping-synchronized exact head passes validation, then a fresh independent authority-sensitive review returns NO_BLOCKING_FINDING."
+      "resume_condition": "Bookkeeping-synchronized exact head passes validation using exact PR-head checkout, then a fresh independent authority-sensitive review returns NO_BLOCKING_FINDING."
     }
   ],
   "checkpoints": [
@@ -197,6 +201,19 @@
         "Caller-level rollback quiescence-failure regression PASS.",
         "No merge, deployment, activation, or live-runtime mutation performed."
       ]
+    },
+    {
+      "id": "fourth-blocking-findings-corrected-2026-12-03",
+      "kind": "git_commit",
+      "identity": "d9fea3a1748b1b013b1813ceb72f35db2cb32a26",
+      "required_for_resume": true,
+      "evidence": [
+        "Corrects PR #763 review blockers B1/B2 from comment 7393211233.",
+        "Workspace Control Validation run 47210259692 SUCCESS on exact reviewed source checkout.",
+        "Exact HEAD/tree/base checkout bindings emitted and synthetic merge SHA explicitly not tested.",
+        "Privileged production config install regression PASS with exact byte-integrity verification.",
+        "No merge, deployment, activation, or live-runtime mutation performed."
+      ]
     }
   ],
   "artifacts": [
@@ -254,20 +271,30 @@
         "B2: failed rollback quiescence is terminal before any destructive restoration or restart and explicitly preserves the backup.",
         "Workspace Control Validation run 47208769875 SUCCESS; 1187 tests passed; targeted hostile-path and caller-level quiescence regressions executed successfully."
       ]
+    },
+    {
+      "check": "PR #763 fourth blocking-finding corrections",
+      "result": "PASS",
+      "evidence": [
+        "Corrected implementation head d9fea3a1748b1b013b1813ceb72f35db2cb32a26.",
+        "B1: validation workflow explicitly checks out github.event.pull_request.head.sha, asserts observed HEAD equality before validation, emits exact HEAD/tree/base bindings, and excludes the synthetic GitHub merge commit from the tested substrate.",
+        "B2: regression invokes the exact production privileged staging/write/install functions with real sudo, proves unprivileged staging substitution fails, verifies exact installed trusted JSON bytes and root:root 0600 metadata, and confirms hostile shared-path bytes cannot substitute the installed configuration.",
+        "Workspace Control Validation run 47210259692 SUCCESS; 1188 tests passed."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Validate the bookkeeping-synchronized exact PR #763 head.",
+    "Validate the bookkeeping-synchronized exact PR #763 head using the exact PR-head checkout workflow.",
     "Issue a fresh independent authority-sensitive review request bound to that exact head/tree/blobs and obtain NO_BLOCKING_FINDING.",
-    "Require independent verification of the raw Git-data commit tree and the targeted exact-head CI log evidence.",
+    "Require independent inspection of exact checkout log bindings and PRIVILEGED_CONFIG_BYTE_INTEGRITY evidence.",
     "Merge only after the exact reviewed head is accepted; verify merge-tree identity.",
     "Deploy the reviewed runtime transactionally, refresh ChatGPT tools if required, and verify candidate-pytest is visible.",
     "Verify two active tasks bound to different PADataset SHAs can both execute without mirror edits.",
     "Advance/create a durable Workspace Control task and prove Workspace Shell recognizes it without manual authority snapshot refresh."
   ],
-  "next_safe_action": "Require Workspace Control Validation on this bookkeeping-synchronized head. If green, issue a fresh independent authority-sensitive review request explicitly bound to its Git commit object tree and exact file/blob set, using review comment 7392988449 as the prior blocker source. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Require Workspace Control Validation on this bookkeeping-synchronized head using exact pull_request.head.sha checkout. If green, issue a fresh independent authority-sensitive review request bound to its exact Git commit object tree and file/blob set, using review comment 7393211233 as the prior blocker source. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+github-actions",
-  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation.\n2026-12-03 corrective pass for review comment 7391764926: B1 fixed without widening capabilities by adding only the two required supplementary groups and a capability-empty installed-identity regression covering socket creation, fresh materialization, and legacy cache normalization. B2 fixed with captured service existence/active/enabled state, first-install-safe conditional stopping, and prior-state rollback restoration. Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a passed Workspace Control Validation run 47201718625. Fresh independent re-review remains required before merge/deploy.\n2026-12-03 second corrective pass for review comment 7392634016: service-state capture now uses fail-closed LoadState/ActiveState/UnitFileState queries and rejects ambiguous or failed discovery before mutation; rollback stop/reload/restore failures are explicitly reported and force ROLLBACK_INCOMPLETE=FAIL. The installed-identity regression has no skip path and performs real local Git exact-SHA materialization under UID 0/GID 0 with supplementary GIDs 41010/41011 and CapEff=CapBnd=0, then proves cache reuse and legacy ownership normalization. Implementation head 81f066cd570e78605c3e814f90a6617a643dc74a / tree dd84443364c58406b68de193ff299f4c6bd1a800 passed Workspace Control Validation run 47206436668 with 1185 tests. Fresh independent re-review remains required.\n2026-12-03 third corrective pass for review comment 7392988449: privileged candidate configuration staging moved off the fixed shared /tmp pathname into a root-owned private mode-0700 staging root with unpredictable mktemp directory, exclusive O_EXCL|O_NOFOLLOW file creation, root:root 0600 verification, and cleanup. Rollback now treats failed service quiescence as a hard boundary: it preserves backups and exits 70 before unmount, destructive restore, daemon-reload, or service restart. Corrected implementation head 3a721f7b5cc0a3a6255e41b12b8e69579823889d / tree 14c69444325bd9bebe23b1d43ca16239c9c5911d passed Workspace Control Validation run 47208769875 with 1187 tests; targeted hostile-path and caller-level rollback quiescence regressions both executed and passed. Fresh independent re-review remains required."
+  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation.\n2026-12-03 corrective pass for review comment 7391764926: B1 fixed without widening capabilities by adding only the two required supplementary groups and a capability-empty installed-identity regression covering socket creation, fresh materialization, and legacy cache normalization. B2 fixed with captured service existence/active/enabled state, first-install-safe conditional stopping, and prior-state rollback restoration. Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a passed Workspace Control Validation run 47201718625. Fresh independent re-review remains required before merge/deploy.\n2026-12-03 second corrective pass for review comment 7392634016: service-state capture now uses fail-closed LoadState/ActiveState/UnitFileState queries and rejects ambiguous or failed discovery before mutation; rollback stop/reload/restore failures are explicitly reported and force ROLLBACK_INCOMPLETE=FAIL. The installed-identity regression has no skip path and performs real local Git exact-SHA materialization under UID 0/GID 0 with supplementary GIDs 41010/41011 and CapEff=CapBnd=0, then proves cache reuse and legacy ownership normalization. Implementation head 81f066cd570e78605c3e814f90a6617a643dc74a / tree dd84443364c58406b68de193ff299f4c6bd1a800 passed Workspace Control Validation run 47206436668 with 1185 tests. Fresh independent re-review remains required.\n2026-12-03 third corrective pass for review comment 7392988449: privileged candidate configuration staging moved off the fixed shared /tmp pathname into a root-owned private mode-0700 staging root with unpredictable mktemp directory, exclusive O_EXCL|O_NOFOLLOW file creation, root:root 0600 verification, and cleanup. Rollback now treats failed service quiescence as a hard boundary: it preserves backups and exits 70 before unmount, destructive restore, daemon-reload, or service restart. Corrected implementation head 3a721f7b5cc0a3a6255e41b12b8e69579823889d / tree 14c69444325bd9bebe23b1d43ca16239c9c5911d passed Workspace Control Validation run 47208769875 with 1187 tests; targeted hostile-path and caller-level rollback quiescence regressions both executed and passed. Fresh independent re-review remains required.\n2026-12-03 fourth corrective pass for review comment 7393211233: Workspace Control Validation now explicitly checks out the PR head SHA instead of refs/pull/*/merge and asserts/prints the exact observed head, tree, and base before validation. Run 47210259692 tested head d9fea3a1748b1b013b1813ceb72f35db2cb32a26, tree 45a403c22a8df466a115c3c58b9efde17c4d9b77, base 14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb, and explicitly recorded synthetic merge SHA 1ecc64465ca35648ba99d0aac873b2ea2262f29a as not tested. Candidate config installation was factored into the production install_candidate_materializer_config function; the regression invokes the exact production staging/write/install functions with real sudo -n, proves unprivileged stage prepopulation fails, verifies exact installed JSON bytes/root:root 0600 metadata/cleanup, and prints PRIVILEGED_CONFIG_BYTE_INTEGRITY=PASS. Run 47210259692 passed 1188 tests. Fresh independent re-review remains required."
 }
