@@ -1,6 +1,6 @@
 [Unit]
 Description=Workspace Shell exact candidate source materializer
-After=network-online.target local-fs.target
+After=network-online.target local-fs.target systemd-tmpfiles-setup.service
 Wants=network-online.target
 Before=workspace-shell-job-launcher.service
 
@@ -8,6 +8,7 @@ Before=workspace-shell-job-launcher.service
 Type=simple
 User=root
 Group=root
+SupplementaryGroups=workspace-shell-mcp workspace-shell-exec
 ExecStart=/usr/bin/python3 /opt/workspace-shell/runtime/plugins/workspace-shell/root/candidate_materializer.py --config /etc/workspace-shell/candidate-materializer.json
 Restart=on-failure
 RestartSec=2s

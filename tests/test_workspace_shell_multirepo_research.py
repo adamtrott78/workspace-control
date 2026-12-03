@@ -1,5 +1,8 @@
 import importlib
 import json
+import os
+import shutil
+import textwrap
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +15,8 @@ PLUGIN = ROOT / "plugins" / "workspace-shell"
 sys.path.insert(0, str(PLUGIN / "root"))
 job_launcher = importlib.import_module("job_launcher")
 candidate_materializer = importlib.import_module("candidate_materializer")
+SERVICE_STATE = PLUGIN / "install" / "service_state_v1.sh"
+MATERIALIZER_SERVICE = PLUGIN / "install" / "workspace-shell-candidate-materializer.service.in"
 
 
 class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
@@ -153,6 +158,318 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+        helper = subprocess.run(
+            ["/usr/bin/bash", "-n", str(SERVICE_STATE)],
+            cwd=ROOT,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(helper.returncode, 0, helper.stdout + helper.stderr)
+
+    def test_materializer_installed_identity_can_chown_socket_fresh_and_legacy_cache(self):
+        service = MATERIALIZER_SERVICE.read_text()
+        self.assertIn("User=root", service)
+        self.assertIn("Group=root", service)
+        self.assertIn(
+            "SupplementaryGroups=workspace-shell-mcp workspace-shell-exec",
+            service,
+        )
+        self.assertIn(
+            "After=network-online.target local-fs.target systemd-tmpfiles-setup.service",
+            service,
+        )
+        self.assertIn("CapabilityBoundingSet=\n", service)
+        self.assertIn("AmbientCapabilities=\n", service)
+
+        sudo = shutil.which("sudo")
+        setpriv = shutil.which("setpriv")
+        if sys.platform != "linux" or not sudo or not setpriv:
+            self.skipTest("Linux sudo+setpriv required for capability-empty materializer regression")
+        probe = subprocess.run(
+            [sudo, "-n", "true"],
+            cwd=ROOT,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if probe.returncode != 0:
+            self.skipTest("passwordless sudo required for capability-empty materializer regression")
+
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            td.chmod(0o755)
+            control = td / "control"
+            store = td / "candidates"
+            subprocess.run(
+                [
+                    sudo, "-n", "install", "-d",
+                    "-o", "0", "-g", "41010", "-m", "0750", str(control),
+                ],
+                check=True,
+                cwd=ROOT,
+            )
+            subprocess.run(
+                [
+                    sudo, "-n", "install", "-d",
+                    "-o", "0", "-g", "41011", "-m", "0710", str(store),
+                ],
+                check=True,
+                cwd=ROOT,
+            )
+            helper = td / "materializer_identity_probe.py"
+            helper.write_text(textwrap.dedent(
+                f"""
+                import os
+                from pathlib import Path
+                import sys
+
+                sys.path.insert(0, {str(PLUGIN / "root")!r})
+                import candidate_materializer as cm
+
+                def cap(name):
+                    for line in Path("/proc/self/status").read_text().splitlines():
+                        if line.startswith(name + ":"):
+                            return int(line.split()[1], 16)
+                    raise RuntimeError(name)
+
+                assert os.geteuid() == 0
+                assert os.getegid() == 0
+                assert {{41010, 41011}}.issubset(set(os.getgroups()))
+                assert cap("CapEff") == 0
+                assert cap("CapBnd") == 0
+
+                control = Path({str(control)!r})
+                store = Path({str(store)!r})
+                sha_fresh = "1" * 40
+                sha_legacy = "2" * 40
+                cfg = {{
+                    "socket_path": str(control / "candidate-materializer.sock"),
+                    "candidate_store_root": str(store),
+                    "frontend_gid": 41010,
+                    "worker_gid": 41011,
+                    "sources": {{
+                        "PADataset": {{
+                            "repository": "adamtrott78/PADataset",
+                            "transport": "public_https",
+                            "url": "https://github.com/adamtrott78/PADataset.git",
+                        }}
+                    }},
+                }}
+
+                def fake_run_git(args, **_kwargs):
+                    if len(args) >= 3 and args[0] == "-C":
+                        if args[2:] == ["status", "--porcelain=v1", "--untracked-files=normal"]:
+                            return ""
+                        if args[2:] == ["rev-parse", "HEAD^{{tree}}"]:
+                            return "b" * 40
+                        if args[2:] == ["rev-parse", "HEAD"]:
+                            value = args[1]
+                            if sha_fresh in value:
+                                return sha_fresh
+                            if sha_legacy in value:
+                                return sha_legacy
+                    return ""
+
+                cm.run_git = fake_run_git
+
+                server = cm.prepare_server_socket(cfg)
+                try:
+                    sock = control / "candidate-materializer.sock"
+                    assert sock.exists()
+                    assert os.lstat(sock).st_gid == 41010
+                    assert (os.lstat(sock).st_mode & 0o777) == 0o660
+                finally:
+                    server.close()
+
+                fresh = cm.materialize(cfg, "PADataset", sha_fresh)
+                assert fresh["cache_hit"] is False
+                fresh_root = store / "PADataset" / sha_fresh
+                assert fresh_root.is_dir()
+                assert os.lstat(fresh_root).st_gid == 41011
+
+                legacy_root = store / "PADataset" / sha_legacy
+                legacy_root.mkdir(mode=0o700)
+                legacy_file = legacy_root / "legacy.txt"
+                legacy_file.write_text("legacy")
+                assert os.lstat(legacy_file).st_gid == 0
+                legacy = cm.materialize(cfg, "PADataset", sha_legacy)
+                assert legacy["cache_hit"] is True
+                assert os.lstat(legacy_root).st_gid == 41011
+                assert os.lstat(legacy_file).st_gid == 41011
+                """
+            ))
+            helper.chmod(0o644)
+            try:
+                cp = subprocess.run(
+                    [
+                        sudo, "-n", setpriv,
+                        "--reuid=0", "--regid=0",
+                        "--groups=41010,41011",
+                        "--bounding-set=-all",
+                        "--inh-caps=-all",
+                        "--ambient-caps=-all",
+                        "--no-new-privs",
+                        sys.executable, str(helper),
+                    ],
+                    cwd=ROOT,
+                    check=False,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                )
+                self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            finally:
+                subprocess.run([sudo, "-n", "rm", "-rf", str(td)], check=False)
+
+    def test_upgrade_first_install_and_failure_restore_service_state(self):
+        sudo = shutil.which("sudo")
+        if not sudo:
+            self.skipTest("sudo command required for service-state regression")
+
+        services = [
+            "workspace-shell-candidate-materializer.service",
+            "workspace-shell-job-launcher.service",
+            "workspace-shell-root-broker.service",
+            "workspace-shell-mcp.service",
+            "workspace-shell-tunnel.service",
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            fakebin = td / "bin"
+            fakebin.mkdir()
+            state = td / "state.json"
+            log = td / "systemctl.log"
+            state.write_text(json.dumps({{
+                services[0]: {{"load": "not-found", "active": False, "enabled": False}},
+                services[1]: {{"load": "loaded", "active": True, "enabled": True}},
+                services[2]: {{"load": "loaded", "active": False, "enabled": True}},
+                services[3]: {{"load": "loaded", "active": True, "enabled": True}},
+                services[4]: {{"load": "loaded", "active": True, "enabled": True}},
+            }}))
+
+            fake_sudo = fakebin / "sudo"
+            fake_sudo.write_text("#!/usr/bin/env bash\nexec \"$@\"\n")
+            fake_sudo.chmod(0o755)
+
+            fake_systemctl = fakebin / "systemctl"
+            fake_systemctl.write_text(textwrap.dedent(
+                """
+                #!/usr/bin/env python3
+                import json
+                import os
+                from pathlib import Path
+                import sys
+
+                state_path = Path(os.environ["FAKE_SYSTEMCTL_STATE"])
+                log_path = Path(os.environ["FAKE_SYSTEMCTL_LOG"])
+                state = json.loads(state_path.read_text())
+                args = sys.argv[1:]
+                cmd = args[0]
+                svc = args[-1]
+                item = state.get(svc, {"load": "not-found", "active": False, "enabled": False})
+
+                def save():
+                    state[svc] = item
+                    state_path.write_text(json.dumps(state))
+
+                if cmd == "show":
+                    print(item["load"])
+                    raise SystemExit(0)
+                if cmd == "is-active":
+                    raise SystemExit(0 if item["load"] != "not-found" and item["active"] else 3)
+                if cmd == "is-enabled":
+                    raise SystemExit(0 if item["load"] != "not-found" and item["enabled"] else 1)
+                if cmd in {"stop", "start", "enable", "disable"}:
+                    with log_path.open("a") as f:
+                        f.write(f"{cmd} {svc}\n")
+                    if item["load"] == "not-found":
+                        raise SystemExit(5)
+                    if cmd == "stop":
+                        item["active"] = False
+                    elif cmd == "start":
+                        item["active"] = True
+                    elif cmd == "enable":
+                        item["enabled"] = True
+                    elif cmd == "disable":
+                        item["enabled"] = False
+                    save()
+                    raise SystemExit(0)
+                raise SystemExit(2)
+                """
+            ).lstrip())
+            fake_systemctl.chmod(0o755)
+
+            script = td / "probe.sh"
+            script.write_text(textwrap.dedent(
+                f"""
+                #!/usr/bin/env bash
+                set -euo pipefail
+                export PATH={str(fakebin)!r}:$PATH
+                export FAKE_SYSTEMCTL_STATE={str(state)!r}
+                export FAKE_SYSTEMCTL_LOG={str(log)!r}
+                source {str(SERVICE_STATE)!r}
+                SERVICES=({" ".join(services)})
+                STOP_SERVICES=(
+                  workspace-shell-tunnel.service
+                  workspace-shell-mcp.service
+                  workspace-shell-root-broker.service
+                  workspace-shell-job-launcher.service
+                  workspace-shell-candidate-materializer.service
+                )
+                workspace_shell_capture_service_state "${{SERVICES[@]}}"
+                workspace_shell_stop_preexisting_services "${{STOP_SERVICES[@]}}"
+
+                # Simulate install followed by an injected later failure: the new
+                # candidate unit now exists and is active/enabled, while all old
+                # units are down. Rollback must not treat the new unit as prior state.
+                python3 - <<'PY'
+                import json, os
+                from pathlib import Path
+                p=Path(os.environ["FAKE_SYSTEMCTL_STATE"])
+                d=json.loads(p.read_text())
+                c="workspace-shell-candidate-materializer.service"
+                d[c]={{"load":"not-found","active":False,"enabled":False}}
+                for k,v in d.items():
+                    if k != c:
+                        v["active"]=False
+                        v["enabled"]=False
+                p.write_text(json.dumps(d))
+                PY
+                workspace_shell_restore_service_state "${{SERVICES[@]}}"
+                """
+            ))
+            script.chmod(0o755)
+
+            env = os.environ.copy()
+            cp = subprocess.run(
+                ["/usr/bin/bash", str(script)],
+                cwd=ROOT,
+                env=env,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            calls = log.read_text().splitlines()
+            self.assertNotIn(
+                "stop workspace-shell-candidate-materializer.service",
+                calls[:4],
+                "first-install stop must not touch a nonexistent candidate unit",
+            )
+            self.assertNotIn(
+                "start workspace-shell-candidate-materializer.service",
+                calls,
+                "rollback must not start a unit that did not preexist",
+            )
+            restored = json.loads(state.read_text())
+            self.assertTrue(restored[services[1]]["active"])
+            self.assertTrue(restored[services[1]]["enabled"])
+            self.assertFalse(restored[services[2]]["active"])
+            self.assertTrue(restored[services[2]]["enabled"])
+            self.assertTrue(restored[services[3]]["active"])
+            self.assertTrue(restored[services[4]]["active"])
 
     def test_install_and_upgrade_separate_clean_execution_from_historical_evidence(self):
         render = (PLUGIN / "install" / "render_install.py").read_text()
@@ -204,6 +521,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('data.setdefault("evidence_roots", {})', upgrade)
         self.assertIn("/srv/workspace-shell/PADataset-evidence", upgrade)
         self.assertIn("attempting rollback", upgrade)
+        self.assertIn('source "$SERVICE_STATE_LIB"', upgrade)
+        self.assertIn('workspace_shell_capture_service_state "${SERVICES[@]}"', upgrade)
+        self.assertIn('workspace_shell_stop_preexisting_services "${STOP_SERVICES[@]}"', upgrade)
+        self.assertIn('workspace_shell_restore_service_state "${SERVICES[@]}"', upgrade)
 
     def test_authority_resolver_pins_current_main_and_returns_exact_task_capsule(self):
         authority_sha = "a" * 40

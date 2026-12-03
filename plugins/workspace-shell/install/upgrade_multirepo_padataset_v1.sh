@@ -14,6 +14,11 @@ BACKUP="/var/lib/workspace-shell/upgrades/padataset-multirepo-v1-${STAMP}"
 AUTHORITY_ROOT="/etc/workspace-shell/authority"
 EVIDENCE_MOUNT="/srv/workspace-shell/PADataset-evidence"
 SERVICES=(workspace-shell-candidate-materializer.service workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service)
+STOP_SERVICES=(workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service workspace-shell-candidate-materializer.service)
+SERVICE_STATE_LIB="$ROOT/plugins/workspace-shell/install/service_state_v1.sh"
+[[ -r "$SERVICE_STATE_LIB" ]] || fail "service state helper missing: $SERVICE_STATE_LIB"
+# shellcheck source=service_state_v1.sh
+source "$SERVICE_STATE_LIB"
 
 [[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha]"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected workspace-control execution SHA must be full lowercase SHA"
@@ -180,6 +185,7 @@ CANDIDATE_STORE_PREEXISTING=0
 sudo test -e /etc/workspace-shell/candidate-materializer.json && CANDIDATE_CONFIG_PREEXISTING=1 || true
 sudo test -e /etc/systemd/system/workspace-shell-candidate-materializer.service && CANDIDATE_UNIT_PREEXISTING=1 || true
 sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
+workspace_shell_capture_service_state "${SERVICES[@]}"
 
 for p in \
   "$AUTHORITY_ROOT" \
@@ -237,13 +243,16 @@ rollback() {
   restore /etc/workspace-shell/broker-verifier.json
 
   sudo systemctl daemon-reload || true
-  sudo systemctl start workspace-shell-candidate-materializer.service workspace-shell-job-launcher.service workspace-shell-root-broker.service workspace-shell-mcp.service workspace-shell-tunnel.service || true
+  workspace_shell_restore_service_state "${SERVICES[@]}" || true
   cleanup_tmp
   exit "$rc"
 }
 trap 'rollback "$?"' EXIT
 
-sudo systemctl stop workspace-shell-tunnel.service workspace-shell-mcp.service workspace-shell-root-broker.service workspace-shell-job-launcher.service workspace-shell-candidate-materializer.service
+# First-install safe: do not ask systemd to stop a unit that did not exist
+# when the upgrade began. A missing candidate materializer therefore cannot
+# trip set -e before installation.
+workspace_shell_stop_preexisting_services "${STOP_SERVICES[@]}"
 
 AUTH_NEXT="$AUTHORITY_ROOT.next.$$"
 WC_NEXT="/srv/workspace-shell/workspace-control.next.$$"

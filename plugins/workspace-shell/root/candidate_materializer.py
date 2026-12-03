@@ -283,8 +283,7 @@ def recv_json(conn):
     return json.loads(raw.decode("utf-8"))
 
 
-def serve(config_path):
-    cfg = load_json(config_path)
+def prepare_server_socket(cfg):
     sock_path = cfg["socket_path"]
     Path(sock_path).parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -295,10 +294,17 @@ def serve(config_path):
     server.bind(sock_path)
     frontend_gid = int(cfg.get("frontend_gid", -1))
     if frontend_gid < 0:
+        server.close()
         fail("CONFIG_INVALID", "frontend_gid missing from materializer config")
     os.chown(sock_path, 0, frontend_gid)
     os.chmod(sock_path, 0o660)
     server.listen(8)
+    return server
+
+
+def serve(config_path):
+    cfg = load_json(config_path)
+    server = prepare_server_socket(cfg)
     while True:
         conn, _ = server.accept()
         try:
