@@ -344,6 +344,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             fakebin.mkdir()
             state = td / "state.json"
             log = td / "systemctl.log"
+            log.touch()
             state.write_text(json.dumps({
                 services[0]: {"load": "not-found", "active": False, "enabled": False},
                 services[1]: {"load": "loaded", "active": True, "enabled": True},
@@ -456,10 +457,20 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             )
             self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
             calls = log.read_text().splitlines()
+            self.assertIn(
+                "stop workspace-shell-tunnel.service",
+                calls,
+                "regression must exercise the real stop path for preexisting units",
+            )
+            self.assertIn(
+                "start workspace-shell-tunnel.service",
+                calls,
+                "regression must exercise prior-state restoration",
+            )
             self.assertNotIn(
                 "stop workspace-shell-candidate-materializer.service",
-                calls[:4],
-                "first-install stop must not touch a nonexistent candidate unit",
+                calls,
+                "first-install stop/rollback must not touch a candidate unit that did not preexist",
             )
             self.assertNotIn(
                 "start workspace-shell-candidate-materializer.service",
