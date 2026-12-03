@@ -62,8 +62,7 @@ https://github.com/adamtrott78/workspace-control
 Continue the durable workspace-control task defined by:
 Task capsule: tasks/active/dqnguard-archival-recomposition-v1.json
 
-Then read PADataset papers/dqnguard_journal_extension/recomposition/HANDOFF.md, USER_VISUAL_REVIEW_2026-12-03.md, and VERSION_HISTORY.md.
-Query the current PADataset paper branch head.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
 Do not rely on previous conversation state.
-Do not reopen experiments.
 Follow the capsule's next_safe_action.
