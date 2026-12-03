@@ -178,7 +178,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('authority_pad = checkpoint(authority_task, "PADataset")', upgrade)
         self.assertIn('authority_pad is not None and authority_pad != expected_pad', upgrade)
         self.assertIn('DURABLE_TASK_BINDINGS=PASS authority_task_id=', upgrade)
-        self.assertIn('\"task_id\":\"$AUTHORITY_TASK_ID\"', upgrade)
+        self.assertIn('$AUTHORITY_TASK_ID', upgrade)
+        self.assertIn('--data-binary "{\\\"jsonrpc\\\"', upgrade)
         self.assertIn('AUTHORITY_TASK_ID=$AUTHORITY_TASK_ID', upgrade)
 
     def test_materializer_installed_identity_can_chown_socket_fresh_and_legacy_cache(self):
