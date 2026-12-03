@@ -109,6 +109,14 @@ actual inherited-lock ownership verification, same-inode bypass rejection,
 collision-proof transaction IDs, no-overwrite receipts, and receipt durability
 recovery.
 
+## Related temporary PADataset recovery
+
+When the immediate failure is specifically that a healthy Workspace Shell rejects the current PADataset SHA because the durable task checkpoints and live multirepo snapshot lag the paper/research branch, use:
+
+`procedures/workspace_shell_temporary_padataset_authority_sync.md`
+
+That procedure first aligns durable task authority, then uses the existing multirepo upgrade transaction. It is intentionally temporary and should be retired once automatic durable task/SHA projection is live and verified.
+
 ## Security boundary
 
 This remains an operator-side synchronization primitive. It does not create or
