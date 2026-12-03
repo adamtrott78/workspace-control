@@ -6,7 +6,7 @@
   "goal": "Recompose the reviewed DQNGuard extension into a substantially stronger archival article by rebuilding the reader-facing terminology, figure/table architecture, inherited-DQNGuard exposition, experiment description, and Results/Discussion around the frozen scientific evidence. Preserve the strong Introduction/Related Work and RQ architecture, eliminate experiment-system vocabulary from publication prose, and make the extension visibly substantial enough to stand apart from the original MILCOM DQNGuard paper.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "workspace-control:tasks/active/mth602-final-multisurrogate-dqnguard-v1.json",
-  "current_stage": "visual_refinement_artifact_by_artifact",
+  "current_stage": "tdsc_first_heuristics_reconstruction",
   "acceptance_criteria": [
     "Scientific experiments remain frozen unless manuscript reconstruction exposes a genuine evidence gap that is explicitly documented and separately authorized.",
     "The reviewed baseline is preserved: manuscript source cc9cb19a71b4958ee14371ea1f51c61061b52d08, reviewed 10-page PDF SHA-256 df1e41fb3ec77aa81e987625ffdaeb9ec668b45f75c3a0ac536aace715d78ca4, PADataset checkpoint ff8446b43bfa8a550845a9e3be24f9d2287a1a82.",
@@ -57,7 +57,7 @@
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
         "branch": "mth602-final-multisurrogate-dqnguard-v1",
-        "checkpoint_sha": "f532994d4cd6d0192230dbf474a82594e8f9c8ba",
+        "checkpoint_sha": "09331e163937079e7adfc128195ef58afcc5ea6a",
         "verified": true
       },
       "local": null,
@@ -300,7 +300,7 @@
     },
     {
       "id": "visual_refinement_artifact_by_artifact",
-      "status": "IN_PROGRESS",
+      "status": "SUSPENDED",
       "execution_owner": "chatgpt+user",
       "selected_executor": "chatgpt+github-actions+artifact-analysis",
       "selected_surface": "github+github-actions+pdf-render",
@@ -318,6 +318,29 @@
         "geometry-adaptive regime-map decluttering",
         "residual-risk matrix encoding/contrast redesign",
         "new exact full-manuscript visual checkpoint"
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "tdsc_first_heuristics_reconstruction",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt+user",
+      "selected_executor": "chatgpt+web+scholar+github",
+      "selected_surface": "github+web+scholar",
+      "inputs": [
+        "preserved pre-recomposition manuscript checkpoint",
+        "preserved first recomposed manuscript checkpoint",
+        "new TDSC target profile and exemplar-selection protocol",
+        "advisor decision to target IEEE TDSC first with IoT-J only as fallback after rejection"
+      ],
+      "outputs": [
+        "frozen TDSC exemplar set",
+        "complete exemplar cards",
+        "TDSC-only composition heuristics",
+        "reusable prior-heuristic classification",
+        "explicit TDSC/prior heuristic synthesis",
+        "new article architecture before any manuscript rewrite"
       ],
       "validation": [],
       "resume_condition": null
@@ -424,17 +447,16 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Complete Hero v2 only, compile it at manuscript scale, and obtain user review before changing the next major visual artifact.",
-    "Reconsider the study-evolution Table I concept and formatting; do not preserve the current three-way wide comparison by default.",
-    "Repair the comparator heatmap colorbar so it sits fully outside the VarMax matrix.",
-    "Redesign the selector table with conventional cells and separate mean/median/worst regret columns.",
-    "Declutter the geometry-adaptive regime plot without covering data.",
-    "Redesign the residual-risk matrix so regret is primary and geometry choice uses compact high-contrast encoding.",
-    "After all artifact revisions, produce a new exact manuscript build/PDF SHA and page-by-page visual audit.",
-    "Then resume public-URL insertion, venue fit, and advisor-ready Overleaf packaging."
+    "Freeze the six-paper TDSC exemplar set after full-text/access verification and role non-redundancy checks.",
+    "Create one complete exemplar card at a time using the TDSC exemplar-card schema; do not synthesize early.",
+    "Derive TDSC-only composition/section/figure/table heuristics from the completed cards without consulting the current manuscript architecture.",
+    "Classify prior heuristics as KEEP/ADAPT/QUARANTINE/REJECT and then synthesize them with the TDSC-only system.",
+    "Freeze a new TDSC article architecture and component-generation order.",
+    "Only then resume section-by-section, figure-by-figure, table-by-table manuscript work with user review between major components.",
+    "Preserve all earlier manuscript/PDF checkpoints and do not reopen scientific experiments."
   ],
-  "next_safe_action": "Continue from PADataset papers/dqnguard_journal_extension/recomposition/USER_VISUAL_REVIEW_2026-12-03.md and VERSION_HISTORY.md. Work on Hero v2 only. Compile and inspect the standalone hero plus manuscript-scale placement. Do not modify Table I or any other major visual until the user reviews Hero v2. Preserve V1/V2 checkpoints and do not reopen experiments.",
+  "next_safe_action": "Read PADataset papers/dqnguard_journal_extension/tdsc_methodology/README.md, 00_TDSC_TARGET_PROFILE.md, 01_EXEMPLAR_SELECTION_PROTOCOL.md, 02_EXEMPLAR_CANDIDATES.md, and 03_PRIOR_HEURISTICS_REUSE_MAP.md. Verify full-text access and non-redundancy for the proposed TDSC exemplars, freeze the core set, then analyze the first exemplar only. Do not rewrite manuscript sections or continue visual refinement until TDSC heuristic synthesis is complete.",
   "last_executor": "chatgpt",
-  "last_surface": "github+github-actions+artifact-analysis",
-  "notes": "Critical user intent from 2026-12-02: the current draft is scientifically strong but its middle sections expose internal experiment vocabulary because data preparation/figure generation preceded the successful paper-composition methodology. Sections I–II are considered \"mint\"; Section III is good with targeted TLC; Sections IV–V and figures need the most structural rebuild. The user strongly endorses a redesigned hero figure that combines inherited DQNGuard/data/CNN flow with the new confidence-geometry/feature-geometry adaptive surrogate-selection mechanism and visibly quarantines the true unknown. Advisor Gokhan Kul explicitly advised shooting for ~12 pages and ensuring the extension cannot be dismissed as reheated main-conference work. Candidate venues are IEEE Transactions on Signal Processing or IEEE Transactions on Dependable and Secure Computing. The user may be largely offline tonight: front-load reasoning/provenance/heuristic/figure-planning work that is objectively verifiable; do not force low-value user decisions. If this chat dies, continue from this capsule and the durable artifacts it names, not from remembered prose.\n\n2026-12-02 progress refresh: the heuristics/dictionary/provenance/rearchitecture and full manuscript recomposition stages are complete. Stable green recomposed head 9f9902ccda38dda9d084d834ab7e5d0e47235745 (build 47005405473). A subsequent 200-DPI audit found one clear layout waste: an optional regret boxplot occupied almost an entire page. Current final-layout candidate 71138e9f8272607c20e76e5c27f7b30f6c5f4528 removes that redundant visual, declutters the geometry regime map, and simplifies the hero's target-quarantine annotation. The paper-facing text audit is clean of PA IDs, p/t IDs, A/B/C rule names, DQN-IDS-style, internal code variables, and journal/conference-as-method vocabulary.\n\n2026-12-03 user visual review: manuscript vocabulary/composition improved and prior whitespace defect is fixed, but the visual system requires artifact-by-artifact refinement. Hero figure has crossing/awkward connectors and overlapping/out-of-frame visual structure; Table I concept/format is questioned; comparator heatmap colorbar overlaps matrix; selector table needs conventional columns/cells; gate regime map is cluttered; residual-risk matrix has repetitive low-contrast text. Visual-review details and version history are durable in PADataset recomposition docs."
+  "last_surface": "github+web+scholar",
+  "notes": "Critical user intent from 2026-12-02: the current draft is scientifically strong but its middle sections expose internal experiment vocabulary because data preparation/figure generation preceded the successful paper-composition methodology. Sections I–II are considered \"mint\"; Section III is good with targeted TLC; Sections IV–V and figures need the most structural rebuild. The user strongly endorses a redesigned hero figure that combines inherited DQNGuard/data/CNN flow with the new confidence-geometry/feature-geometry adaptive surrogate-selection mechanism and visibly quarantines the true unknown. Advisor Gokhan Kul explicitly advised shooting for ~12 pages and ensuring the extension cannot be dismissed as reheated main-conference work. Candidate venues are IEEE Transactions on Signal Processing or IEEE Transactions on Dependable and Secure Computing. The user may be largely offline tonight: front-load reasoning/provenance/heuristic/figure-planning work that is objectively verifiable; do not force low-value user decisions. If this chat dies, continue from this capsule and the durable artifacts it names, not from remembered prose.\n\n2026-12-02 progress refresh: the heuristics/dictionary/provenance/rearchitecture and full manuscript recomposition stages are complete. Stable green recomposed head 9f9902ccda38dda9d084d834ab7e5d0e47235745 (build 47005405473). A subsequent 200-DPI audit found one clear layout waste: an optional regret boxplot occupied almost an entire page. Current final-layout candidate 71138e9f8272607c20e76e5c27f7b30f6c5f4528 removes that redundant visual, declutters the geometry regime map, and simplifies the hero's target-quarantine annotation. The paper-facing text audit is clean of PA IDs, p/t IDs, A/B/C rule names, DQN-IDS-style, internal code variables, and journal/conference-as-method vocabulary.\n\n2026-12-03 user visual review: manuscript vocabulary/composition improved and prior whitespace defect is fixed, but the visual system requires artifact-by-artifact refinement. Hero figure has crossing/awkward connectors and overlapping/out-of-frame visual structure; Table I concept/format is questioned; comparator heatmap colorbar overlaps matrix; selector table needs conventional columns/cells; gate regime map is cluttered; residual-risk matrix has repetitive low-contrast text. Visual-review details and version history are durable in PADataset recomposition docs.\n\n2026-12-03 venue reset: advisor/user selected IEEE Transactions on Dependable and Secure Computing (TDSC) as the exclusive primary target. IoT-J is a fallback only after TDSC rejection. Current manuscript versions remain preserved. Visual-refinement work is suspended while the paper-construction methodology is rebuilt from TDSC-specific exemplars and heuristics, then synthesized with reusable prior journal-extension/writing heuristics."
 }
