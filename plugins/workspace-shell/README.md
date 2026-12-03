@@ -61,6 +61,21 @@ If the same change also requires new task capsules or a new workspace-control ex
 
 After the exact runtime is deployed and healthy, refresh the existing private ChatGPT app's tools. Preserve the existing app identity. Follow `CHATGPT_PLUGIN_EDIT_WORKFLOW.md`.
 
+## Temporary emergency recovery: PADataset task/SHA lag
+
+If Workspace Shell is healthy but rejects the current PADataset source with an authority/checkpoint mismatch, use the temporary recovery procedure in:
+
+`procedures/workspace_shell_temporary_padataset_authority_sync.md`
+
+This is a **band-aid**, not the intended long-term architecture. Use it only while automatic durable task/SHA projection is unavailable or known to be stale.
+
+The recovery has two required phases:
+
+1. advance the relevant durable task capsules so the Workspace Shell task and owning research task bind the same exact PADataset SHA, validate that state-only change, and merge it;
+2. run the existing `upgrade_multirepo_padataset_v1.sh` operator transaction from a clean detached checkout of the merged authority commit.
+
+Do not bypass the SHA gate, edit root-owned authority snapshots by hand, or weaken Workspace Shell validation.
+
 ## Failure interpretation
 
 - `TASK_NOT_FOUND` with healthy services: inspect/refresh the authority snapshot; do not immediately reinstall Workspace Shell.
