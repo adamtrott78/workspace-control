@@ -6,7 +6,7 @@
   "goal": "Repair the Workspace Control to Workspace Shell integration so bounded execution follows current durable task authority automatically and executes each task against its own exact repository SHA, without manual mirror-task SHA edits or global source-snapshot refreshes.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
-  "current_stage": "exact_sha_source_and_dynamic_authority_validation",
+  "current_stage": "automatic_task_authority_projection",
   "acceptance_criteria": [
     "Normal Workspace Shell task execution keeps exact task checkpoint equality and materializes that exact SHA per request instead of depending on one global repository checkout.",
     "Two active PADataset tasks bound to different exact SHAs can execute bounded profiles without changing a shared Workspace Shell mirror checkpoint.",
