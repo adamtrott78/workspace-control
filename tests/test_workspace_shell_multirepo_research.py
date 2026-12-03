@@ -218,6 +218,9 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 check=True,
                 cwd=ROOT,
             )
+            module_copy = td / "candidate_materializer.py"
+            shutil.copy2(PLUGIN / "root" / "candidate_materializer.py", module_copy)
+            module_copy.chmod(0o644)
             helper = td / "materializer_identity_probe.py"
             helper.write_text(textwrap.dedent(
                 f"""
@@ -225,7 +228,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 from pathlib import Path
                 import sys
 
-                sys.path.insert(0, {str(PLUGIN / "root")!r})
+                sys.path.insert(0, {str(td)!r})
                 import candidate_materializer as cm
 
                 def cap(name):
@@ -341,13 +344,13 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             fakebin.mkdir()
             state = td / "state.json"
             log = td / "systemctl.log"
-            state.write_text(json.dumps({{
-                services[0]: {{"load": "not-found", "active": False, "enabled": False}},
-                services[1]: {{"load": "loaded", "active": True, "enabled": True}},
-                services[2]: {{"load": "loaded", "active": False, "enabled": True}},
-                services[3]: {{"load": "loaded", "active": True, "enabled": True}},
-                services[4]: {{"load": "loaded", "active": True, "enabled": True}},
-            }}))
+            state.write_text(json.dumps({
+                services[0]: {"load": "not-found", "active": False, "enabled": False},
+                services[1]: {"load": "loaded", "active": True, "enabled": True},
+                services[2]: {"load": "loaded", "active": False, "enabled": True},
+                services[3]: {"load": "loaded", "active": True, "enabled": True},
+                services[4]: {"load": "loaded", "active": True, "enabled": True},
+            }))
 
             fake_sudo = fakebin / "sudo"
             fake_sudo.write_text("#!/usr/bin/env bash\nexec \"$@\"\n")
