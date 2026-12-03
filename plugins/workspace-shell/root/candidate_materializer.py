@@ -108,7 +108,7 @@ def run_git(args, *, env, timeout=45):
     return proc.stdout.strip()
 
 
-def harden_tree(root):
+def harden_tree(root, readable_gid):
     for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
         for name in files + dirs:
             p = Path(current) / name
@@ -116,12 +116,20 @@ def harden_tree(root):
                 st = os.lstat(p)
                 if stat.S_ISSOCK(st.st_mode) or stat.S_ISFIFO(st.st_mode) or stat.S_ISCHR(st.st_mode) or stat.S_ISBLK(st.st_mode):
                     fail("SOURCE_SPECIAL_FILE_DENIED", f"special file in candidate: {p}")
-                os.chmod(p, st.st_mode & ~0o022, follow_symlinks=False)
+                if stat.S_ISLNK(st.st_mode):
+                    os.lchown(p, 0, readable_gid)
+                    continue
+                os.chown(p, 0, readable_gid)
+                base = st.st_mode & 0o700
+                group = 0o050 if stat.S_ISDIR(st.st_mode) else 0o040
+                if not stat.S_ISDIR(st.st_mode) and st.st_mode & 0o100:
+                    group |= 0o010
+                os.chmod(p, base | group)
             except (FileNotFoundError, NotImplementedError):
                 pass
     st = os.lstat(root)
-    os.chmod(root, st.st_mode & ~0o022)
-
+    os.chown(root, 0, readable_gid)
+    os.chmod(root, (st.st_mode & 0o700) | 0o050)
 
 def materialize(cfg, target, sha):
     if not exact_sha(sha):
@@ -142,13 +150,17 @@ def materialize(cfg, target, sha):
     if source.get("url") != expected_urls.get(source.get("transport")):
         fail("SOURCE_CONFIG_INVALID", "candidate source URL does not exactly match task-scoped repository")
 
+    worker_gid = int(cfg.get("worker_gid", -1))
+    if worker_gid < 0:
+        fail("CONFIG_INVALID", "worker_gid missing from materializer config")
     store = Path(cfg["candidate_store_root"]).resolve()
     st = os.lstat(store)
     if not store.is_dir() or st.st_uid != 0 or st.st_mode & 0o022:
         fail("STORE_INVALID", "candidate store ownership/mode invalid")
     target_root = store / target
     target_root.mkdir(mode=0o700, exist_ok=True)
-    os.chmod(target_root, 0o700)
+    os.chown(target_root, 0, worker_gid)
+    os.chmod(target_root, 0o710)
 
     final = target_root / sha
     if final.exists():
@@ -178,7 +190,7 @@ def materialize(cfg, target, sha):
         dirty = run_git(["-C", str(temp), "status", "--porcelain=v1", "--untracked-files=normal"], env=env, timeout=5)
         if observed != sha or dirty:
             fail("SOURCE_MISMATCH", "materialized source does not equal requested clean SHA")
-        harden_tree(temp)
+        harden_tree(temp, worker_gid)
         try:
             temp.rename(final)
         except FileExistsError:
