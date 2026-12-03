@@ -6,7 +6,7 @@
   "goal": "Repair the Workspace Control to Workspace Shell integration so bounded execution follows current durable task authority automatically and executes each task against its own exact repository SHA, without manual mirror-task SHA edits or global source-snapshot refreshes.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
-  "current_stage": "automatic_task_authority_projection",
+  "current_stage": "independent_review_and_live_activation",
   "acceptance_criteria": [
     "Normal Workspace Shell task execution keeps exact task checkpoint equality and materializes that exact SHA per request instead of depending on one global repository checkout.",
     "Two active PADataset tasks bound to different exact SHAs can execute bounded profiles without changing a shared Workspace Shell mirror checkpoint.",
@@ -33,7 +33,7 @@
       "base_sha": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
       "remote": {
         "branch": "workspace-shell-authority-source-autosync-v1",
-        "checkpoint_sha": "ba99c48b38fc371ee33e06f368b956f4c221d009",
+        "checkpoint_sha": "26a7edfa4aa948ff2d86ae60a43cd462d6d1c096",
         "verified": true
       },
       "local": null,
@@ -76,7 +76,7 @@
     },
     {
       "id": "automatic_task_authority_projection",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -88,12 +88,27 @@
         "authority SHA bound into receipts",
         "manual authority-root admission removed"
       ],
-      "validation": [],
-      "resume_condition": "Full exact-head validation succeeds."
+      "validation": [
+        {
+          "check": "Exact-head Workspace Control validation",
+          "result": "PASS",
+          "evidence": [
+            "PR #763 head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096.",
+            "Workspace Control Validation run 47022810884 SUCCESS.",
+            "Changed-task contract validation PASS.",
+            "Full Python/Node unit regression PASS.",
+            "Pinned Lambda controller validation PASS.",
+            "Full integration contracts PASS.",
+            "Dynamic authority resolution is behavior-tested and ordinary server admission no longer calls loadTaskCapsule(config.authority_root).",
+            "Normal task execution uses exact-SHA materialization and does not select cfg.source_roots[target]."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "independent_review_and_live_activation",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "independent-reviewer+operator",
       "selected_executor": null,
       "selected_surface": "github+workspace-shell",
@@ -106,7 +121,7 @@
         "cross-task different-SHA acceptance"
       ],
       "validation": [],
-      "resume_condition": "Implementation validation is fully green."
+      "resume_condition": "Bookkeeping-synchronized exact head passes validation, then a fresh independent authority-sensitive review returns NO_BLOCKING_FINDING."
     }
   ],
   "checkpoints": [
@@ -117,6 +132,17 @@
       "required_for_resume": true,
       "evidence": [
         "Workspace Control main at repair-branch creation."
+      ]
+    },
+    {
+      "id": "validated-implementation-2026-12-02",
+      "kind": "git_commit",
+      "identity": "26a7edfa4aa948ff2d86ae60a43cd462d6d1c096",
+      "required_for_resume": true,
+      "evidence": [
+        "Workspace Control Validation run 47022810884 SUCCESS.",
+        "Exact-SHA source materialization and current-main task authority resolution are implemented.",
+        "Live deployment remains gated on final exact-head validation plus independent review."
       ]
     }
   ],
@@ -134,16 +160,28 @@
       ]
     }
   ],
-  "validation": [],
+  "validation": [
+    {
+      "check": "Workspace Shell authority/source autosync implementation",
+      "result": "PASS",
+      "evidence": [
+        "PR #763 validation run 47022810884 SUCCESS at implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096.",
+        "Unit, controller, and full integration gates all passed.",
+        "No live runtime mutation has occurred."
+      ]
+    }
+  ],
   "blockers": [],
   "remaining_work": [
-    "Run full Workspace Control validation on the exact repair PR head.",
-    "Correct any validation failures without weakening authority boundaries.",
-    "Obtain a fresh independent authority-sensitive review bound to the final exact head/tree/blobs.",
-    "Deploy only the reviewed head, refresh ChatGPT tools if needed, and verify two active tasks at different PADataset SHAs plus automatic recognition of a newly advanced durable task."
+    "Validate the bookkeeping-synchronized exact PR #763 head.",
+    "Issue a fresh independent authority-sensitive review request bound to that exact head/tree/blobs and obtain NO_BLOCKING_FINDING.",
+    "Merge only after the exact reviewed head is accepted; verify merge-tree identity.",
+    "Deploy the reviewed runtime transactionally, refresh ChatGPT tools if required, and verify candidate-pytest is visible.",
+    "Verify two active tasks bound to different PADataset SHAs can both execute without mirror edits.",
+    "Advance/create a durable Workspace Control task and prove Workspace Shell recognizes it without manual authority snapshot refresh."
   ],
-  "next_safe_action": "Open a PR from workspace-shell-authority-source-autosync-v1, run full exact-head validation, and repair any failures before independent review or live activation.",
+  "next_safe_action": "After this bookkeeping update, require exact-head Workspace Control Validation. If green, issue a fresh independent authority-sensitive review request bound to that exact head/tree/blobs. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation."
+  "last_surface": "github+github-actions",
+  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation."
 }
