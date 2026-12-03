@@ -86,12 +86,11 @@ for cmd in git python3 curl tailscale sudo ss systemctl sha256sum; do
 done
 [[ -x /usr/bin/git ]] || fail "PREFLIGHT_REVIEWED_GIT_MISSING"
 
-if command -v pg_config >/dev/null 2>&1; then
-  PG_BINDIR="$(pg_config --bindir)"
-else
-  PG_BINDIR="$(find /usr/lib/postgresql -mindepth 2 -maxdepth 2 -type f -name postgres -printf '%h\n' 2>/dev/null | sort -V | tail -1 || true)"
-fi
-[[ -n "$PG_BINDIR" && -x "$PG_BINDIR/postgres" && -x "$PG_BINDIR/initdb" && -x "$PG_BINDIR/pg_ctl" && -x "$PG_BINDIR/createdb" && -x "$PG_BINDIR/pg_isready" ]] || fail "PREFLIGHT_POSTGRES_BINARIES_MISSING"
+PG_PREFIX="/opt/workspace-ci/postgresql/postgresql-14.24-pgvector-0.8.6"
+PG_BINDIR="$PG_PREFIX/bin"
+[[ -d "$PG_PREFIX" ]] || fail "PREFLIGHT_PINNED_POSTGRES_PREFIX_MISSING:$PG_PREFIX"
+[[ -n "$PG_BINDIR" && -x "$PG_BINDIR/postgres" && -x "$PG_BINDIR/initdb" && -x "$PG_BINDIR/pg_ctl" && -x "$PG_BINDIR/createdb" && -x "$PG_BINDIR/pg_isready" ]] || fail "PREFLIGHT_POSTGRES_BINARIES_MISSING:$PG_BINDIR"
+echo "DEC2_PINNED_POSTGRES_BINDIR=$PG_BINDIR"
 
 for unit in "$PG_UNIT" "$BACKEND_UNIT"; do
   if systemctl cat "$unit" >/dev/null 2>&1; then
