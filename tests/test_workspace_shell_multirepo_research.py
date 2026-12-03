@@ -5,11 +5,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "workspace-shell"
 sys.path.insert(0, str(PLUGIN / "root"))
 job_launcher = importlib.import_module("job_launcher")
+candidate_materializer = importlib.import_module("candidate_materializer")
 
 
 class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
@@ -202,6 +204,55 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('data.setdefault("evidence_roots", {})', upgrade)
         self.assertIn("/srv/workspace-shell/PADataset-evidence", upgrade)
         self.assertIn("attempting rollback", upgrade)
+
+    def test_authority_resolver_pins_current_main_and_returns_exact_task_capsule(self):
+        authority_sha = "a" * 40
+        authority_tree = "b" * 40
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            task_dir = root / "tasks" / "active"
+            task_dir.mkdir(parents=True)
+            task = {
+                "schema_version": 2,
+                "task_id": "task-abc",
+                "status": "IN_PROGRESS",
+                "repositories": [],
+            }
+            task_path = task_dir / "task-abc.json"
+            task_path.write_text(json.dumps(task))
+            task_path.chmod(0o644)
+            cfg = {
+                "authority_branch": "main",
+                "sources": {
+                    "workspace-control": {
+                        "repository": "adamtrott78/workspace-control",
+                        "transport": "public_https",
+                        "url": "https://github.com/adamtrott78/workspace-control.git",
+                    }
+                },
+            }
+            with patch.object(
+                candidate_materializer,
+                "run_git",
+                return_value=f"{authority_sha}\trefs/heads/main",
+            ), patch.object(
+                candidate_materializer,
+                "materialize",
+                return_value={
+                    "path": str(root),
+                    "candidate_sha": authority_sha,
+                    "candidate_tree": authority_tree,
+                    "repository": "adamtrott78/workspace-control",
+                    "transport": "public_https",
+                    "cache_hit": False,
+                },
+            ):
+                resolved = candidate_materializer.resolve_authority_task(cfg, "task-abc")
+            self.assertEqual(resolved["authority_sha"], authority_sha)
+            self.assertEqual(resolved["authority_tree"], authority_tree)
+            self.assertEqual(resolved["authority_branch"], "main")
+            self.assertEqual(resolved["task_path"], "tasks/active/task-abc.json")
+            self.assertEqual(resolved["capsule"], task)
 
     def test_exact_sha_materializer_replaces_global_task_source_checkout(self):
         launcher = (PLUGIN / "root" / "job_launcher.py").read_text()
