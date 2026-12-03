@@ -14,8 +14,6 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Status: IN_PROGRESS
 - Capsule schema: v2
 
-- Current stage: tdsc_first_heuristics_reconstruction
-
 ## Goal
 
 Recompose the reviewed DQNGuard extension into a substantially stronger archival article by rebuilding the reader-facing terminology, figure/table architecture, inherited-DQNGuard exposition, experiment description, and Results/Discussion around the frozen scientific evidence. Preserve the strong Introduction/Related Work and RQ architecture, eliminate experiment-system vocabulary from publication prose, and make the extension visibly substantial enough to stand apart from the original MILCOM DQNGuard paper.
@@ -63,8 +61,7 @@ https://github.com/adamtrott78/workspace-control
 Continue the durable workspace-control task defined by:
 Task capsule: tasks/active/dqnguard-archival-recomposition-v1.json
 
-Then read the PADataset TDSC methodology directory referenced by the capsule.
-Query the current PADataset paper branch head.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
 Do not rely on previous conversation state.
-Do not reopen experiments.
 Follow the capsule's next_safe_action.
