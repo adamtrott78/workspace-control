@@ -198,7 +198,7 @@
     },
     {
       "check": "PR #763 blocking-finding corrections",
-      "result": "PASS_PENDING_REREVIEW",
+      "result": "PASS",
       "evidence": [
         "Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a.",
         "B1: materializer service retains empty CapabilityBoundingSet/AmbientCapabilities, adds only workspace-shell-mcp and workspace-shell-exec supplementary groups, orders after systemd-tmpfiles-setup, and passes capability-empty socket/fresh/legacy ownership regression.",
