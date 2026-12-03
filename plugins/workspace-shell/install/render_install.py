@@ -177,6 +177,7 @@ def render(args):
 
     frontend = {
         "authority_root": source_root,
+        "authority_resolver_socket": control_root + "/candidate-materializer.sock",
         "launcher_socket": control_root + "/job-launcher.sock",
         "broker_socket": control_root + "/root-broker.sock",
         "receipt_root": receipt_root,
@@ -216,6 +217,9 @@ def render(args):
     candidate_materializer = {
         "socket_path": control_root + "/candidate-materializer.sock",
         "candidate_store_root": "/var/lib/workspace-shell/candidates",
+        "frontend_uid": frontend_uid,
+        "frontend_gid": frontend_gid,
+        "authority_branch": "main",
         "sources": {
             "workspace-control": {
                 "repository": "adamtrott78/workspace-control",
