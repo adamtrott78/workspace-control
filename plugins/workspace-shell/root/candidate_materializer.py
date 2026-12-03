@@ -131,24 +131,15 @@ def harden_tree(root, readable_gid):
     os.chown(root, 0, readable_gid)
     os.chmod(root, (st.st_mode & 0o700) | 0o050)
 
-def materialize(cfg, target, sha):
+def _materialize_validated_source(cfg, target, sha, source, env):
+    """Materialize an already policy-validated source.
+
+    Only materialize() is reachable from the RPC path. This internal seam exists
+    so the installed-identity regression can use a hermetic local Git fixture
+    while production keeps exact repository/transport/URL validation.
+    """
     if not exact_sha(sha):
         fail("INVALID_SHA", "candidate_sha must be an exact lowercase Git SHA")
-    source = (cfg.get("sources") or {}).get(target)
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", f"no candidate source configured for {target}")
-    expected_repo = {
-        "workspace-control": "adamtrott78/workspace-control",
-        "PADataset": "adamtrott78/PADataset",
-    }.get(target)
-    if source.get("repository") != expected_repo:
-        fail("SOURCE_CONFIG_INVALID", "repository identity mismatch")
-    expected_urls = {
-        "public_https": f"https://github.com/{expected_repo}.git",
-        "ssh_deploy_key": f"git@github.com:{expected_repo}.git",
-    }
-    if source.get("url") != expected_urls.get(source.get("transport")):
-        fail("SOURCE_CONFIG_INVALID", "candidate source URL does not exactly match task-scoped repository")
 
     worker_gid = int(cfg.get("worker_gid", -1))
     if worker_gid < 0:
@@ -164,11 +155,11 @@ def materialize(cfg, target, sha):
 
     final = target_root / sha
     if final.exists():
-        observed = run_git(["-C", str(final), "rev-parse", "HEAD"], env=git_env(source), timeout=5)
-        dirty = run_git(["-C", str(final), "status", "--porcelain=v1", "--untracked-files=normal"], env=git_env(source), timeout=5)
+        observed = run_git(["-C", str(final), "rev-parse", "HEAD"], env=env, timeout=5)
+        dirty = run_git(["-C", str(final), "status", "--porcelain=v1", "--untracked-files=normal"], env=env, timeout=5)
         if observed != sha or dirty:
             fail("STORE_CORRUPT", "cached candidate does not match exact clean SHA")
-        tree = run_git(["-C", str(final), "rev-parse", "HEAD^{tree}"], env=git_env(source), timeout=5)
+        tree = run_git(["-C", str(final), "rev-parse", "HEAD^{tree}"], env=env, timeout=5)
         harden_tree(final, worker_gid)
         return {
             "path": str(final),
@@ -181,7 +172,6 @@ def materialize(cfg, target, sha):
 
     temp = target_root / f".tmp-{sha}-{uuid.uuid4().hex}"
     temp.mkdir(mode=0o700)
-    env = git_env(source)
     try:
         run_git(["init", "--quiet", str(temp)], env=env, timeout=10)
         run_git(["-C", str(temp), "remote", "add", "origin", source["url"]], env=env, timeout=5)
@@ -211,6 +201,27 @@ def materialize(cfg, target, sha):
     except Exception:
         shutil.rmtree(temp, ignore_errors=True)
         raise
+
+
+def materialize(cfg, target, sha):
+    if not exact_sha(sha):
+        fail("INVALID_SHA", "candidate_sha must be an exact lowercase Git SHA")
+    source = (cfg.get("sources") or {}).get(target)
+    if not isinstance(source, dict):
+        fail("SOURCE_UNCONFIGURED", f"no candidate source configured for {target}")
+    expected_repo = {
+        "workspace-control": "adamtrott78/workspace-control",
+        "PADataset": "adamtrott78/PADataset",
+    }.get(target)
+    if source.get("repository") != expected_repo:
+        fail("SOURCE_CONFIG_INVALID", "repository identity mismatch")
+    expected_urls = {
+        "public_https": f"https://github.com/{expected_repo}.git",
+        "ssh_deploy_key": f"git@github.com:{expected_repo}.git",
+    }
+    if source.get("url") != expected_urls.get(source.get("transport")):
+        fail("SOURCE_CONFIG_INVALID", "candidate source URL does not exactly match task-scoped repository")
+    return _materialize_validated_source(cfg, target, sha, source, git_env(source))
 
 
 def resolve_authority_task(cfg, task_id):

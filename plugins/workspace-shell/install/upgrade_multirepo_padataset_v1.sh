@@ -209,7 +209,11 @@ rollback() {
   rc="$1"
   if [[ $rc -eq 0 ]]; then return; fi
   echo "Upgrade failed; attempting rollback from $BACKUP" >&2
-  sudo systemctl stop "${SERVICES[@]}" >/dev/null 2>&1 || true
+  ROLLBACK_FAILED=0
+  if ! workspace_shell_stop_existing_services_now "${SERVICES[@]}"; then
+    echo "ROLLBACK_SERVICE_STOP=FAIL" >&2
+    ROLLBACK_FAILED=1
+  fi
 
   if [[ "$EVIDENCE_MOUNT_CREATED" == "1" ]] && sudo mountpoint -q "$EVIDENCE_MOUNT"; then
     sudo umount "$EVIDENCE_MOUNT" >/dev/null 2>&1 || true
@@ -242,8 +246,18 @@ rollback() {
   fi
   restore /etc/workspace-shell/broker-verifier.json
 
-  sudo systemctl daemon-reload || true
-  workspace_shell_restore_service_state "${SERVICES[@]}" || true
+  if ! sudo systemctl daemon-reload; then
+    echo "ROLLBACK_DAEMON_RELOAD=FAIL" >&2
+    ROLLBACK_FAILED=1
+  fi
+  if ! workspace_shell_restore_service_state "${SERVICES[@]}"; then
+    echo "ROLLBACK_SERVICE_STATE_RESTORE=FAIL" >&2
+    ROLLBACK_FAILED=1
+  fi
+  if [[ "$ROLLBACK_FAILED" == "1" ]]; then
+    echo "ROLLBACK_INCOMPLETE=FAIL" >&2
+    rc=70
+  fi
   cleanup_tmp
   exit "$rc"
 }

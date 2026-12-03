@@ -182,10 +182,12 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn("CapabilityBoundingSet=\n", service)
         self.assertIn("AmbientCapabilities=\n", service)
 
+        self.assertEqual(sys.platform, "linux", "capability-empty regression is a required Linux CI contract")
         sudo = shutil.which("sudo")
         setpriv = shutil.which("setpriv")
-        if sys.platform != "linux" or not sudo or not setpriv:
-            self.skipTest("Linux sudo+setpriv required for capability-empty materializer regression")
+        self.assertIsNotNone(sudo, "sudo is required; this regression must not skip")
+        self.assertIsNotNone(setpriv, "setpriv is required; this regression must not skip")
+        self.assertTrue(Path("/usr/bin/git").is_file(), "/usr/bin/git is required; this regression must not skip")
         probe = subprocess.run(
             [sudo, "-n", "true"],
             cwd=ROOT,
@@ -194,12 +196,46 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             stderr=subprocess.PIPE,
             text=True,
         )
-        if probe.returncode != 0:
-            self.skipTest("passwordless sudo required for capability-empty materializer regression")
+        self.assertEqual(
+            probe.returncode,
+            0,
+            "passwordless sudo is required; this regression must fail rather than skip",
+        )
 
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
             td.chmod(0o755)
+            source_work = td / "source-work"
+            source_bare = td / "fixture.git"
+            subprocess.run(["/usr/bin/git", "init", "-q", str(source_work)], check=True)
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(source_work), "config", "user.email", "fixture@example.invalid"],
+                check=True,
+            )
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(source_work), "config", "user.name", "Workspace Shell Fixture"],
+                check=True,
+            )
+            (source_work / "payload.txt").write_text("real git fixture\n")
+            subprocess.run(["/usr/bin/git", "-C", str(source_work), "add", "payload.txt"], check=True)
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(source_work), "commit", "-q", "-m", "fixture"],
+                check=True,
+            )
+            fixture_sha = subprocess.check_output(
+                ["/usr/bin/git", "-C", str(source_work), "rev-parse", "HEAD"],
+                text=True,
+            ).strip()
+            fixture_tree = subprocess.check_output(
+                ["/usr/bin/git", "-C", str(source_work), "rev-parse", "HEAD^{tree}"],
+                text=True,
+            ).strip()
+            subprocess.run(
+                ["/usr/bin/git", "clone", "-q", "--bare", str(source_work), str(source_bare)],
+                check=True,
+            )
+            subprocess.run(["/usr/bin/chmod", "-R", "a+rX,go-w", str(source_bare)], check=True)
+
             control = td / "control"
             store = td / "candidates"
             subprocess.run(
@@ -221,8 +257,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             module_copy = td / "candidate_materializer.py"
             shutil.copy2(PLUGIN / "root" / "candidate_materializer.py", module_copy)
             module_copy.chmod(0o644)
-            helper = td / "materializer_identity_probe.py"
-            helper.write_text(textwrap.dedent(
+            helper_script = td / "materializer_identity_probe.py"
+            helper_script.write_text(textwrap.dedent(
                 f"""
                 import os
                 from pathlib import Path
@@ -245,37 +281,32 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
 
                 control = Path({str(control)!r})
                 store = Path({str(store)!r})
-                sha_fresh = "1" * 40
-                sha_legacy = "2" * 40
+                fixture = Path({str(source_bare)!r})
+                fixture_sha = {fixture_sha!r}
+                fixture_tree = {fixture_tree!r}
                 cfg = {{
                     "socket_path": str(control / "candidate-materializer.sock"),
                     "candidate_store_root": str(store),
                     "frontend_gid": 41010,
                     "worker_gid": 41011,
-                    "sources": {{
-                        "PADataset": {{
-                            "repository": "adamtrott78/PADataset",
-                            "transport": "public_https",
-                            "url": "https://github.com/adamtrott78/PADataset.git",
-                        }}
-                    }},
                 }}
-
-                def fake_run_git(args, **_kwargs):
-                    if len(args) >= 3 and args[0] == "-C":
-                        if args[2:] == ["status", "--porcelain=v1", "--untracked-files=normal"]:
-                            return ""
-                        if args[2:] == ["rev-parse", "HEAD^{{tree}}"]:
-                            return "b" * 40
-                        if args[2:] == ["rev-parse", "HEAD"]:
-                            value = args[1]
-                            if sha_fresh in value:
-                                return sha_fresh
-                            if sha_legacy in value:
-                                return sha_legacy
-                    return ""
-
-                cm.run_git = fake_run_git
+                source = {{
+                    "repository": "adamtrott78/PADataset",
+                    "transport": "local_test_fixture",
+                    "url": fixture.as_uri(),
+                }}
+                env = {{
+                    "PATH": "/usr/bin:/bin",
+                    "LANG": "C.UTF-8",
+                    "LC_ALL": "C.UTF-8",
+                    "GIT_CONFIG_NOSYSTEM": "1",
+                    "GIT_CONFIG_GLOBAL": "/dev/null",
+                    "GIT_OPTIONAL_LOCKS": "0",
+                    "GIT_TERMINAL_PROMPT": "0",
+                    "GIT_CONFIG_COUNT": "1",
+                    "GIT_CONFIG_KEY_0": "protocol.file.allow",
+                    "GIT_CONFIG_VALUE_0": "always",
+                }}
 
                 server = cm.prepare_server_socket(cfg)
                 try:
@@ -286,24 +317,41 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 finally:
                     server.close()
 
-                fresh = cm.materialize(cfg, "PADataset", sha_fresh)
+                fresh = cm._materialize_validated_source(
+                    cfg, "PADataset", fixture_sha, source, env
+                )
                 assert fresh["cache_hit"] is False
-                fresh_root = store / "PADataset" / sha_fresh
-                assert fresh_root.is_dir()
-                assert os.lstat(fresh_root).st_gid == 41011
+                assert fresh["candidate_sha"] == fixture_sha
+                assert fresh["candidate_tree"] == fixture_tree
+                fresh_root = Path(fresh["path"])
+                assert cm.run_git(
+                    ["-C", str(fresh_root), "rev-parse", "HEAD"], env=env, timeout=5
+                ) == fixture_sha
+                assert cm.run_git(
+                    ["-C", str(fresh_root), "rev-parse", "HEAD^{{tree}}"], env=env, timeout=5
+                ) == fixture_tree
+                assert cm.run_git(
+                    ["-C", str(fresh_root), "status", "--porcelain=v1", "--untracked-files=normal"],
+                    env=env,
+                    timeout=5,
+                ) == ""
 
-                legacy_root = store / "PADataset" / sha_legacy
-                legacy_root.mkdir(mode=0o700)
-                legacy_file = legacy_root / "legacy.txt"
-                legacy_file.write_text("legacy")
+                legacy_file = fresh_root / "payload.txt"
+                os.chown(legacy_file, 0, 0)
+                os.chmod(legacy_file, 0o600)
                 assert os.lstat(legacy_file).st_gid == 0
-                legacy = cm.materialize(cfg, "PADataset", sha_legacy)
-                assert legacy["cache_hit"] is True
-                assert os.lstat(legacy_root).st_gid == 41011
+
+                cached = cm._materialize_validated_source(
+                    cfg, "PADataset", fixture_sha, source, env
+                )
+                assert cached["cache_hit"] is True
+                assert cached["candidate_tree"] == fixture_tree
                 assert os.lstat(legacy_file).st_gid == 41011
+                assert (os.lstat(legacy_file).st_mode & 0o040) != 0
+                print("MATERIALIZER_CAPABILITY_EMPTY_REAL_GIT=PASS")
                 """
             ))
-            helper.chmod(0o644)
+            helper_script.chmod(0o644)
             try:
                 cp = subprocess.run(
                     [
@@ -314,15 +362,17 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                         "--inh-caps=-all",
                         "--ambient-caps=-all",
                         "--no-new-privs",
-                        sys.executable, str(helper),
+                        sys.executable, str(helper_script),
                     ],
                     cwd=ROOT,
                     check=False,
                     text=True,
                     capture_output=True,
-                    timeout=30,
+                    timeout=45,
                 )
                 self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+                self.assertIn("MATERIALIZER_CAPABILITY_EMPTY_REAL_GIT=PASS", cp.stdout)
+                print("MATERIALIZER_CAPABILITY_EMPTY_REAL_GIT=PASS")
             finally:
                 subprocess.run([sudo, "-n", "rm", "-rf", str(td)], check=False)
 
@@ -357,14 +407,14 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 tunnel=workspace-shell-tunnel.service
 
                 LOAD["$candidate"]=not-found
-                ACTIVE["$candidate"]=0
-                ENABLED["$candidate"]=0
+                ACTIVE["$candidate"]=inactive
+                ENABLED["$candidate"]=disabled
                 for svc in "$launcher" "$broker" "$mcp" "$tunnel"; do
                   LOAD["$svc"]=loaded
-                  ACTIVE["$svc"]=1
-                  ENABLED["$svc"]=1
+                  ACTIVE["$svc"]=active
+                  ENABLED["$svc"]=enabled
                 done
-                ACTIVE["$broker"]=0
+                ACTIVE["$broker"]=inactive
 
                 workspace_shell_systemctl() {{
                   local cmd="$1"
@@ -372,37 +422,35 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                   local svc="${{@: -1}}"
                   case "$cmd" in
                     show)
-                      printf '%s\n' "${{LOAD[$svc]:-not-found}}"
-                      ;;
-                    is-active)
-                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" && "${{ACTIVE[$svc]:-0}}" == "1" ]]
-                      ;;
-                    is-enabled)
-                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" && "${{ENABLED[$svc]:-0}}" == "1" ]]
+                      local property="$2"
+                      case "$property" in
+                        LoadState) printf '%s\n' "${{LOAD[$svc]:-not-found}}" ;;
+                        ActiveState) printf '%s\n' "${{ACTIVE[$svc]:-inactive}}" ;;
+                        UnitFileState) printf '%s\n' "${{ENABLED[$svc]:-disabled}}" ;;
+                        *) return 2 ;;
+                      esac
                       ;;
                     stop)
                       printf 'stop %s\n' "$svc" >>"$LOG"
                       [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
-                      ACTIVE["$svc"]=0
+                      ACTIVE["$svc"]=inactive
                       ;;
                     start)
                       printf 'start %s\n' "$svc" >>"$LOG"
                       [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
-                      ACTIVE["$svc"]=1
+                      ACTIVE["$svc"]=active
                       ;;
                     enable)
                       printf 'enable %s\n' "$svc" >>"$LOG"
                       [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
-                      ENABLED["$svc"]=1
+                      ENABLED["$svc"]=enabled
                       ;;
                     disable)
                       printf 'disable %s\n' "$svc" >>"$LOG"
                       [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
-                      ENABLED["$svc"]=0
+                      ENABLED["$svc"]=disabled
                       ;;
-                    *)
-                      return 2
-                      ;;
+                    *) return 2 ;;
                   esac
                 }}
 
@@ -424,30 +472,29 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                   exit 91
                 fi
 
-                # Inject a failure after installation. Rollback removes the newly
-                # installed candidate unit before restoring captured service state.
                 LOAD["$candidate"]=not-found
-                ACTIVE["$candidate"]=0
-                ENABLED["$candidate"]=0
+                ACTIVE["$candidate"]=inactive
+                ENABLED["$candidate"]=disabled
                 for svc in "$launcher" "$broker" "$mcp" "$tunnel"; do
-                  ACTIVE["$svc"]=0
-                  ENABLED["$svc"]=0
+                  ACTIVE["$svc"]=inactive
+                  ENABLED["$svc"]=disabled
                 done
 
                 workspace_shell_restore_service_state "${{SERVICES[@]}}"
 
-                [[ "${{ACTIVE[$launcher]}}" == "1" ]]
-                [[ "${{ENABLED[$launcher]}}" == "1" ]]
-                [[ "${{ACTIVE[$broker]}}" == "0" ]]
-                [[ "${{ENABLED[$broker]}}" == "1" ]]
-                [[ "${{ACTIVE[$mcp]}}" == "1" ]]
-                [[ "${{ACTIVE[$tunnel]}}" == "1" ]]
-                [[ "${{ENABLED[$tunnel]}}" == "1" ]]
+                [[ "${{ACTIVE[$launcher]}}" == "active" ]]
+                [[ "${{ENABLED[$launcher]}}" == "enabled" ]]
+                [[ "${{ACTIVE[$broker]}}" == "inactive" ]]
+                [[ "${{ENABLED[$broker]}}" == "enabled" ]]
+                [[ "${{ACTIVE[$mcp]}}" == "active" ]]
+                [[ "${{ACTIVE[$tunnel]}}" == "active" ]]
+                [[ "${{ENABLED[$tunnel]}}" == "enabled" ]]
                 grep -qx 'start workspace-shell-tunnel.service' "$LOG"
                 if grep -qx 'start workspace-shell-candidate-materializer.service' "$LOG"; then
                   echo "candidate start was attempted during rollback of first install" >&2
                   exit 92
                 fi
+                echo "SERVICE_STATE_FIRST_INSTALL_ROLLBACK=PASS"
                 """
             ))
             script.chmod(0o755)
@@ -459,6 +506,102 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn("SERVICE_STATE_FIRST_INSTALL_ROLLBACK=PASS", cp.stdout)
+
+    def test_upgrade_service_state_discovery_failure_is_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            log = td / "mutations.log"
+            log.touch()
+            script = td / "probe-failure.sh"
+            script.write_text(textwrap.dedent(
+                f"""
+                #!/usr/bin/env bash
+                set -euo pipefail
+                source {str(SERVICE_STATE)!r}
+                LOG={str(log)!r}
+                failed=workspace-shell-mcp.service
+
+                workspace_shell_systemctl() {{
+                  local cmd="$1"
+                  shift
+                  local svc="${{@: -1}}"
+                  if [[ "$cmd" == "show" ]]; then
+                    local property="$2"
+                    if [[ "$svc" == "$failed" && "$property" == "LoadState" ]]; then
+                      echo "simulated D-Bus failure" >&2
+                      return 1
+                    fi
+                    case "$property" in
+                      LoadState) echo loaded ;;
+                      ActiveState) echo active ;;
+                      UnitFileState) echo enabled ;;
+                      *) return 2 ;;
+                    esac
+                    return 0
+                  fi
+                  printf '%s %s\n' "$cmd" "$svc" >>"$LOG"
+                  return 0
+                }}
+
+                if workspace_shell_capture_service_state                   workspace-shell-job-launcher.service                   workspace-shell-mcp.service                   workspace-shell-tunnel.service; then
+                  echo "state discovery unexpectedly succeeded" >&2
+                  exit 93
+                fi
+                [[ ! -s "$LOG" ]]
+                echo "SERVICE_STATE_DISCOVERY_FAIL_CLOSED=PASS"
+                """
+            ))
+            script.chmod(0o755)
+            cp = subprocess.run(
+                ["/usr/bin/bash", str(script)],
+                cwd=ROOT,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn("SERVICE_STATE_DISCOVERY_FAIL_CLOSED=PASS", cp.stdout)
+
+    def test_upgrade_service_state_restore_failure_is_reportable(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            script = td / "probe-restore-failure.sh"
+            script.write_text(textwrap.dedent(
+                f"""
+                #!/usr/bin/env bash
+                set -euo pipefail
+                source {str(SERVICE_STATE)!r}
+                svc=workspace-shell-mcp.service
+                WORKSPACE_SHELL_SERVICE_PREEXISTING["$svc"]=1
+                WORKSPACE_SHELL_SERVICE_WAS_ACTIVE["$svc"]=1
+                WORKSPACE_SHELL_SERVICE_WAS_ENABLED["$svc"]=1
+
+                workspace_shell_systemctl() {{
+                  local cmd="$1"
+                  if [[ "$cmd" == "start" ]]; then
+                    return 1
+                  fi
+                  return 0
+                }}
+
+                if workspace_shell_restore_service_state "$svc"; then
+                  echo "restore failure was masked" >&2
+                  exit 94
+                fi
+                echo "SERVICE_STATE_RESTORE_FAILURE_PROPAGATES=PASS"
+                """
+            ))
+            script.chmod(0o755)
+            cp = subprocess.run(
+                ["/usr/bin/bash", str(script)],
+                cwd=ROOT,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+            self.assertIn("SERVICE_STATE_RESTORE_FAILURE_PROPAGATES=PASS", cp.stdout)
 
     def test_install_and_upgrade_separate_clean_execution_from_historical_evidence(self):
         render = (PLUGIN / "install" / "render_install.py").read_text()
@@ -514,6 +657,9 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('workspace_shell_capture_service_state "${SERVICES[@]}"', upgrade)
         self.assertIn('workspace_shell_stop_preexisting_services "${STOP_SERVICES[@]}"', upgrade)
         self.assertIn('workspace_shell_restore_service_state "${SERVICES[@]}"', upgrade)
+        self.assertIn('workspace_shell_stop_existing_services_now "${SERVICES[@]}"', upgrade)
+        self.assertIn("ROLLBACK_SERVICE_STATE_RESTORE=FAIL", upgrade)
+        self.assertIn("ROLLBACK_INCOMPLETE=FAIL", upgrade)
 
     def test_authority_resolver_pins_current_main_and_returns_exact_task_capsule(self):
         authority_sha = "a" * 40
