@@ -327,10 +327,6 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 subprocess.run([sudo, "-n", "rm", "-rf", str(td)], check=False)
 
     def test_upgrade_first_install_and_failure_restore_service_state(self):
-        sudo = shutil.which("sudo")
-        if not sudo:
-            self.skipTest("sudo command required for service-state regression")
-
         services = [
             "workspace-shell-candidate-materializer.service",
             "workspace-shell-job-launcher.service",
@@ -340,80 +336,76 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
-            fakebin = td / "bin"
-            fakebin.mkdir()
-            state = td / "state.json"
             log = td / "systemctl.log"
             log.touch()
-            state.write_text(json.dumps({
-                services[0]: {"load": "not-found", "active": False, "enabled": False},
-                services[1]: {"load": "loaded", "active": True, "enabled": True},
-                services[2]: {"load": "loaded", "active": False, "enabled": True},
-                services[3]: {"load": "loaded", "active": True, "enabled": True},
-                services[4]: {"load": "loaded", "active": True, "enabled": True},
-            }))
-
-            fake_systemctl = fakebin / "systemctl"
-            fake_systemctl.write_text(textwrap.dedent(
-                """
-                #!/usr/bin/env python3
-                import json
-                import os
-                from pathlib import Path
-                import sys
-
-                state_path = Path(os.environ["FAKE_SYSTEMCTL_STATE"])
-                log_path = Path(os.environ["FAKE_SYSTEMCTL_LOG"])
-                state = json.loads(state_path.read_text())
-                args = sys.argv[1:]
-                cmd = args[0]
-                svc = args[-1]
-                item = state.get(svc, {"load": "not-found", "active": False, "enabled": False})
-
-                def save():
-                    state[svc] = item
-                    state_path.write_text(json.dumps(state))
-
-                if cmd == "show":
-                    print(item["load"])
-                    raise SystemExit(0)
-                if cmd == "is-active":
-                    raise SystemExit(0 if item["load"] != "not-found" and item["active"] else 3)
-                if cmd == "is-enabled":
-                    raise SystemExit(0 if item["load"] != "not-found" and item["enabled"] else 1)
-                if cmd in {"stop", "start", "enable", "disable"}:
-                    with log_path.open("a") as f:
-                        f.write(f"{cmd} {svc}\n")
-                    if item["load"] == "not-found":
-                        raise SystemExit(5)
-                    if cmd == "stop":
-                        item["active"] = False
-                    elif cmd == "start":
-                        item["active"] = True
-                    elif cmd == "enable":
-                        item["enabled"] = True
-                    elif cmd == "disable":
-                        item["enabled"] = False
-                    save()
-                    raise SystemExit(0)
-                raise SystemExit(2)
-                """
-            ).lstrip())
-            fake_systemctl.chmod(0o755)
-
             script = td / "probe.sh"
             script.write_text(textwrap.dedent(
                 f"""
                 #!/usr/bin/env bash
                 set -euo pipefail
-                export PATH={str(fakebin)!r}:$PATH
-                export FAKE_SYSTEMCTL_STATE={str(state)!r}
-                export FAKE_SYSTEMCTL_LOG={str(log)!r}
-                export FAKE_SYSTEMCTL={str(fake_systemctl)!r}
                 source {str(SERVICE_STATE)!r}
+
+                declare -A LOAD=()
+                declare -A ACTIVE=()
+                declare -A ENABLED=()
+                LOG={str(log)!r}
+
+                candidate=workspace-shell-candidate-materializer.service
+                launcher=workspace-shell-job-launcher.service
+                broker=workspace-shell-root-broker.service
+                mcp=workspace-shell-mcp.service
+                tunnel=workspace-shell-tunnel.service
+
+                LOAD["$candidate"]=not-found
+                ACTIVE["$candidate"]=0
+                ENABLED["$candidate"]=0
+                for svc in "$launcher" "$broker" "$mcp" "$tunnel"; do
+                  LOAD["$svc"]=loaded
+                  ACTIVE["$svc"]=1
+                  ENABLED["$svc"]=1
+                done
+                ACTIVE["$broker"]=0
+
                 workspace_shell_systemctl() {{
-                  "$FAKE_SYSTEMCTL" "$@"
+                  local cmd="$1"
+                  shift
+                  local svc="${{@: -1}}"
+                  case "$cmd" in
+                    show)
+                      printf '%s\n' "${{LOAD[$svc]:-not-found}}"
+                      ;;
+                    is-active)
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" && "${{ACTIVE[$svc]:-0}}" == "1" ]]
+                      ;;
+                    is-enabled)
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" && "${{ENABLED[$svc]:-0}}" == "1" ]]
+                      ;;
+                    stop)
+                      printf 'stop %s\n' "$svc" >>"$LOG"
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
+                      ACTIVE["$svc"]=0
+                      ;;
+                    start)
+                      printf 'start %s\n' "$svc" >>"$LOG"
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
+                      ACTIVE["$svc"]=1
+                      ;;
+                    enable)
+                      printf 'enable %s\n' "$svc" >>"$LOG"
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
+                      ENABLED["$svc"]=1
+                      ;;
+                    disable)
+                      printf 'disable %s\n' "$svc" >>"$LOG"
+                      [[ "${{LOAD[$svc]:-not-found}}" != "not-found" ]] || return 5
+                      ENABLED["$svc"]=0
+                      ;;
+                    *)
+                      return 2
+                      ;;
+                  esac
                 }}
+
                 SERVICES=({" ".join(services)})
                 STOP_SERVICES=(
                   workspace-shell-tunnel.service
@@ -422,68 +414,51 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                   workspace-shell-job-launcher.service
                   workspace-shell-candidate-materializer.service
                 )
+
                 workspace_shell_capture_service_state "${{SERVICES[@]}}"
                 workspace_shell_stop_preexisting_services "${{STOP_SERVICES[@]}}"
 
-                # Simulate install followed by an injected later failure: the new
-                # candidate unit now exists and is active/enabled, while all old
-                # units are down. Rollback must not treat the new unit as prior state.
-                python3 - <<'PY'
-                import json, os
-                from pathlib import Path
-                p=Path(os.environ["FAKE_SYSTEMCTL_STATE"])
-                d=json.loads(p.read_text())
-                c="workspace-shell-candidate-materializer.service"
-                d[c]={{"load":"not-found","active":False,"enabled":False}}
-                for k,v in d.items():
-                    if k != c:
-                        v["active"]=False
-                        v["enabled"]=False
-                p.write_text(json.dumps(d))
-                PY
+                grep -qx 'stop workspace-shell-tunnel.service' "$LOG"
+                if grep -qx 'stop workspace-shell-candidate-materializer.service' "$LOG"; then
+                  echo "candidate stop was attempted during first install" >&2
+                  exit 91
+                fi
+
+                # Inject a failure after installation. Rollback removes the newly
+                # installed candidate unit before restoring captured service state.
+                LOAD["$candidate"]=not-found
+                ACTIVE["$candidate"]=0
+                ENABLED["$candidate"]=0
+                for svc in "$launcher" "$broker" "$mcp" "$tunnel"; do
+                  ACTIVE["$svc"]=0
+                  ENABLED["$svc"]=0
+                done
+
                 workspace_shell_restore_service_state "${{SERVICES[@]}}"
+
+                [[ "${{ACTIVE[$launcher]}}" == "1" ]]
+                [[ "${{ENABLED[$launcher]}}" == "1" ]]
+                [[ "${{ACTIVE[$broker]}}" == "0" ]]
+                [[ "${{ENABLED[$broker]}}" == "1" ]]
+                [[ "${{ACTIVE[$mcp]}}" == "1" ]]
+                [[ "${{ACTIVE[$tunnel]}}" == "1" ]]
+                [[ "${{ENABLED[$tunnel]}}" == "1" ]]
+                grep -qx 'start workspace-shell-tunnel.service' "$LOG"
+                if grep -qx 'start workspace-shell-candidate-materializer.service' "$LOG"; then
+                  echo "candidate start was attempted during rollback of first install" >&2
+                  exit 92
+                fi
                 """
             ))
             script.chmod(0o755)
-
-            env = os.environ.copy()
             cp = subprocess.run(
                 ["/usr/bin/bash", str(script)],
                 cwd=ROOT,
-                env=env,
                 check=False,
                 text=True,
                 capture_output=True,
             )
             self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
-            calls = log.read_text().splitlines()
-            self.assertIn(
-                "stop workspace-shell-tunnel.service",
-                calls,
-                "regression must exercise the real stop path for preexisting units",
-            )
-            self.assertIn(
-                "start workspace-shell-tunnel.service",
-                calls,
-                "regression must exercise prior-state restoration",
-            )
-            self.assertNotIn(
-                "stop workspace-shell-candidate-materializer.service",
-                calls,
-                "first-install stop/rollback must not touch a candidate unit that did not preexist",
-            )
-            self.assertNotIn(
-                "start workspace-shell-candidate-materializer.service",
-                calls,
-                "rollback must not start a unit that did not preexist",
-            )
-            restored = json.loads(state.read_text())
-            self.assertTrue(restored[services[1]]["active"])
-            self.assertTrue(restored[services[1]]["enabled"])
-            self.assertFalse(restored[services[2]]["active"])
-            self.assertTrue(restored[services[2]]["enabled"])
-            self.assertTrue(restored[services[3]]["active"])
-            self.assertTrue(restored[services[4]]["active"])
 
     def test_install_and_upgrade_separate_clean_execution_from_historical_evidence(self):
         render = (PLUGIN / "install" / "render_install.py").read_text()
