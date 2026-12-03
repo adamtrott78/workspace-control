@@ -36,16 +36,16 @@ Produce the MTH602 final report as an IEEE-style journal manuscript draft using 
 
 ## Next safe action
 
-Use the stable 10-page manuscript for professor/advisor feedback and begin the ~10-minute MTH602 presentation from the same frozen evidence. Do not reopen experiments. Before any future Workspace Shell execution, refresh its PADataset snapshot to ff8446b43bfa8a550845a9e3be24f9d2287a1a82 through the existing exact-SHA rollback-capable authority workflow.
+Execute the two child tasks independently and in parallel: dqnguard-archival-recomposition-v1 begins with heuristics/dictionary/provenance work before any prose edits; padataset-public-reproducibility-release-v1 begins with non-destructive public-surface inventory/release design. Do not reopen scientific experiments. Do not begin the presentation until the recomposed manuscript/Overleaf package is stable.
 
 ## Remaining work
 
-- Before any further Workspace Shell execution, perform one bounded final authority/snapshot refresh to PADataset ff8446b43bfa8a550845a9e3be24f9d2287a1a82; this is control-plane housekeeping and does not block GitHub/advisor/presentation work.
-- Generate Mathpix MMD from the exact reviewed final PDF and perform the MMD semantic cross-check if/when a Mathpix/MMD surface is available.
-- Obtain professor/advisor feedback on the stable rendered PDF and classify each comment by scientific correctness, evidence, clarity, claim boundary, visual/layout, or venue/style.
-- Create and rehearse the ~10-minute MTH602 presentation from the same frozen manuscript evidence/story.
-- Apply only targeted manuscript revisions from concrete feedback, then rerun exact-head CI, page-render audit, reviewer/clarity checks, and mechanical verification.
-- Complete final MTH602 closeout without reopening scientific experiments unless a genuine evidence gap is identified.
+- Run child task dqnguard-archival-recomposition-v1 for the heuristics-first manuscript rebuild; scientific experiments remain frozen.
+- Run child task padataset-public-reproducibility-release-v1 for public repository/reproducibility/data-release infrastructure without manuscript composition edits.
+- After the recomposed manuscript is stable, produce and validate the Overleaf-ready source package and obtain advisor feedback.
+- Apply targeted advisor revisions.
+- Build the ~10-minute MTH602 presentation from the final manuscript using the existing MILCOM presentation infrastructure.
+- Complete final course/reproducibility closeout.
 
 ## Blockers / gates
 

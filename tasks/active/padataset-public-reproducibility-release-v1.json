@@ -1,0 +1,251 @@
+{
+  "schema_version": 2,
+  "task_id": "padataset-public-reproducibility-release-v1",
+  "title": "PADataset public reproducibility release / DQNGuard research package",
+  "status": "IN_PROGRESS",
+  "goal": "Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dataset-release surface without damaging the authoritative research history. Separate publication/reproducibility material from internal orchestration, local-machine paths, stale experimental scratch work, and task-control artifacts; stage a reader-facing code/data release suitable for linking from the archival paper and for later Kaggle publication.",
+  "execution_topology": "remote_only",
+  "parent_execution_owner": "workspace-control:tasks/active/mth602-final-multisurrogate-dqnguard-v1.json",
+  "current_stage": "public_surface_inventory_and_release_design",
+  "acceptance_criteria": [
+    "Authoritative PADataset scientific history and frozen manuscript evidence remain preserved; cleanup is non-destructive until every candidate removal/move has been classified and reviewable.",
+    "A public-surface inventory classifies repository material into publish, archive/internal, generated/cache, local-machine-specific, sensitive/secret-risk, and paper-reproducibility categories.",
+    "No credentials, tokens, private endpoints, personal local paths, CI/operator authority material, or Workspace Control/Workspace Shell internals are exposed in the intended public release surface.",
+    "The public release has a concise README that explains the DQNGuard/PADataset research purpose, repository structure, setup, reproduction entrypoints, paper linkage, and data availability without requiring knowledge of internal project orchestration.",
+    "The release includes a reproducibility contract for manuscript-relevant figures/tables/results, with stable human-facing commands or scripts and no dependency on internal task-state terminology.",
+    "License, citation metadata, dependency/environment documentation, dataset schema/data card, and archival release/versioning requirements are explicitly resolved before publication.",
+    "A Kaggle-ready dataset package/manifests/data card are prepared locally or in Git; actual Kaggle publication remains a separate user-authorized external action if no connected Kaggle surface exists.",
+    "The release surface uses publication-facing names for PA classes and experimental conditions; internal IDs may remain only where required by executable code and must be translated in public docs.",
+    "No new model training, selector experiments, or scientific-result changes occur under this task.",
+    "The manuscript is not compositionally edited by this task except for later insertion of final public repository/data URLs after the user approves them.",
+    "Final publication readiness includes a clean-clone reproducibility check, link/path audit, secret scan, and explicit record of the immutable public release commit/tag."
+  ],
+  "constraints": [
+    "PADataset scientific/documentation baseline at task creation is ff8446b43bfa8a550845a9e3be24f9d2287a1a82; do not reset or rewrite its history.",
+    "Prefer creating a clean public release surface/package or release-oriented branch over deleting research-history material merely because it is messy.",
+    "Do not remove or rewrite frozen machine-readable scientific evidence used by the manuscript.",
+    "Do not expose Workspace Control capsules, operator authority, private runtime paths, secrets, tokens, credentials, or user-specific infrastructure in public-facing documentation.",
+    "Do not publish a new GitHub repository, change visibility, create a public release, or upload to Kaggle without an explicit user-authorized action at the publication stage; preparation and validation may proceed autonomously.",
+    "Repository naming is intentionally deferred until the inventory/release architecture establishes whether the clean surface should be the existing PADataset repository, a release branch/package, or a new dedicated public repository.",
+    "No manuscript narrative/figure composition decisions belong to this task."
+  ],
+  "repositories": [
+    {
+      "name": "PADataset",
+      "intent": "mutate",
+      "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+      "remote": {
+        "branch": "mth602-final-multisurrogate-dqnguard-v1",
+        "checkpoint_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "public-release inventory and documentation",
+        "reproducibility packaging and scripts",
+        "dataset release/data-card/Kaggle staging",
+        "non-destructive repository hygiene proposals and reviewed cleanup",
+        "no scientific experiment execution",
+        "no manuscript composition edits except final public-link insertion after approval"
+      ]
+    },
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "4ff562913b5fbfccf6a2c61db43a94440ce70367",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "4ff562913b5fbfccf6a2c61db43a94440ce70367",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/padataset-public-reproducibility-release-v1.json",
+        "tasks/active/padataset-public-reproducibility-release-v1.md",
+        "candidate-evidence acceptance recording"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "public_surface_inventory_and_release_design",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "PADataset ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+        "current manuscript/reproducibility requirements"
+      ],
+      "outputs": [
+        "public-surface inventory",
+        "publish/archive/internal classification",
+        "release architecture recommendation",
+        "risk/secret/path audit"
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "repository_hygiene_and_public_docs",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "approved inventory/release architecture"
+      ],
+      "outputs": [
+        "clean README/navigation",
+        "public terminology cleanup",
+        "archival/internal separation",
+        "license/citation/dependency documentation"
+      ],
+      "validation": [],
+      "resume_condition": "Stage 1 inventory complete."
+    },
+    {
+      "id": "reproducibility_package",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github-actions",
+      "selected_surface": "github+github-actions",
+      "inputs": [
+        "frozen manuscript evidence",
+        "public-facing code surface"
+      ],
+      "outputs": [
+        "paper-reproduction entrypoints",
+        "figure/table/result regeneration contract",
+        "clean-clone validation"
+      ],
+      "validation": [],
+      "resume_condition": "Public docs/hygiene structure stable."
+    },
+    {
+      "id": "dataset_release_and_kaggle_staging",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github+artifact-analysis",
+      "inputs": [
+        "PADataset source/data manifests"
+      ],
+      "outputs": [
+        "dataset manifest",
+        "data card",
+        "Kaggle-ready package plan/archive",
+        "checksums and licensing notes"
+      ],
+      "validation": [],
+      "resume_condition": "Dataset files and publication rights are inventoried."
+    },
+    {
+      "id": "public_repository_release",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt+operator",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "validated public package",
+        "user-approved repository name/visibility/release action"
+      ],
+      "outputs": [
+        "immutable public repository/release/tag",
+        "paper-ready repository URL"
+      ],
+      "validation": [],
+      "resume_condition": "Explicit user authorization for publication action."
+    },
+    {
+      "id": "final_public_release_acceptance",
+      "status": "PLANNED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github-actions",
+      "selected_surface": "github+github-actions",
+      "inputs": [
+        "published release"
+      ],
+      "outputs": [
+        "secret/link/path scan PASS",
+        "clean-clone reproduction PASS",
+        "final release checksum/version record",
+        "handoff URL for paper task"
+      ],
+      "validation": [],
+      "resume_condition": "Public release exists."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "public-release-baseline-2026-12-02",
+      "kind": "git_commit",
+      "identity": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+      "required_for_resume": true,
+      "evidence": [
+        "Stable manuscript/research checkpoint before public-release cleanup.",
+        "Scientific experiments are frozen; repository cleanup must not mutate scientific truth."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "PADataset:README.md",
+      "state": "ACTIVE",
+      "role": "existing repository entry surface",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Review for public clarity, internal-path leakage, and reproducibility navigation.",
+      "evidence": []
+    },
+    {
+      "path": "PADataset:papers/dqnguard_journal_extension/",
+      "state": "VALIDATED",
+      "role": "paper-production and evidence lineage",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Do not delete or rewrite scientific truth; public release may expose selected reproducibility assets through cleaner navigation.",
+      "evidence": []
+    },
+    {
+      "path": "PADataset:docs/experiments/multisurrogate_dqnguard/",
+      "state": "VALIDATED",
+      "role": "frozen experiment evidence and internal documentation",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Classify public-reproducibility value versus internal orchestration detail before exposing.",
+      "evidence": []
+    }
+  ],
+  "validation": [
+    {
+      "check": "Scientific baseline preserved",
+      "result": "PASS",
+      "evidence": [
+        "PADataset checkpoint ff8446b43bfa8a550845a9e3be24f9d2287a1a82 is the stable post-review paper checkpoint."
+      ]
+    },
+    {
+      "check": "Public release package",
+      "result": "NOT_RUN",
+      "evidence": []
+    }
+  ],
+  "blockers": [],
+  "remaining_work": [
+    "Inventory the current repository tree for public-value, internal-only, generated/cache, local-path, secret-risk, and archival material.",
+    "Recommend whether the publication should link the existing PADataset repository, a cleaned release branch/package, or a new dedicated DQNGuard public repository.",
+    "Prepare reader-facing README, setup, citation, licensing, reproducibility and data-availability documentation.",
+    "Prepare a clean paper reproduction surface for the final figures/tables/results without exposing Workspace Control or local operator infrastructure.",
+    "Prepare a Kaggle-ready dataset release package/data card/checksums; do not perform the external upload without authorization.",
+    "Perform secret/local-path/dead-link/clean-clone audits before any public publication action.",
+    "Return the final public repository and dataset URLs to the paper recomposition task for insertion."
+  ],
+  "next_safe_action": "Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.",
+  "last_executor": "chatgpt",
+  "last_surface": "github+workspace-control",
+  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them."
+}
