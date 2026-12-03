@@ -24,7 +24,7 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 - Intent: mutate
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: 9f9902ccda38dda9d084d834ab7e5d0e47235745
+- Remote checkpoint: 821d46946758771c7363ad0da1960997e1eef673
 - Remote verified: true
 
 ### workspace-control
@@ -36,15 +36,18 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 ## Next safe action
 
-Continue from PADataset recomposition handoff papers/dqnguard_journal_extension/recomposition/HANDOFF.md. First validate the exact current paper-branch head; if the final-layout candidate builds, download its PDF artifact and perform a full 200-DPI page audit. Fix only concrete layout/readability defects. Do not reopen experiments, do not start presentation work, and do not create the final Overleaf ZIP until the recomposed render is stable.
+Continue from PADataset papers/dqnguard_journal_extension/recomposition/USER_VISUAL_REVIEW_2026-12-03.md and VERSION_HISTORY.md. Work on Hero v2 only. Compile and inspect the standalone hero plus manuscript-scale placement. Do not modify Table I or any other major visual until the user reviews Hero v2. Preserve V1/V2 checkpoints and do not reopen experiments.
 
 ## Remaining work
 
-- Validate final-layout candidate 71138e9f8272607c20e76e5c27f7b30f6c5f4528 or its exact successor: the redundant regret figure is removed, the geometry regime map is decluttered, and the hero target-quarantine path is simplified.
-- Download the exact successful PDF artifact, render every page at 200 DPI, and record final page count/PDF SHA plus any remaining float/readability fixes.
-- Insert the public repository/data-availability surface produced by padataset-public-reproducibility-release-v1 when its final URLs are available.
-- Evaluate TSP versus TDSC against the stable recomposed article and current official venue requirements; compress only if venue fit requires it.
-- Create the advisor-ready self-contained Overleaf ZIP after manuscript/render validation and public-availability wording are stable; presentation work follows advisor feedback.
+- Complete Hero v2 only, compile it at manuscript scale, and obtain user review before changing the next major visual artifact.
+- Reconsider the study-evolution Table I concept and formatting; do not preserve the current three-way wide comparison by default.
+- Repair the comparator heatmap colorbar so it sits fully outside the VarMax matrix.
+- Redesign the selector table with conventional cells and separate mean/median/worst regret columns.
+- Declutter the geometry-adaptive regime plot without covering data.
+- Redesign the residual-risk matrix so regret is primary and geometry choice uses compact high-contrast encoding.
+- After all artifact revisions, produce a new exact manuscript build/PDF SHA and page-by-page visual audit.
+- Then resume public-URL insertion, venue fit, and advisor-ready Overleaf packaging.
 
 ## Blockers / gates
 
