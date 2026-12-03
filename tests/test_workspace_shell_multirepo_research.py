@@ -607,53 +607,142 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
         start = upgrade.index("create_root_private_config_stage() {")
         end = upgrade.index("\n\ntrap cleanup_tmp EXIT", start)
-        stage_function = upgrade[start:end]
+        production_functions = upgrade[start:end]
+
+        self.assertEqual(sys.platform, "linux", "privileged config regression requires Linux CI")
+        sudo = shutil.which("sudo")
+        self.assertIsNotNone(sudo, "sudo is required; this regression must not skip")
+        probe = subprocess.run(
+            [sudo, "-n", "true"],
+            cwd=ROOT,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+        self.assertEqual(
+            probe.returncode,
+            0,
+            "passwordless sudo is required; this regression must fail rather than skip",
+        )
 
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
+            td.chmod(0o755)
             shared = td / "shared"
             shared.mkdir()
             shared.chmod(0o777)
             hostile = shared / "workspace-shell-candidate-materializer.json"
-            hostile.write_text("attacker-controlled\n")
+            hostile_bytes = b'{"attacker":"controlled"}\n'
+            hostile.write_bytes(hostile_bytes)
             hostile.chmod(0o666)
-            log = td / "probe.log"
-            script = td / "probe-stage.sh"
-            script.write_text(
-                "#!/usr/bin/env bash\n"
-                "set -euo pipefail\n"
-                f"SHARED={str(shared)!r}\n"
-                f"HOSTILE={str(hostile)!r}\n"
-                f"LOG={str(log)!r}\n"
-                "sudo() { \"$@\"; }\n"
-                "fail() { echo \"ERROR: $*\" >&2; exit 1; }\n"
-                + stage_function
-                + "\n"
-                'stage="$(create_root_private_config_stage "$SHARED" "$(id -u)" "$(id -g)")"\n'
-                '[[ "$stage" != "$HOSTILE" ]]\n'
-                '[[ "$(stat -Lc \'%a:%F\' "$stage")" == "700:directory" ]]\n'
-                'cfg="$stage/candidate-materializer.json"\n'
-                "python3 - \"$cfg\" <<'PY'\n"
-                "import os, sys\n"
-                "path = sys.argv[1]\n"
-                "fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)\n"
-                "with os.fdopen(fd, 'wb') as handle:\n"
-                "    handle.write(b'trusted\\n')\n"
-                "PY\n"
-                '[[ "$(stat -Lc \'%a:%F\' "$cfg")" == "600:regular file" ]]\n'
-                '[[ "$(cat "$HOSTILE")" == "attacker-controlled" ]]\n'
-                'echo "PRIVATE_CONFIG_STAGE_HOSTILE_PATH=PASS"\n'
+
+            privileged = td / "privileged"
+            staging_base = privileged / "upgrades"
+            destination_parent = privileged / "etc"
+            destination = destination_parent / "candidate-materializer.json"
+            subprocess.run(
+                [sudo, "-n", "install", "-d", "-o", "0", "-g", "0", "-m", "0755", str(privileged)],
+                check=True,
             )
-            script.chmod(0o755)
-            cp = subprocess.run(
-                ["/usr/bin/bash", str(script)],
+            subprocess.run(
+                [sudo, "-n", "install", "-d", "-o", "0", "-g", "0", "-m", "0755", str(destination_parent)],
+                check=True,
+            )
+            subprocess.run(
+                [sudo, "-n", "install", "-d", "-o", "0", "-g", "0", "-m", "0700", str(staging_base)],
+                check=True,
+            )
+
+            # An unprivileged actor cannot pre-populate or traverse the trusted
+            # staging root even when it knows the naming prefix.
+            hostile_attempt = subprocess.run(
+                [
+                    "/usr/bin/bash",
+                    "-c",
+                    f"mkdir {str(staging_base / '.candidate-config.attacker')!r}",
+                ],
                 cwd=ROOT,
                 check=False,
                 text=True,
                 capture_output=True,
             )
-            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
-            self.assertIn("PRIVATE_CONFIG_STAGE_HOSTILE_PATH=PASS", cp.stdout)
+            self.assertNotEqual(hostile_attempt.returncode, 0)
+
+            frontend = td / "frontend.json"
+            launcher = td / "launcher.json"
+            frontend_payload = {"frontend_uid": 41010, "frontend_gid": 41010}
+            launcher_payload = {"worker_gid": 41011}
+            frontend.write_text(json.dumps(frontend_payload) + "\n")
+            launcher.write_text(json.dumps(launcher_payload) + "\n")
+            frontend.chmod(0o644)
+            launcher.chmod(0o644)
+
+            expected = {
+                "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
+                "candidate_store_root": "/var/lib/workspace-shell/candidates",
+                "frontend_uid": 41010,
+                "frontend_gid": 41010,
+                "worker_gid": 41011,
+                "authority_branch": "main",
+                "sources": {
+                    "workspace-control": {
+                        "repository": "adamtrott78/workspace-control",
+                        "transport": "public_https",
+                        "url": "https://github.com/adamtrott78/workspace-control.git",
+                    },
+                    "PADataset": {
+                        "repository": "adamtrott78/PADataset",
+                        "transport": "public_https",
+                        "url": "https://github.com/adamtrott78/PADataset.git",
+                    },
+                },
+            }
+            expected_bytes = (json.dumps(expected, indent=2) + "\n").encode()
+
+            script = td / "probe-production-config-install.sh"
+            script.write_text(
+                "#!/usr/bin/env bash\n"
+                "set -euo pipefail\n"
+                "CONFIG_STAGE=\"\"\n"
+                "fail() { echo \"ERROR: $*\" >&2; exit 1; }\n"
+                + production_functions
+                + "\n"
+                + f"install_candidate_materializer_config {str(frontend)!r} {str(launcher)!r} {str(destination)!r} {str(staging_base)!r}\n"
+                + 'echo "PRIVILEGED_CONFIG_INSTALL=PASS"\n'
+            )
+            script.chmod(0o755)
+            try:
+                cp = subprocess.run(
+                    ["/usr/bin/bash", str(script)],
+                    cwd=ROOT,
+                    check=False,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                )
+                self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+                self.assertIn("PRIVILEGED_CONFIG_INSTALL=PASS", cp.stdout)
+
+                installed = subprocess.run(
+                    [sudo, "-n", "cat", str(destination)],
+                    cwd=ROOT,
+                    check=True,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                ).stdout
+                self.assertEqual(installed, expected_bytes)
+                self.assertNotEqual(installed, hostile_bytes)
+                self.assertEqual(hostile.read_bytes(), hostile_bytes)
+
+                meta = subprocess.check_output(
+                    [sudo, "-n", "stat", "-Lc", "%u:%g:%a:%F", str(destination)],
+                    text=True,
+                ).strip()
+                self.assertEqual(meta, "0:0:600:regular file")
+                self.assertFalse(any(staging_base.glob(".candidate-config.*")))
+                print("PRIVILEGED_CONFIG_BYTE_INTEGRITY=PASS")
+            finally:
+                subprocess.run([sudo, "-n", "rm", "-rf", str(privileged)], check=False)
 
     def test_upgrade_rollback_quiescence_failure_blocks_destructive_restore(self):
         upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
@@ -730,6 +819,18 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
             self.assertIn("ROLLBACK_QUIESCENCE_GUARD=PASS", cp.stdout)
 
+    def test_validation_workflow_checks_out_exact_pr_head(self):
+        workflow = (ROOT / ".github" / "workflows" / "workspace-control-validation.yml").read_text()
+        self.assertIn("Checkout exact reviewed source", workflow)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", workflow)
+        self.assertIn("Verify exact checkout binding", workflow)
+        self.assertIn('EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}', workflow)
+        self.assertIn('[[ "$observed_head" == "$EXPECTED_HEAD_SHA" ]]', workflow)
+        self.assertIn("EXACT_REVIEW_HEAD_CHECKOUT=PASS", workflow)
+        self.assertIn("GITHUB_SYNTHETIC_MERGE_SHA_NOT_TESTED=", workflow)
+        self.assertIn('TESTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}', workflow)
+        self.assertNotIn('TESTED_SHA: ${{ github.sha }}', workflow)
+
     def test_install_and_upgrade_separate_clean_execution_from_historical_evidence(self):
         render = (PLUGIN / "install" / "render_install.py").read_text()
         self.assertIn('padataset_root = "/srv/workspace-shell/PADataset"', render)
@@ -790,8 +891,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn("ROLLBACK_QUIESCENCE=FAIL", upgrade)
         self.assertIn("ROLLBACK_BACKUP_PRESERVED=", upgrade)
         self.assertIn("create_root_private_config_stage()", upgrade)
+        self.assertIn("install_candidate_materializer_config()", upgrade)
         self.assertIn('sudo mktemp -d "$base/.candidate-config.XXXXXXXX"', upgrade)
         self.assertIn("os.O_EXCL | os.O_NOFOLLOW", upgrade)
+        self.assertIn('sudo cmp -s "$staged" "$destination"', upgrade)
+        self.assertIn("candidate config installed bytes differ from trusted staged bytes", upgrade)
         self.assertNotIn("/tmp/workspace-shell-candidate-materializer.json", upgrade)
 
     def test_authority_resolver_pins_current_main_and_returns_exact_task_capsule(self):

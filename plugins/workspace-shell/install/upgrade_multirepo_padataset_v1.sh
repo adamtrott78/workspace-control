@@ -155,6 +155,69 @@ create_root_private_config_stage() {
   printf '%s\n' "$stage"
 }
 
+install_candidate_materializer_config() {
+  local frontend_path="${1:-/etc/workspace-shell/frontend.json}"
+  local launcher_path="${2:-/etc/workspace-shell/job-launcher.json}"
+  local destination="${3:-/etc/workspace-shell/candidate-materializer.json}"
+  local staging_base="${4:-/var/lib/workspace-shell/upgrades}"
+  local staged meta dest_meta
+
+  CONFIG_STAGE="$(create_root_private_config_stage "$staging_base" 0 0)"
+  staged="$CONFIG_STAGE/candidate-materializer.json"
+
+  sudo python3 - "$frontend_path" "$launcher_path" "$staged" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+frontend = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+launcher = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+out = Path(sys.argv[3])
+cfg = {
+    "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
+    "candidate_store_root": "/var/lib/workspace-shell/candidates",
+    "frontend_uid": int(frontend["frontend_uid"]),
+    "frontend_gid": int(frontend["frontend_gid"]),
+    "worker_gid": int(launcher["worker_gid"]),
+    "authority_branch": "main",
+    "sources": {
+        "workspace-control": {
+            "repository": "adamtrott78/workspace-control",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/workspace-control.git",
+        },
+        "PADataset": {
+            "repository": "adamtrott78/PADataset",
+            "transport": "public_https",
+            "url": "https://github.com/adamtrott78/PADataset.git",
+        },
+    },
+}
+payload = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+fd = os.open(out, flags, 0o600)
+with os.fdopen(fd, "wb") as handle:
+    handle.write(payload)
+    handle.flush()
+    os.fsync(handle.fileno())
+PY
+
+  meta="$(sudo stat -Lc '%u:%g:%a:%F' "$staged")"
+  [[ "$meta" == "0:0:600:regular file" ]] \
+    || fail "candidate config staged file is not root-owned/private: $meta"
+
+  sudo install -o root -g root -m 0600 "$staged" "$destination"
+  sudo cmp -s "$staged" "$destination" \
+    || fail "candidate config installed bytes differ from trusted staged bytes"
+  dest_meta="$(sudo stat -Lc '%u:%g:%a:%F' "$destination")"
+  [[ "$dest_meta" == "0:0:600:regular file" ]] \
+    || fail "installed candidate config is not root-owned/private: $dest_meta"
+
+  sudo rm -rf -- "$CONFIG_STAGE"
+  CONFIG_STAGE=""
+}
+
 trap cleanup_tmp EXIT
 
 echo "Materializing clean workspace-control execution source at exact SHA $EXPECTED_EXEC_SHA"
@@ -366,50 +429,7 @@ echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
 sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
 sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
-CONFIG_STAGE="$(create_root_private_config_stage)"
-CANDIDATE_CONFIG_STAGE="$CONFIG_STAGE/candidate-materializer.json"
-sudo python3 - "$WC_FETCH" "$CANDIDATE_CONFIG_STAGE" <<'PY'
-import json
-import os
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-out = Path(sys.argv[2])
-frontend = json.loads(Path("/etc/workspace-shell/frontend.json").read_text(encoding="utf-8"))
-launcher = json.loads(Path("/etc/workspace-shell/job-launcher.json").read_text(encoding="utf-8"))
-cfg = {
-    "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
-    "candidate_store_root": "/var/lib/workspace-shell/candidates",
-    "frontend_uid": int(frontend["frontend_uid"]),
-    "frontend_gid": int(frontend["frontend_gid"]),
-    "worker_gid": int(launcher["worker_gid"]),
-    "authority_branch": "main",
-    "sources": {
-        "workspace-control": {
-            "repository": "adamtrott78/workspace-control",
-            "transport": "public_https",
-            "url": "https://github.com/adamtrott78/workspace-control.git",
-        },
-        "PADataset": {
-            "repository": "adamtrott78/PADataset",
-            "transport": "public_https",
-            "url": "https://github.com/adamtrott78/PADataset.git",
-        },
-    },
-}
-payload = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
-flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
-fd = os.open(out, flags, 0o600)
-with os.fdopen(fd, "wb") as handle:
-    handle.write(payload)
-PY
-CANDIDATE_STAGE_META="$(sudo stat -Lc '%u:%g:%a:%F' "$CANDIDATE_CONFIG_STAGE")"
-[[ "$CANDIDATE_STAGE_META" == "0:0:600:regular file" ]] \
-  || fail "candidate config staged file is not root-owned/private: $CANDIDATE_STAGE_META"
-sudo install -o root -g root -m 0600 "$CANDIDATE_CONFIG_STAGE" /etc/workspace-shell/candidate-materializer.json
-sudo rm -rf -- "$CONFIG_STAGE"
-CONFIG_STAGE=""
+install_candidate_materializer_config
 sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in"   /etc/systemd/system/workspace-shell-candidate-materializer.service
 
 sudo python3 - <<'PY'
