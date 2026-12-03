@@ -306,7 +306,8 @@ sudo chmod -R go-w "$RUNTIME_PLUGIN"
 echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
-sudo install -d -o root -g root -m 0700 /var/lib/workspace-shell/candidates /etc/workspace-shell/candidate-sources
+sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
+sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
 sudo python3 - "$WC_FETCH" <<'PY'
 import json
 import sys
