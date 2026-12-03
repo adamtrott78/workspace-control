@@ -219,6 +219,7 @@ def render(args):
         "candidate_store_root": "/var/lib/workspace-shell/candidates",
         "frontend_uid": frontend_uid,
         "frontend_gid": frontend_gid,
+        "worker_gid": worker_gid,
         "authority_branch": "main",
         "sources": {
             "workspace-control": {
