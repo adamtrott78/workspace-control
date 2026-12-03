@@ -33,7 +33,7 @@
       "base_sha": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
       "remote": {
         "branch": "workspace-shell-authority-source-autosync-v1",
-        "checkpoint_sha": "26a7edfa4aa948ff2d86ae60a43cd462d6d1c096",
+        "checkpoint_sha": "aea18db3b945ad8a733b51ca6a7637e490c4000a",
         "verified": true
       },
       "local": null,
@@ -113,14 +113,27 @@
       "selected_executor": null,
       "selected_surface": "github+workspace-shell",
       "inputs": [
-        "validated final repair head"
+        "corrected validated implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a",
+        "prior BLOCKING_FINDINGS comment 7391764926 (B1 materializer privileges; B2 first-install service state)"
       ],
       "outputs": [
         "NO_BLOCKING_FINDING",
         "reviewed live activation",
         "cross-task different-SHA acceptance"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Corrective exact-head Workspace Control validation",
+          "result": "PASS",
+          "evidence": [
+            "PR #763 head aea18db3b945ad8a733b51ca6a7637e490c4000a.",
+            "Workspace Control Validation run 47201718625 SUCCESS.",
+            "Capability-empty materializer regression PASS: root:root, no effective/bounding capabilities, supplementary GIDs 41010/41011; socket ownership, fresh cache materialization, and legacy cache normalization all succeed.",
+            "First-install/rollback state regression PASS: absent candidate unit is not stopped or restarted; prior active/inactive and enabled states of preexisting services are restored.",
+            "Generated systemd substrate and full integration contracts PASS."
+          ]
+        }
+      ],
       "resume_condition": "Bookkeeping-synchronized exact head passes validation, then a fresh independent authority-sensitive review returns NO_BLOCKING_FINDING."
     }
   ],
@@ -144,19 +157,32 @@
         "Exact-SHA source materialization and current-main task authority resolution are implemented.",
         "Live deployment remains gated on final exact-head validation plus independent review."
       ]
+    },
+    {
+      "id": "blocking-findings-corrected-2026-12-03",
+      "kind": "git_commit",
+      "identity": "aea18db3b945ad8a733b51ca6a7637e490c4000a",
+      "required_for_resume": true,
+      "evidence": [
+        "Corrects PR #763 review blockers B1 and B2 from comment 7391764926.",
+        "Workspace Control Validation run 47201718625 SUCCESS.",
+        "No merge, deployment, activation, or live-runtime mutation performed."
+      ]
     }
   ],
   "artifacts": [
     {
       "path": "plugins/workspace-shell/root/candidate_materializer.py",
-      "state": "IMPLEMENTED_UNVALIDATED",
+      "state": "VALIDATED",
       "role": "root-owned exact-SHA source materializer and current-main task authority resolver",
       "origin": "ported from reviewed PR #635/#636 then extended on current main",
       "persistence": "Git",
       "regeneration": null,
-      "review_requirement": "Exact-head validation and fresh authority-sensitive review before deployment.",
+      "review_requirement": "Fresh independent authority-sensitive review required before deployment.",
       "evidence": [
-        "repair branch checkpoint ba99c48b38fc371ee33e06f368b956f4c221d009"
+        "corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a",
+        "Workspace Control Validation run 47201718625 SUCCESS",
+        "capability-empty installed-identity regression PASS"
       ]
     }
   ],
@@ -169,6 +195,16 @@
         "Unit, controller, and full integration gates all passed.",
         "No live runtime mutation has occurred."
       ]
+    },
+    {
+      "check": "PR #763 blocking-finding corrections",
+      "result": "PASS_PENDING_REREVIEW",
+      "evidence": [
+        "Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a.",
+        "B1: materializer service retains empty CapabilityBoundingSet/AmbientCapabilities, adds only workspace-shell-mcp and workspace-shell-exec supplementary groups, orders after systemd-tmpfiles-setup, and passes capability-empty socket/fresh/legacy ownership regression.",
+        "B2: upgrade captures service existence/active/enabled state, skips stop for nonexistent first-install candidate unit, and restores only preexisting service state on rollback; injected-failure regression passes.",
+        "Workspace Control Validation run 47201718625 SUCCESS."
+      ]
     }
   ],
   "blockers": [],
@@ -180,8 +216,8 @@
     "Verify two active tasks bound to different PADataset SHAs can both execute without mirror edits.",
     "Advance/create a durable Workspace Control task and prove Workspace Shell recognizes it without manual authority snapshot refresh."
   ],
-  "next_safe_action": "After this bookkeeping update, require exact-head Workspace Control Validation. If green, issue a fresh independent authority-sensitive review request bound to that exact head/tree/blobs. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Require Workspace Control Validation on this bookkeeping-synchronized head. If green, issue a fresh independent authority-sensitive review request bound to the exact head/tree/blob set, explicitly calling out corrections for review comment 7391764926. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+github-actions",
-  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation."
+  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation.\n2026-12-03 corrective pass for review comment 7391764926: B1 fixed without widening capabilities by adding only the two required supplementary groups and a capability-empty installed-identity regression covering socket creation, fresh materialization, and legacy cache normalization. B2 fixed with captured service existence/active/enabled state, first-install-safe conditional stopping, and prior-state rollback restoration. Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a passed Workspace Control Validation run 47201718625. Fresh independent re-review remains required before merge/deploy."
 }
