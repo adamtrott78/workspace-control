@@ -33,7 +33,7 @@
       "base_sha": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
       "remote": {
         "branch": "workspace-shell-authority-source-autosync-v1",
-        "checkpoint_sha": "aea18db3b945ad8a733b51ca6a7637e490c4000a",
+        "checkpoint_sha": "81f066cd570e78605c3e814f90a6617a643dc74a",
         "verified": true
       },
       "local": null,
@@ -113,8 +113,8 @@
       "selected_executor": null,
       "selected_surface": "github+workspace-shell",
       "inputs": [
-        "corrected validated implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a",
-        "prior BLOCKING_FINDINGS comment 7391764926 (B1 materializer privileges; B2 first-install service state)"
+        "hardened validated implementation head 81f066cd570e78605c3e814f90a6617a643dc74a",
+        "prior BLOCKING_FINDINGS comment 7392634016 (B1 fail-closed service-state discovery/rollback; B2 non-skipped real-Git installed-identity evidence)"
       ],
       "outputs": [
         "NO_BLOCKING_FINDING",
@@ -123,14 +123,19 @@
       ],
       "validation": [
         {
-          "check": "Corrective exact-head Workspace Control validation",
+          "check": "Hardened corrective exact-head validation",
           "result": "PASS",
           "evidence": [
-            "PR #763 head aea18db3b945ad8a733b51ca6a7637e490c4000a.",
-            "Workspace Control Validation run 47201718625 SUCCESS.",
-            "Capability-empty materializer regression PASS: root:root, no effective/bounding capabilities, supplementary GIDs 41010/41011; socket ownership, fresh cache materialization, and legacy cache normalization all succeed.",
-            "First-install/rollback state regression PASS: absent candidate unit is not stopped or restarted; prior active/inactive and enabled states of preexisting services are restored.",
-            "Generated systemd substrate and full integration contracts PASS."
+            "PR #763 implementation head 81f066cd570e78605c3e814f90a6617a643dc74a, tree dd84443364c58406b68de193ff299f4c6bd1a800.",
+            "Workspace Control Validation run 47206436668 SUCCESS.",
+            "Unit regression PASS: 1185 tests.",
+            "CI job log shows test_materializer_installed_identity_can_chown_socket_fresh_and_legacy_cache ... ok and MATERIALIZER_CAPABILITY_EMPTY_REAL_GIT=PASS.",
+            "Capability-empty regression has no skip path: Linux, sudo -n, setpriv, and /usr/bin/git are mandatory CI preconditions.",
+            "Capability-empty regression creates a real local bare Git fixture, fetches its exact commit into the candidate cache, verifies exact HEAD/tree/clean status, reuses the cache, and normalizes a deliberately legacy-owned file.",
+            "CI job log shows test_upgrade_service_state_discovery_failure_is_fail_closed ... ok.",
+            "CI job log shows test_upgrade_service_state_restore_failure_is_reportable ... ok.",
+            "Service discovery now distinguishes not-found from operational query failure using explicit LoadState/ActiveState/UnitFileState queries and aborts before mutation on ambiguity.",
+            "Rollback reports stop, daemon-reload, and service-state restoration failures and exits ROLLBACK_INCOMPLETE=FAIL with rc 70."
           ]
         }
       ],
@@ -166,6 +171,19 @@
       "evidence": [
         "Corrects PR #763 review blockers B1 and B2 from comment 7391764926.",
         "Workspace Control Validation run 47201718625 SUCCESS.",
+        "No merge, deployment, activation, or live-runtime mutation performed."
+      ]
+    },
+    {
+      "id": "second-blocking-findings-corrected-2026-12-03",
+      "kind": "git_commit",
+      "identity": "81f066cd570e78605c3e814f90a6617a643dc74a",
+      "required_for_resume": true,
+      "evidence": [
+        "Corrects PR #763 review blockers B1/B2 from comment 7392634016.",
+        "Workspace Control Validation run 47206436668 SUCCESS.",
+        "Non-skipped capability-empty real-Git installed-identity regression PASS.",
+        "Injected service-state discovery and restore-failure regressions PASS.",
         "No merge, deployment, activation, or live-runtime mutation performed."
       ]
     }
@@ -205,19 +223,30 @@
         "B2: upgrade captures service existence/active/enabled state, skips stop for nonexistent first-install candidate unit, and restores only preexisting service state on rollback; injected-failure regression passes.",
         "Workspace Control Validation run 47201718625 SUCCESS."
       ]
+    },
+    {
+      "check": "PR #763 second blocking-finding corrections",
+      "result": "PASS",
+      "evidence": [
+        "Hardened implementation head 81f066cd570e78605c3e814f90a6617a643dc74a.",
+        "B1: service-state discovery is fail-closed; operational systemctl query failures are not treated as absent/inactive/disabled; rollback failures are explicitly reported and propagated.",
+        "B2: capability-empty installed-identity regression cannot skip and uses a real local Git fixture for fresh exact-SHA fetch, cache reuse, exact tree verification, clean-state verification, socket initialization, and legacy ownership normalization.",
+        "Workspace Control Validation run 47206436668 SUCCESS; 1185 tests passed."
+      ]
     }
   ],
   "blockers": [],
   "remaining_work": [
     "Validate the bookkeeping-synchronized exact PR #763 head.",
     "Issue a fresh independent authority-sensitive review request bound to that exact head/tree/blobs and obtain NO_BLOCKING_FINDING.",
+    "Require the reviewer to independently fetch the Git commit object /git/commits/<head> to verify the exact tree SHA.",
     "Merge only after the exact reviewed head is accepted; verify merge-tree identity.",
     "Deploy the reviewed runtime transactionally, refresh ChatGPT tools if required, and verify candidate-pytest is visible.",
     "Verify two active tasks bound to different PADataset SHAs can both execute without mirror edits.",
     "Advance/create a durable Workspace Control task and prove Workspace Shell recognizes it without manual authority snapshot refresh."
   ],
-  "next_safe_action": "Require Workspace Control Validation on this bookkeeping-synchronized head. If green, issue a fresh independent authority-sensitive review request bound to the exact head/tree/blob set, explicitly calling out corrections for review comment 7391764926. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Require Workspace Control Validation on this bookkeeping-synchronized head. If green, issue a fresh independent authority-sensitive review request explicitly bound to its Git commit object tree and exact file/blob set, with review comment 7392634016 as the prior blocker source. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+github-actions",
-  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation.\n2026-12-03 corrective pass for review comment 7391764926: B1 fixed without widening capabilities by adding only the two required supplementary groups and a capability-empty installed-identity regression covering socket creation, fresh materialization, and legacy cache normalization. B2 fixed with captured service existence/active/enabled state, first-install-safe conditional stopping, and prior-state rollback restoration. Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a passed Workspace Control Validation run 47201718625. Fresh independent re-review remains required before merge/deploy."
+  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation.\n2026-12-02 implementation validation: exact implementation head 26a7edfa4aa948ff2d86ae60a43cd462d6d1c096 passed Workspace Control Validation run 47022810884. This repair removes ordinary MCP dependence on the static authority-root snapshot and the single global repository source checkout while preserving exact task-SHA equality and network/credential isolation.\n2026-12-03 corrective pass for review comment 7391764926: B1 fixed without widening capabilities by adding only the two required supplementary groups and a capability-empty installed-identity regression covering socket creation, fresh materialization, and legacy cache normalization. B2 fixed with captured service existence/active/enabled state, first-install-safe conditional stopping, and prior-state rollback restoration. Corrected implementation head aea18db3b945ad8a733b51ca6a7637e490c4000a passed Workspace Control Validation run 47201718625. Fresh independent re-review remains required before merge/deploy.\n2026-12-03 second corrective pass for review comment 7392634016: service-state capture now uses fail-closed LoadState/ActiveState/UnitFileState queries and rejects ambiguous or failed discovery before mutation; rollback stop/reload/restore failures are explicitly reported and force ROLLBACK_INCOMPLETE=FAIL. The installed-identity regression has no skip path and performs real local Git exact-SHA materialization under UID 0/GID 0 with supplementary GIDs 41010/41011 and CapEff=CapBnd=0, then proves cache reuse and legacy ownership normalization. Implementation head 81f066cd570e78605c3e814f90a6617a643dc74a / tree dd84443364c58406b68de193ff299f4c6bd1a800 passed Workspace Control Validation run 47206436668 with 1185 tests. Fresh independent re-review remains required."
 }
