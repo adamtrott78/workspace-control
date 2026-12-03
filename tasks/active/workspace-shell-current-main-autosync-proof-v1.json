@@ -1,0 +1,96 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-current-main-autosync-proof-v1",
+  "title": "Workspace Shell current-main dynamic authority proof",
+  "status": "IN_PROGRESS",
+  "goal": "Prove that the live Workspace Shell resolves a brand-new durable task from a workspace-control/main commit newer than the static /etc/workspace-shell/authority snapshot, without refreshing that snapshot or mutating the live runtime.",
+  "execution_topology": "remote_only",
+  "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
+  "current_stage": "dynamic_current_main_admission",
+  "acceptance_criteria": [
+    "This task ID does not exist in the static authority snapshot at workspace-control@5a877b06db034fae6263fe88f5552e03b8a77850.",
+    "This task is merged to workspace-control/main at a commit newer than 5a877b06db034fae6263fe88f5552e03b8a77850.",
+    "No /etc/workspace-shell/authority refresh or live runtime deployment occurs between that merge and the Workspace Shell admission test.",
+    "Live Workspace Shell resolves this new task successfully through the current-main authority resolver.",
+    "The installed execution source remains exactly workspace-control@12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a and source_dirty=false.",
+    "No privileged helper, trusted issuer, shell, PTY, credential, or persistent host-write authority is added."
+  ],
+  "constraints": [
+    "Proof task is read-only with respect to repositories and the live host.",
+    "Do not modify /etc/workspace-shell/authority as part of this proof.",
+    "Do not deploy or restart Workspace Shell as part of this proof.",
+    "Do not widen helper/trusted-issuer registries.",
+    "Do not use candidate evidence as execution authority."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "read",
+      "base_sha": "12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": []
+    }
+  ],
+  "stages": [
+    {
+      "id": "dynamic_current_main_admission",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github+workspace-shell",
+      "selected_surface": "github+workspace-shell",
+      "inputs": [
+        "static authority snapshot baseline workspace-control@5a877b06db034fae6263fe88f5552e03b8a77850",
+        "live runtime source workspace-control@12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a"
+      ],
+      "outputs": [
+        "new-main task admission receipt",
+        "exact runtime git-head receipt",
+        "static-snapshot unchanged operator observation"
+      ],
+      "validation": [],
+      "resume_condition": "Merge this proof-only task on a main commit newer than 5a877b06db034fae6263fe88f5552e03b8a77850, then resolve it live without refreshing the static authority snapshot."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "static-authority-snapshot-baseline",
+      "kind": "git_commit",
+      "identity": "5a877b06db034fae6263fe88f5552e03b8a77850",
+      "required_for_resume": true,
+      "evidence": [
+        "Operator bootstrap output reported AUTHORITY_SNAPSHOT=5a877b06db034fae6263fe88f5552e03b8a77850.",
+        "This proof task is absent from that commit by construction."
+      ]
+    },
+    {
+      "id": "installed-reviewed-runtime",
+      "kind": "git_commit",
+      "identity": "12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a",
+      "required_for_resume": true,
+      "evidence": [
+        "Operator bootstrap output reported RUNTIME_SOURCE=12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a.",
+        "ChatGPT Workspace Shell git_head independently returned this exact SHA with source_dirty=false."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [
+    "Proof task must first be merged to main at a commit newer than the static authority snapshot baseline."
+  ],
+  "remaining_work": [
+    "Validate and merge this proof-only task through the normal GitHub path.",
+    "Without any host refresh, call Workspace Shell using this brand-new task ID.",
+    "Verify workspace-control git_head remains exactly 12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a with source_dirty=false.",
+    "Independently re-read /etc/workspace-shell/authority HEAD on the Lambda and confirm it remains 5a877b06db034fae6263fe88f5552e03b8a77850."
+  ],
+  "next_safe_action": "Validate and merge this proof-only task. Do not touch /etc/workspace-shell/authority or redeploy Workspace Shell before the live admission test.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "This capsule exists only to prove that ordinary Workspace Shell admission follows current workspace-control/main rather than the stale static authority snapshot. It intentionally grants no repository mutation scope and no privileged host action."
+}
