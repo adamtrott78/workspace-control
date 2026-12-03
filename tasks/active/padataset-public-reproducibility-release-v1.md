@@ -9,58 +9,44 @@ If this view disagrees with the JSON capsule or exact verified GitHub/runtime ev
 
 - Task: `padataset-public-reproducibility-release-v1`
 - Status: `IN_PROGRESS`
-- Current stage: `dataset_release_and_kaggle_staging`
-- PADataset branch: `padataset-public-reproducibility-release-v1`
-- Frozen scientific baseline: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
-- Validated staging candidate: `5769a1fa1c821813814d04421230f46d11e04ef3`
+- Stage: `dataset_release_and_kaggle_staging`
+- PADataset release branch: `padataset-public-reproducibility-release-v1`
+- Current release checkpoint: `3c0f3b857acc7fe74c96e73705c0335d67158e07`
+- Frozen scientific baseline / live shared Shell PADataset source: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
 
-This is **not** the final public release commit because dataset payload bytes, final LICENSE/CITATION, and publication actions remain unresolved.
+## Workspace Shell repair decision
 
-## Validated reader-facing surface
+Do **not** move the shared Workspace Shell PADataset execution snapshot to the public-release branch merely to make this child task directly visible. The live Shell has one PADataset execution source and the active MTH602 parent task is still correctly bound to `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`; moving that global source would regress the active task.
 
-Architecture remains: curated release-oriented surface inside PADataset plus an explicit allowlist package; no new repository by default.
+Instead, use the declared parent task `mth602-final-multisurrogate-dqnguard-v1` as the already-authorized **read-only evidence bridge** for preserved local research bytes. This bridge has been validated live.
 
-The curated package contains 50 explicit files: public README/docs, DQNGuard/VarMax/backbone/comparator source, frozen result evidence, deterministic figure/table generators, paper-reproduction tooling, and dataset-release staging tools.
+## Frozen feature-cache identity
 
-Exact-head evidence:
+The normal `L=16384` DQNGuard cache has exactly **360 HDF5 files**:
 
-- Public package run `47015905496`: **SUCCESS**
-  - `PUBLIC_PACKAGE_BUILD=PASS files=50`
-  - `PUBLIC_PACKAGE_VALIDATION=PASS files=50`
-  - `PUBLICATION_METADATA_GATE=CLOSED_AS_EXPECTED`
-  - `FROZEN_BINDINGS=PASS count=16`
-  - `REPRODUCTION=PASS outputs=42`
-  - staging artifact `15677715336`
-- Standalone reproduction run `47015905516`: **SUCCESS**
-  - `PUBLIC_REPRO_MANIFEST=PASS 42`
-- Dataset tooling run `47015905659`: **SUCCESS**
-  - deterministic SHA-256 inventory and full-hash validation tested;
-  - unresolved Kaggle template fails as intended;
-  - resolved synthetic metadata validates.
+- Wi-Fi: 120
+- Bluetooth: 120
+- Zigbee: 120
 
-## Dataset staging design
+Per protocol: 40 PA1 part files plus 20 each for PA2, PA3, PA4, and PA8.
 
-Two representations are explicitly separated:
+All 360 files have been SHA-256 hashed through bounded Workspace Shell `file-hash` under parent-task authority.
 
-1. raw/model-ready OTA I/Q banks: 400,000-sample complex windows with label/protocol/sample provenance;
-2. derived DQNGuard feature caches: `[N,8,16384]` paper-reproducibility derivative.
+Committed manifests:
 
-No payload rows/checksums have been fabricated.
+- `dataset_release/checksums/feature_cache_16384_wifi.sha256` — 120 entries
+- `dataset_release/checksums/feature_cache_16384_bluetooth.sha256` — 120 entries
+- `dataset_release/checksums/feature_cache_16384_zigbee.sha256` — 120 entries
 
-Planning-size estimate from the paper/source contract:
+No machine-local absolute paths are present in those manifests.
 
-- full raw planned corpus: ~480 GB uncompressed;
-- raw per protocol: ~160 GB;
-- full 16,384 feature representation: ~78.6 GB before overhead.
+## Remaining blockers
 
-Kaggle's current documented limit is 200 GB per dataset, so actual full-hash inventories must drive final partitioning.
+1. **Raw OTA bank access:** the raw/model-ready OTA bank backing store is not yet exposed as ordinary files through the current evidence mount. The feature-cache derivative is fully identified.
+2. **Exact byte sizes:** the 360 feature-cache SHA-256/file-set identity is complete, but a bounded size-reporting path is still needed for exact publication-unit size accounting.
+3. **Publication rights:** final code/data licenses and `CITATION.cff` remain unresolved.
+4. **External publication:** GitHub release/tag and Kaggle upload require explicit user authorization.
 
-## Exact blockers
+## Next safe action
 
-1. **Dataset payload access.** The large bytes are not in Git. Workspace Shell still fails closed with `TASK_NOT_FOUND`, so it cannot be used to enumerate/hash the ignored/local payload. Smallest next action: refresh the Shell authority projection for this durable task (or expose the payload through another authorized connected surface), then run the committed inventory/full-hash tools.
-2. **Publication rights.** Final code/data licenses and redistribution rights are unresolved. Approved `LICENSE` and `CITATION.cff` are required.
-3. **External publication authority.** Final GitHub release/tag and Kaggle publication require explicit user authorization. None has occurred.
-
-## Resume
-
-Start by reading the authoritative JSON capsule and verifying the current Workspace Control `main` and PADataset release-branch heads. Preserve scientific history. Do not run experiments, edit manuscript composition, rewrite scientific values, publish a release/tag, or upload to Kaggle without the required gates.
+Continue via the parent-task evidence bridge. Determine raw-bank backing availability and/or prepare the fully SHA-256-bound 360-file feature-cache derivative as the first Kaggle-ready publication unit. Never relabel the feature-cache derivative as raw RF.
