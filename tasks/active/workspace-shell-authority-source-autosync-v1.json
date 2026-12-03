@@ -1,0 +1,149 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-authority-source-autosync-v1",
+  "title": "Workspace Shell automatic task authority and exact-SHA source selection",
+  "status": "IN_PROGRESS",
+  "goal": "Repair the Workspace Control to Workspace Shell integration so bounded execution follows current durable task authority automatically and executes each task against its own exact repository SHA, without manual mirror-task SHA edits or global source-snapshot refreshes.",
+  "execution_topology": "remote_only",
+  "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
+  "current_stage": "exact_sha_source_and_dynamic_authority_validation",
+  "acceptance_criteria": [
+    "Normal Workspace Shell task execution keeps exact task checkpoint equality and materializes that exact SHA per request instead of depending on one global repository checkout.",
+    "Two active PADataset tasks bound to different exact SHAs can execute bounded profiles without changing a shared Workspace Shell mirror checkpoint.",
+    "Candidate evidence execution may test a different exact SHA within an authorized task repository scope without changing authoritative task state.",
+    "Workspace Shell task admission resolves the requested capsule from current workspace-control/main through a trusted root-owned resolver and binds the resolved authority SHA to execution evidence.",
+    "No ordinary MCP call depends on a manually refreshed /etc/workspace-shell/authority snapshot for task admission.",
+    "The hostile worker and job launcher remain network-isolated; outbound Git access remains isolated in the root-owned exact-SHA materializer.",
+    "No unrestricted shell, PTY, credential mount, arbitrary executable, generic persistent source write, or privileged-helper authority is introduced.",
+    "Current live Workspace Shell runtime and advertised tool schema are brought back into parity, including candidate-pytest.",
+    "Exact-head validation and fresh independent authority-sensitive review pass before live activation."
+  ],
+  "constraints": [
+    "Do not weaken TASK_SHA_MISMATCH for authoritative task execution.",
+    "Candidate execution is evidence-only and cannot mutate durable task authority or invoke privileged helpers.",
+    "Durable repository writes continue through authenticated GitHub mutation paths; Workspace Shell write-scratch profiles remain sandboxed/disposable.",
+    "Do not rewrite PADataset scientific history or change scientific results.",
+    "Do not widen helper/trusted-issuer registries.",
+    "Do not deploy or merge before exact-head validation and independent review."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
+      "remote": {
+        "branch": "workspace-shell-authority-source-autosync-v1",
+        "checkpoint_sha": "ba99c48b38fc371ee33e06f368b956f4c221d009",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-shell-authority-source-autosync-v1.json",
+        "plugins/workspace-shell/**",
+        "tests/test_workspace_shell*.py",
+        "procedures/workspace_shell_*"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "restore_exact_sha_materialization",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "current main 14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
+        "reviewed-but-unmerged PR #635/#636 materializer design"
+      ],
+      "outputs": [
+        "candidate-pytest profile",
+        "root-owned exact-SHA materializer",
+        "per-task exact-SHA source selection"
+      ],
+      "validation": [
+        {
+          "check": "Implementation review",
+          "result": "PASS",
+          "evidence": [
+            "Normal task mode retains task_checkpoint_sha == expected_sha fail-closed check.",
+            "Both task and candidate source execution now use the isolated exact-SHA materializer rather than cfg.source_roots[target].",
+            "Materializer repository identities are fixed to adamtrott78/workspace-control and adamtrott78/PADataset."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "automatic_task_authority_projection",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "exact-SHA materializer"
+      ],
+      "outputs": [
+        "current-main task resolver",
+        "authority SHA bound into receipts",
+        "manual authority-root admission removed"
+      ],
+      "validation": [],
+      "resume_condition": "Full exact-head validation succeeds."
+    },
+    {
+      "id": "independent_review_and_live_activation",
+      "status": "PLANNED",
+      "execution_owner": "independent-reviewer+operator",
+      "selected_executor": null,
+      "selected_surface": "github+workspace-shell",
+      "inputs": [
+        "validated final repair head"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING",
+        "reviewed live activation",
+        "cross-task different-SHA acceptance"
+      ],
+      "validation": [],
+      "resume_condition": "Implementation validation is fully green."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "repair-baseline",
+      "kind": "git_commit",
+      "identity": "14b20cbea0c856ddbf47d8e1daf1a67df7e4a2fb",
+      "required_for_resume": true,
+      "evidence": [
+        "Workspace Control main at repair-branch creation."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "plugins/workspace-shell/root/candidate_materializer.py",
+      "state": "IMPLEMENTED_UNVALIDATED",
+      "role": "root-owned exact-SHA source materializer and current-main task authority resolver",
+      "origin": "ported from reviewed PR #635/#636 then extended on current main",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Exact-head validation and fresh authority-sensitive review before deployment.",
+      "evidence": [
+        "repair branch checkpoint ba99c48b38fc371ee33e06f368b956f4c221d009"
+      ]
+    }
+  ],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Run full Workspace Control validation on the exact repair PR head.",
+    "Correct any validation failures without weakening authority boundaries.",
+    "Obtain a fresh independent authority-sensitive review bound to the final exact head/tree/blobs.",
+    "Deploy only the reviewed head, refresh ChatGPT tools if needed, and verify two active tasks at different PADataset SHAs plus automatic recognition of a newly advanced durable task."
+  ],
+  "next_safe_action": "Open a PR from workspace-shell-authority-source-autosync-v1, run full exact-head validation, and repair any failures before independent review or live activation.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "This repair replaces the manual mirror pattern used by PR #755/#757. Static authority/source snapshots may remain installed as rollback/legacy artifacts, but ordinary MCP admission and task execution must not depend on them after activation."
+}
