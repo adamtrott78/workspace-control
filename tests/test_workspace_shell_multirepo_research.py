@@ -353,10 +353,6 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 services[4]: {"load": "loaded", "active": True, "enabled": True},
             }))
 
-            fake_sudo = fakebin / "sudo"
-            fake_sudo.write_text("#!/usr/bin/env bash\nexec \"$@\"\n")
-            fake_sudo.chmod(0o755)
-
             fake_systemctl = fakebin / "systemctl"
             fake_systemctl.write_text(textwrap.dedent(
                 """
@@ -413,7 +409,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 export PATH={str(fakebin)!r}:$PATH
                 export FAKE_SYSTEMCTL_STATE={str(state)!r}
                 export FAKE_SYSTEMCTL_LOG={str(log)!r}
+                export FAKE_SYSTEMCTL={str(fake_systemctl)!r}
                 source {str(SERVICE_STATE)!r}
+                workspace_shell_systemctl() {{
+                  "$FAKE_SYSTEMCTL" "$@"
+                }}
                 SERVICES=({" ".join(services)})
                 STOP_SERVICES=(
                   workspace-shell-tunnel.service
