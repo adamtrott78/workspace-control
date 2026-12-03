@@ -17,7 +17,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.manifest = json.loads((PLUGIN / "config" / "profiles.v1.json").read_text())
 
     def test_padataset_profile_matrix_is_fail_closed(self):
-        for profile in ("git-read", "file-list", "file-read", "file-hash", "research-bounded"):
+        for profile in ("git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"):
             job_launcher.assert_target_profile("PADataset", profile)
         with self.assertRaisesRegex(Exception, "TARGET_PROFILE_DENIED"):
             job_launcher.assert_target_profile("PADataset", "validation-bounded")
@@ -202,6 +202,58 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('data.setdefault("evidence_roots", {})', upgrade)
         self.assertIn("/srv/workspace-shell/PADataset-evidence", upgrade)
         self.assertIn("attempting rollback", upgrade)
+
+    def test_exact_sha_materializer_replaces_global_task_source_checkout(self):
+        launcher = (PLUGIN / "root" / "job_launcher.py").read_text()
+        run_request = launcher[launcher.index("def run_request("):]
+        self.assertIn('source_root, materialized = candidate_materializer_rpc(', run_request)
+        self.assertIn('task_checkpoint_sha != expected_sha', run_request)
+        self.assertIn('"TASK_CHECKPOINT_SHA_MISMATCH"', run_request)
+        self.assertNotIn('source_root = cfg.get("source_roots", {}).get(request["target"])', run_request)
+        self.assertIn('"authority_sha": authority_sha', run_request)
+
+        server = (PLUGIN / "server.js").read_text()
+        self.assertIn('async function resolveTaskAuthority(', server)
+        self.assertIn('"workspace-shell-authority-resolve.v1"', server)
+        self.assertIn('authorizeTaskCapsule({', server)
+        self.assertIn('authorizeCandidateCapsule({', server)
+        self.assertNotIn('loadTaskCapsule(config.authority_root', server)
+        self.assertNotIn('authorizeTaskExecution({\n          authorityRoot: config.authority_root', server)
+
+    def test_materializer_authority_resolution_is_fixed_repo_fixed_branch_and_peer_bounded(self):
+        source = (PLUGIN / "root" / "candidate_materializer.py").read_text()
+        self.assertIn('def resolve_authority_task(cfg, task_id):', source)
+        self.assertIn('run_git(["ls-remote", "--heads", source["url"], ref]', source)
+        self.assertIn('"workspace-control": "adamtrott78/workspace-control"', source)
+        self.assertIn('schema == "workspace-shell-authority-resolve.v1"', source)
+        self.assertIn('uid != int(cfg.get("frontend_uid", -1))', source)
+        self.assertIn('schema == "workspace-shell-candidate-materialize.v1"', source)
+        self.assertIn('if uid != 0:', source)
+        self.assertIn('os.chmod(sock_path, 0o660)', source)
+
+        render = (PLUGIN / "install" / "render_install.py").read_text()
+        self.assertIn('"authority_resolver_socket": control_root + "/candidate-materializer.sock"', render)
+        self.assertIn('"authority_branch": "main"', render)
+        self.assertIn('"frontend_uid": frontend_uid', render)
+        self.assertIn('"frontend_gid": frontend_gid', render)
+
+    def test_live_upgrade_installs_and_rolls_back_materializer_authority_path(self):
+        upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
+        for marker in (
+            "workspace-shell-candidate-materializer.service",
+            "/etc/workspace-shell/candidate-materializer.json",
+            "/var/lib/workspace-shell/candidates",
+            'fdata["authority_resolver_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"',
+            '"authority_branch": "main"',
+            "CANDIDATE_CONFIG_PREEXISTING",
+            "CANDIDATE_UNIT_PREEXISTING",
+        ):
+            self.assertIn(marker, upgrade)
+
+        activate = (PLUGIN / "install" / "activate_live.sh").read_text()
+        self.assertIn("workspace-shell-candidate-materializer.service", activate)
+        self.assertIn('/etc/workspace-shell/candidate-materializer.json', activate)
+        self.assertIn('root/candidate_materializer.py', activate)
 
     def test_candidate_job_scratch_creates_safe_evidence_mountpoint(self):
         with tempfile.TemporaryDirectory() as td:
