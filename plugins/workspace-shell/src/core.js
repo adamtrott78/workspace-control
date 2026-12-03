@@ -456,21 +456,21 @@ export function loadTaskCapsule(authorityRoot, taskId, { ownerUid = 0 } = {}) {
   fail("TASK_NOT_FOUND", "durable task capsule not found in trusted authority root");
 }
 
-export function authorizeTaskExecution({
-  authorityRoot,
+export function authorizeTaskCapsule({
+  capsule,
   taskId,
   target,
   expectedSha,
-  authorityOwnerUid = 0,
 }) {
   assertTaskId(taskId);
   assertTarget(target);
   assertSha(expectedSha, "expected_sha");
-  const { capsule, path: capsulePath } = loadTaskCapsule(
-    authorityRoot,
-    taskId,
-    { ownerUid: authorityOwnerUid },
-  );
+  if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
+    fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
+  }
+  if (capsule.task_id !== taskId) {
+    fail("TASK_ID_MISMATCH", "capsule task_id does not match requested task");
+  }
   if (capsule.status !== "IN_PROGRESS") {
     fail(
       "TASK_STATE_DENIED",
@@ -493,24 +493,42 @@ export function authorizeTaskExecution({
   if (expectedSha !== boundSha) {
     fail("TASK_SHA_MISMATCH", "expected_sha differs from durable task checkpoint");
   }
-  return { capsule, capsulePath, repository, taskCheckpointSha: boundSha };
+  return { capsule, repository, taskCheckpointSha: boundSha };
 }
 
-export function authorizeCandidateEvidence({
+export function authorizeTaskExecution({
   authorityRoot,
   taskId,
   target,
-  candidateSha,
+  expectedSha,
   authorityOwnerUid = 0,
 }) {
-  assertTaskId(taskId);
-  assertTarget(target);
-  assertSha(candidateSha, "candidate_sha");
   const { capsule, path: capsulePath } = loadTaskCapsule(
     authorityRoot,
     taskId,
     { ownerUid: authorityOwnerUid },
   );
+  return {
+    ...authorizeTaskCapsule({ capsule, taskId, target, expectedSha }),
+    capsulePath,
+  };
+}
+
+export function authorizeCandidateCapsule({
+  capsule,
+  taskId,
+  target,
+  candidateSha,
+}) {
+  assertTaskId(taskId);
+  assertTarget(target);
+  assertSha(candidateSha, "candidate_sha");
+  if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
+    fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
+  }
+  if (capsule.task_id !== taskId) {
+    fail("TASK_ID_MISMATCH", "capsule task_id does not match requested task");
+  }
   if (capsule.status !== "IN_PROGRESS") {
     fail(
       "TASK_STATE_DENIED",
@@ -532,10 +550,27 @@ export function authorizeCandidateEvidence({
   }
   return {
     capsule,
-    capsulePath,
     repository,
     taskCheckpointSha: boundSha,
     candidateSha,
+  };
+}
+
+export function authorizeCandidateEvidence({
+  authorityRoot,
+  taskId,
+  target,
+  candidateSha,
+  authorityOwnerUid = 0,
+}) {
+  const { capsule, path: capsulePath } = loadTaskCapsule(
+    authorityRoot,
+    taskId,
+    { ownerUid: authorityOwnerUid },
+  );
+  return {
+    ...authorizeCandidateCapsule({ capsule, taskId, target, candidateSha }),
+    capsulePath,
   };
 }
 
