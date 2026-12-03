@@ -119,7 +119,7 @@ async function resolveTaskAuthority(taskId, signal = undefined) {
     },
     {
       timeoutMs: 45000,
-      maxResponseBytes: 768 * 1024,
+      maxResponseBytes: 1024 * 1024,
       signal,
     },
   );
