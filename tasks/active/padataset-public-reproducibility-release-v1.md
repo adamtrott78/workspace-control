@@ -23,7 +23,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 ### PADataset
 
 - Intent: mutate
-- Remote branch: mth602-final-multisurrogate-dqnguard-v1
+- Remote branch: padataset-public-reproducibility-release-v1
 - Remote checkpoint: ff8446b43bfa8a550845a9e3be24f9d2287a1a82
 - Remote verified: true
 
@@ -36,7 +36,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.
+Continue on PADataset branch padataset-public-reproducibility-release-v1. Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.
 
 ## Remaining work
 

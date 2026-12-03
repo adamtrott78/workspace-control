@@ -35,7 +35,7 @@
       "intent": "mutate",
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
-        "branch": "mth602-final-multisurrogate-dqnguard-v1",
+        "branch": "padataset-public-reproducibility-release-v1",
         "checkpoint_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
         "verified": true
       },
@@ -244,7 +244,7 @@
     "Perform secret/local-path/dead-link/clean-clone audits before any public publication action.",
     "Return the final public repository and dataset URLs to the paper recomposition task for insertion."
   ],
-  "next_safe_action": "Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.",
+  "next_safe_action": "Continue on PADataset branch padataset-public-reproducibility-release-v1. Perform the public-surface inventory and release-architecture design only. Do not delete files, publish a repository, change visibility, upload to Kaggle, edit manuscript prose, or run experiments. Front-load all analysis that can be completed without user input.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-control",
   "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them."
