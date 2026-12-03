@@ -88,7 +88,7 @@
     },
     {
       "id": "repository_hygiene_and_public_docs",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -106,7 +106,7 @@
     },
     {
       "id": "reproducibility_package",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+github-actions",
@@ -124,7 +124,7 @@
     },
     {
       "id": "dataset_release_and_kaggle_staging",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github+artifact-analysis",
@@ -142,7 +142,7 @@
     },
     {
       "id": "public_repository_release",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt+operator",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -159,7 +159,7 @@
     },
     {
       "id": "final_public_release_acceptance",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+github-actions",

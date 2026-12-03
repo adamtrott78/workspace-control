@@ -112,7 +112,7 @@
     },
     {
       "id": "publication_dictionary_and_replication_semantics",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -130,7 +130,7 @@
     },
     {
       "id": "original_vs_expanded_evidence_reconciliation",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github+artifact-analysis",
@@ -149,7 +149,7 @@
     },
     {
       "id": "article_and_visual_rearchitecture",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github+artifact-analysis",
@@ -170,7 +170,7 @@
     },
     {
       "id": "methodology_recomposition",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -188,7 +188,7 @@
     },
     {
       "id": "experimental_design_recomposition",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -204,7 +204,7 @@
     },
     {
       "id": "results_and_visuals_rq_by_rq",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+artifact-analysis+github-actions",
@@ -223,7 +223,7 @@
     },
     {
       "id": "discussion_conclusion_and_frontmatter_harmonization",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -241,7 +241,7 @@
     },
     {
       "id": "venue_fit_and_compression",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt+operator",
       "selected_executor": "chatgpt",
       "selected_surface": "web+github+artifact-analysis",
@@ -259,7 +259,7 @@
     },
     {
       "id": "advisor_ready_overleaf_package",
-      "status": "PENDING",
+      "status": "PLANNED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+artifact-analysis+github-actions",
