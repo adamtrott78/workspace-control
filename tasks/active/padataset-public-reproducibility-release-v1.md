@@ -1,79 +1,66 @@
 <!-- workspace-control:derived-task-handoff -->
 # Workspace Control Task Handoff
 
-Authoritative capsule: `tasks/active/padataset-public-reproducibility-release-v1.json`
+Authoritative capsule: `tasks/active/padataset-public-reproducibility-release-v1.json`.
 
 If this view disagrees with the JSON capsule or exact verified GitHub/runtime evidence, trust the capsule plus verified evidence.
 
-## Task
+## Current state
 
-- ID: `padataset-public-reproducibility-release-v1`
+- Task: `padataset-public-reproducibility-release-v1`
 - Status: `IN_PROGRESS`
 - Current stage: `dataset_release_and_kaggle_staging`
-- Schema: v2
+- PADataset branch: `padataset-public-reproducibility-release-v1`
+- Frozen scientific baseline: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
+- Validated staging candidate: `5769a1fa1c821813814d04421230f46d11e04ef3`
 
-## Exact current PADataset checkpoint
+This is **not** the final public release commit because dataset payload bytes, final LICENSE/CITATION, and publication actions remain unresolved.
 
-- Branch: `padataset-public-reproducibility-release-v1`
-- Scientific baseline: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
-- Release checkpoint: `5835e7e01c10b3bbe60aadfae842d068f497e9a3`
+## Validated reader-facing surface
 
-Do not reset/rewrite this branch and do not work on the manuscript branch.
+Architecture remains: curated release-oriented surface inside PADataset plus an explicit allowlist package; no new repository by default.
 
-## Completed
+The curated package contains 50 explicit files: public README/docs, DQNGuard/VarMax/backbone/comparator source, frozen result evidence, deterministic figure/table generators, paper-reproduction tooling, and dataset-release staging tools.
 
-### Public inventory / architecture
+Exact-head evidence:
 
-- `docs/public_release/INVENTORY.md`
-- `docs/public_release/RELEASE_ARCHITECTURE.md`
-- `docs/public_release/SECURITY_AND_PORTABILITY_AUDIT.md`
+- Public package run `47015905496`: **SUCCESS**
+  - `PUBLIC_PACKAGE_BUILD=PASS files=50`
+  - `PUBLIC_PACKAGE_VALIDATION=PASS files=50`
+  - `PUBLICATION_METADATA_GATE=CLOSED_AS_EXPECTED`
+  - `FROZEN_BINDINGS=PASS count=16`
+  - `REPRODUCTION=PASS outputs=42`
+  - staging artifact `15677715336`
+- Standalone reproduction run `47015905516`: **SUCCESS**
+  - `PUBLIC_REPRO_MANIFEST=PASS 42`
+- Dataset tooling run `47015905659`: **SUCCESS**
+  - deterministic SHA-256 inventory and full-hash validation tested;
+  - unresolved Kaggle template fails as intended;
+  - resolved synthetic metadata validates.
 
-Decision: curated release-oriented surface inside PADataset plus explicit allowlist packaging; no new repository by default.
+## Dataset staging design
 
-### Public docs / hygiene
+Two representations are explicitly separated:
 
-Public-first root README and release documentation committed at `cbe1b3d0475e594486efe63b28499d01243c3633`. The old operations README is preserved under `docs/archive/`. Reviewed public entry documents had no broken local links and no reviewed internal/local-path strings.
+1. raw/model-ready OTA I/Q banks: 400,000-sample complex windows with label/protocol/sample provenance;
+2. derived DQNGuard feature caches: `[N,8,16384]` paper-reproducibility derivative.
 
-### Paper reproducibility
+No payload rows/checksums have been fabricated.
 
-Checkpoint: `5835e7e01c10b3bbe60aadfae842d068f497e9a3`.
+Planning-size estimate from the paper/source contract:
 
-GitHub Actions run `47014712174`: **SUCCESS**.
+- full raw planned corpus: ~480 GB uncompressed;
+- raw per protocol: ~160 GB;
+- full 16,384 feature representation: ~78.6 GB before overhead.
 
-Evidence:
+Kaggle's current documented limit is 200 GB per dataset, so actual full-hash inventories must drive final partitioning.
 
-- `FROZEN_BINDINGS=PASS count=16`
-- `REPRODUCTION=PASS outputs=42`
-- `PUBLIC_REPRO_MANIFEST=PASS 42`
-- artifact `15675939552` (`dqnguard-public-repro-smoke`)
+## Exact blockers
 
-The wrapper reproduces frozen paper assets in a temporary minimal tree and writes a SHA-256 manifest; it does not train models.
+1. **Dataset payload access.** The large bytes are not in Git. Workspace Shell still fails closed with `TASK_NOT_FOUND`, so it cannot be used to enumerate/hash the ignored/local payload. Smallest next action: refresh the Shell authority projection for this durable task (or expose the payload through another authorized connected surface), then run the committed inventory/full-hash tools.
+2. **Publication rights.** Final code/data licenses and redistribution rights are unresolved. Approved `LICENSE` and `CITATION.cff` are required.
+3. **External publication authority.** Final GitHub release/tag and Kaggle publication require explicit user authorization. None has occurred.
 
-## Active stage
+## Resume
 
-Complete dataset/Kaggle staging without publishing:
-
-- formal public manifest/schema contract;
-- payload inventory/checksum tooling;
-- Kaggle metadata/package validation;
-- explicit unresolved licensing/rights state;
-- portable public loader/setup contract.
-
-The Git repository does not contain the full RF payload. Do not fabricate payload identities. If the selected large-data surface is not accessible through authorized tools, finish deterministic tooling and record payload enumeration/checksum execution as an access gate.
-
-## Publication gates
-
-Explicit user authorization is still required for:
-
-- final public GitHub release/tag;
-- creating a new public repository or changing visibility/name;
-- Kaggle upload/publication;
-- final license selection where rights have not already been established.
-
-## Workspace Shell
-
-Workspace Shell previously failed closed with `TASK_NOT_FOUND` for this task. Do not bypass that authority gate. Current durable work uses GitHub/GitHub Actions.
-
-## Next safe action
-
-Follow the authoritative capsule. No training, no scientific-result changes, no manuscript composition, no destructive history cleanup, and no external publication.
+Start by reading the authoritative JSON capsule and verifying the current Workspace Control `main` and PADataset release-branch heads. Preserve scientific history. Do not run experiments, edit manuscript composition, rewrite scientific values, publish a release/tag, or upload to Kaggle without the required gates.
