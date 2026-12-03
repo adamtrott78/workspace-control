@@ -314,11 +314,13 @@ from pathlib import Path
 
 root = Path(sys.argv[1])
 frontend = json.loads(Path("/etc/workspace-shell/frontend.json").read_text(encoding="utf-8"))
+launcher = json.loads(Path("/etc/workspace-shell/job-launcher.json").read_text(encoding="utf-8"))
 cfg = {
     "socket_path": "/run/workspace-shell-control/candidate-materializer.sock",
     "candidate_store_root": "/var/lib/workspace-shell/candidates",
     "frontend_uid": int(frontend["frontend_uid"]),
     "frontend_gid": int(frontend["frontend_gid"]),
+    "worker_gid": int(launcher["worker_gid"]),
     "authority_branch": "main",
     "sources": {
         "workspace-control": {
