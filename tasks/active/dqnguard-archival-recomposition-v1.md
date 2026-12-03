@@ -24,7 +24,7 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 - Intent: mutate
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: f532994d4cd6d0192230dbf474a82594e8f9c8ba
+- Remote checkpoint: 09331e163937079e7adfc128195ef58afcc5ea6a
 - Remote verified: true
 
 ### workspace-control
@@ -36,18 +36,17 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 ## Next safe action
 
-Continue from PADataset papers/dqnguard_journal_extension/recomposition/USER_VISUAL_REVIEW_2026-12-03.md and VERSION_HISTORY.md. Work on Hero v2 only. Compile and inspect the standalone hero plus manuscript-scale placement. Do not modify Table I or any other major visual until the user reviews Hero v2. Preserve V1/V2 checkpoints and do not reopen experiments.
+Read PADataset papers/dqnguard_journal_extension/tdsc_methodology/README.md, 00_TDSC_TARGET_PROFILE.md, 01_EXEMPLAR_SELECTION_PROTOCOL.md, 02_EXEMPLAR_CANDIDATES.md, and 03_PRIOR_HEURISTICS_REUSE_MAP.md. Verify full-text access and non-redundancy for the proposed TDSC exemplars, freeze the core set, then analyze the first exemplar only. Do not rewrite manuscript sections or continue visual refinement until TDSC heuristic synthesis is complete.
 
 ## Remaining work
 
-- Complete Hero v2 only, compile it at manuscript scale, and obtain user review before changing the next major visual artifact.
-- Reconsider the study-evolution Table I concept and formatting; do not preserve the current three-way wide comparison by default.
-- Repair the comparator heatmap colorbar so it sits fully outside the VarMax matrix.
-- Redesign the selector table with conventional cells and separate mean/median/worst regret columns.
-- Declutter the geometry-adaptive regime plot without covering data.
-- Redesign the residual-risk matrix so regret is primary and geometry choice uses compact high-contrast encoding.
-- After all artifact revisions, produce a new exact manuscript build/PDF SHA and page-by-page visual audit.
-- Then resume public-URL insertion, venue fit, and advisor-ready Overleaf packaging.
+- Freeze the six-paper TDSC exemplar set after full-text/access verification and role non-redundancy checks.
+- Create one complete exemplar card at a time using the TDSC exemplar-card schema; do not synthesize early.
+- Derive TDSC-only composition/section/figure/table heuristics from the completed cards without consulting the current manuscript architecture.
+- Classify prior heuristics as KEEP/ADAPT/QUARANTINE/REJECT and then synthesize them with the TDSC-only system.
+- Freeze a new TDSC article architecture and component-generation order.
+- Only then resume section-by-section, figure-by-figure, table-by-table manuscript work with user review between major components.
+- Preserve all earlier manuscript/PDF checkpoints and do not reopen scientific experiments.
 
 ## Blockers / gates
 
