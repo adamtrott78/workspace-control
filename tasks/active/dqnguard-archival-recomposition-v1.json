@@ -6,7 +6,7 @@
   "goal": "Recompose the reviewed DQNGuard extension into a substantially stronger archival article by rebuilding the reader-facing terminology, figure/table architecture, inherited-DQNGuard exposition, experiment description, and Results/Discussion around the frozen scientific evidence. Preserve the strong Introduction/Related Work and RQ architecture, eliminate experiment-system vocabulary from publication prose, and make the extension visibly substantial enough to stand apart from the original MILCOM DQNGuard paper.",
   "execution_topology": "remote_only",
   "parent_execution_owner": "workspace-control:tasks/active/mth602-final-multisurrogate-dqnguard-v1.json",
-  "current_stage": "heuristics_and_reader_interface_rebuild",
+  "current_stage": "full_recomposed_render_review",
   "acceptance_criteria": [
     "Scientific experiments remain frozen unless manuscript reconstruction exposes a genuine evidence gap that is explicitly documented and separately authorized.",
     "The reviewed baseline is preserved: manuscript source cc9cb19a71b4958ee14371ea1f51c61061b52d08, reviewed 10-page PDF SHA-256 df1e41fb3ec77aa81e987625ffdaeb9ec668b45f75c3a0ac536aace715d78ca4, PADataset checkpoint ff8446b43bfa8a550845a9e3be24f9d2287a1a82.",
@@ -57,7 +57,7 @@
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
         "branch": "mth602-final-multisurrogate-dqnguard-v1",
-        "checkpoint_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
+        "checkpoint_sha": "9f9902ccda38dda9d084d834ab7e5d0e47235745",
         "verified": true
       },
       "local": null,
@@ -89,7 +89,7 @@
   "stages": [
     {
       "id": "heuristics_and_reader_interface_rebuild",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github+web-research",
       "selected_surface": "github+web+artifact-analysis",
@@ -112,7 +112,7 @@
     },
     {
       "id": "publication_dictionary_and_replication_semantics",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -130,7 +130,7 @@
     },
     {
       "id": "original_vs_expanded_evidence_reconciliation",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github+artifact-analysis",
@@ -149,7 +149,7 @@
     },
     {
       "id": "article_and_visual_rearchitecture",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github+artifact-analysis",
@@ -170,7 +170,7 @@
     },
     {
       "id": "methodology_recomposition",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -188,7 +188,7 @@
     },
     {
       "id": "experimental_design_recomposition",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -204,7 +204,7 @@
     },
     {
       "id": "results_and_visuals_rq_by_rq",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+artifact-analysis+github-actions",
@@ -223,7 +223,7 @@
     },
     {
       "id": "discussion_conclusion_and_frontmatter_harmonization",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -275,6 +275,28 @@
       ],
       "validation": [],
       "resume_condition": "Venue-fit/compression pass complete."
+    },
+    {
+      "id": "full_recomposed_render_review",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github-actions+artifact-analysis",
+      "selected_surface": "github+github-actions+pdf-render",
+      "inputs": [
+        "recomposed manuscript sections I-VII",
+        "geometry-adaptive hero figure",
+        "recomposed figure/table package",
+        "successful exact-head build at PADataset 9f9902ccda38dda9d084d834ab7e5d0e47235745",
+        "final-layout candidate PADataset 71138e9f8272607c20e76e5c27f7b30f6c5f4528"
+      ],
+      "outputs": [
+        "exact-head successful recomposed PDF",
+        "page-by-page 200-DPI visual audit",
+        "final layout/readability corrections",
+        "stable manuscript checkpoint ready for public-URL insertion and venue fit"
+      ],
+      "validation": [],
+      "resume_condition": null
     }
   ],
   "checkpoints": [
@@ -287,6 +309,17 @@
         "Stable manuscript source cc9cb19a71b4958ee14371ea1f51c61061b52d08.",
         "Reviewed PDF SHA-256 df1e41fb3ec77aa81e987625ffdaeb9ec668b45f75c3a0ac536aace715d78ca4, 10 pages.",
         "This checkpoint is the immutable baseline for evaluating the recomposition."
+      ]
+    },
+    {
+      "id": "recomposed-manuscript-green-build-2026-12-02",
+      "kind": "git_commit",
+      "identity": "9f9902ccda38dda9d084d834ab7e5d0e47235745",
+      "required_for_resume": true,
+      "evidence": [
+        "DQNGuard Journal Manuscript Build run 47005405473 SUCCESS.",
+        "Recomposed manuscript includes harmonized front matter, rewritten Sections III-VII, new geometry-adaptive hero figure, rebuilt Results visual system, and durable recomposition handoff.",
+        "A 12-page hero-inclusive PDF from the immediately preceding validated content was rendered and audited at 200 DPI; the only material layout defect was an optional regret figure consuming most of one page."
       ]
     }
   ],
@@ -355,17 +388,14 @@
   ],
   "blockers": [],
   "remaining_work": [
-    "Durably capture the 2026-12-02 manual-review critique and build the four new heuristic modules before editing prose.",
-    "Recover exact replication/seed semantics and construct the paper-facing terminology dictionary.",
-    "Reconstruct original DQNGuard versus current-study experiment/training/evidence differences before explaining performance changes.",
-    "Redesign the article/hero figure/figure-table architecture around the RQs and anti-reheated-paper priority.",
-    "Revise Methodology, Experimental Design, Results and Discussion section by section; preserve the strong parts of Introduction/Related Work.",
-    "Integrate the final public repository/data-availability surface from padataset-public-reproducibility-release-v1.",
-    "Evaluate TSP versus TDSC against the complete natural-length article and current official requirements.",
-    "Build/review/package the advisor-ready Overleaf project; presentation work follows the stabilized manuscript/advisor-feedback stage."
+    "Validate final-layout candidate 71138e9f8272607c20e76e5c27f7b30f6c5f4528 or its exact successor: the redundant regret figure is removed, the geometry regime map is decluttered, and the hero target-quarantine path is simplified.",
+    "Download the exact successful PDF artifact, render every page at 200 DPI, and record final page count/PDF SHA plus any remaining float/readability fixes.",
+    "Insert the public repository/data-availability surface produced by padataset-public-reproducibility-release-v1 when its final URLs are available.",
+    "Evaluate TSP versus TDSC against the stable recomposed article and current official venue requirements; compress only if venue fit requires it.",
+    "Create the advisor-ready self-contained Overleaf ZIP after manuscript/render validation and public-availability wording are stable; presentation work follows advisor feedback."
   ],
-  "next_safe_action": "Do not edit manuscript prose yet. Create the durable user-review digest plus terminology/label, figure/table, conference-extension, and prose-style heuristic modules. In parallel, recover exact p/t replication semantics and the original-vs-current experiment identities only where this can be established without guessing. Commit these reader-interface artifacts before touching Section III.",
+  "next_safe_action": "Continue from PADataset recomposition handoff papers/dqnguard_journal_extension/recomposition/HANDOFF.md. First validate the exact current paper-branch head; if the final-layout candidate builds, download its PDF artifact and perform a full 200-DPI page audit. Fix only concrete layout/readability defects. Do not reopen experiments, do not start presentation work, and do not create the final Overleaf ZIP until the recomposed render is stable.",
   "last_executor": "chatgpt",
-  "last_surface": "github+artifact-analysis+web",
-  "notes": "Critical user intent from 2026-12-02: the current draft is scientifically strong but its middle sections expose internal experiment vocabulary because data preparation/figure generation preceded the successful paper-composition methodology. Sections I–II are considered \"mint\"; Section III is good with targeted TLC; Sections IV–V and figures need the most structural rebuild. The user strongly endorses a redesigned hero figure that combines inherited DQNGuard/data/CNN flow with the new confidence-geometry/feature-geometry adaptive surrogate-selection mechanism and visibly quarantines the true unknown. Advisor Gokhan Kul explicitly advised shooting for ~12 pages and ensuring the extension cannot be dismissed as reheated main-conference work. Candidate venues are IEEE Transactions on Signal Processing or IEEE Transactions on Dependable and Secure Computing. The user may be largely offline tonight: front-load reasoning/provenance/heuristic/figure-planning work that is objectively verifiable; do not force low-value user decisions. If this chat dies, continue from this capsule and the durable artifacts it names, not from remembered prose."
+  "last_surface": "github+github-actions+artifact-analysis",
+  "notes": "Critical user intent from 2026-12-02: the current draft is scientifically strong but its middle sections expose internal experiment vocabulary because data preparation/figure generation preceded the successful paper-composition methodology. Sections I–II are considered \"mint\"; Section III is good with targeted TLC; Sections IV–V and figures need the most structural rebuild. The user strongly endorses a redesigned hero figure that combines inherited DQNGuard/data/CNN flow with the new confidence-geometry/feature-geometry adaptive surrogate-selection mechanism and visibly quarantines the true unknown. Advisor Gokhan Kul explicitly advised shooting for ~12 pages and ensuring the extension cannot be dismissed as reheated main-conference work. Candidate venues are IEEE Transactions on Signal Processing or IEEE Transactions on Dependable and Secure Computing. The user may be largely offline tonight: front-load reasoning/provenance/heuristic/figure-planning work that is objectively verifiable; do not force low-value user decisions. If this chat dies, continue from this capsule and the durable artifacts it names, not from remembered prose.\n\n2026-12-02 progress refresh: the heuristics/dictionary/provenance/rearchitecture and full manuscript recomposition stages are complete. Stable green recomposed head 9f9902ccda38dda9d084d834ab7e5d0e47235745 (build 47005405473). A subsequent 200-DPI audit found one clear layout waste: an optional regret boxplot occupied almost an entire page. Current final-layout candidate 71138e9f8272607c20e76e5c27f7b30f6c5f4528 removes that redundant visual, declutters the geometry regime map, and simplifies the hero's target-quarantine annotation. The paper-facing text audit is clean of PA IDs, p/t IDs, A/B/C rule names, DQN-IDS-style, internal code variables, and journal/conference-as-method vocabulary."
 }
