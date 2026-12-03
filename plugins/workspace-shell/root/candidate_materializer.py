@@ -200,6 +200,61 @@ def materialize(cfg, target, sha):
         raise
 
 
+def resolve_authority_task(cfg, task_id):
+    if not isinstance(task_id, str) or not __import__("re").fullmatch(r"[a-z0-9][a-z0-9._-]{2,100}", task_id):
+        fail("INVALID_TASK_ID", "task_id does not match durable task grammar")
+    source = (cfg.get("sources") or {}).get("workspace-control")
+    if not isinstance(source, dict):
+        fail("SOURCE_UNCONFIGURED", "workspace-control authority source is not configured")
+    branch = cfg.get("authority_branch", "main")
+    if not isinstance(branch, str) or not __import__("re").fullmatch(r"[A-Za-z0-9._/-]{1,120}", branch):
+        fail("AUTHORITY_BRANCH_INVALID", "configured authority branch is invalid")
+    env = git_env(source)
+    ref = f"refs/heads/{branch}"
+    raw = run_git(["ls-remote", "--heads", source["url"], ref], env=env, timeout=30)
+    rows = [line.split() for line in raw.splitlines() if line.strip()]
+    if len(rows) != 1 or len(rows[0]) != 2 or rows[0][1] != ref or not exact_sha(rows[0][0]):
+        fail("AUTHORITY_RESOLUTION_FAILED", "authority branch did not resolve to exactly one commit")
+    authority_sha = rows[0][0]
+    materialized = materialize(cfg, "workspace-control", authority_sha)
+    root = Path(materialized["path"])
+    candidates = [
+        root / "tasks" / "active" / f"{task_id}.json",
+        root / "tasks" / "completed" / f"{task_id}.json",
+        root / "tasks" / "archive" / f"{task_id}.json",
+    ]
+    capsule = None
+    capsule_rel = None
+    for path in candidates:
+        try:
+            st = os.lstat(path)
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(st.st_mode) or stat.S_ISLNK(st.st_mode) or st.st_mode & 0o022:
+            fail("AUTHORITY_FILE_INVALID", "resolved task capsule is not a protected regular file")
+        if st.st_size > 512 * 1024:
+            fail("AUTHORITY_FILE_TOO_LARGE", "resolved task capsule exceeds size bound")
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            fail("AUTHORITY_FILE_INVALID", f"resolved task capsule is not valid JSON: {exc}")
+        if not isinstance(value, dict) or value.get("task_id") != task_id:
+            fail("TASK_ID_MISMATCH", "resolved task capsule task_id mismatch")
+        capsule = value
+        capsule_rel = str(path.relative_to(root))
+        break
+    if capsule is None:
+        fail("TASK_NOT_FOUND", "task capsule not found at current Workspace Control authority")
+    return {
+        "authority_sha": authority_sha,
+        "authority_tree": materialized["candidate_tree"],
+        "authority_repository": materialized["repository"],
+        "authority_branch": branch,
+        "task_path": capsule_rel,
+        "capsule": capsule,
+    }
+
+
 def recv_json(conn):
     data = bytearray()
     while True:
@@ -225,19 +280,29 @@ def serve(config_path):
         pass
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(sock_path)
-    os.chmod(sock_path, 0o600)
+    frontend_gid = int(cfg.get("frontend_gid", -1))
+    if frontend_gid < 0:
+        fail("CONFIG_INVALID", "frontend_gid missing from materializer config")
+    os.chown(sock_path, 0, frontend_gid)
+    os.chmod(sock_path, 0o660)
     server.listen(8)
     while True:
         conn, _ = server.accept()
         try:
             raw = conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
             _pid, uid, _gid = struct.unpack("3i", raw)
-            if uid != 0:
-                fail("PEER_DENIED", "candidate materializer accepts only root job-launcher peer")
             req = recv_json(conn)
-            if req.get("schema") != "workspace-shell-candidate-materialize.v1":
+            schema = req.get("schema")
+            if schema == "workspace-shell-candidate-materialize.v1":
+                if uid != 0:
+                    fail("PEER_DENIED", "exact source materialization accepts only root job-launcher peer")
+                result = materialize(cfg, req.get("target"), req.get("candidate_sha"))
+            elif schema == "workspace-shell-authority-resolve.v1":
+                if uid != int(cfg.get("frontend_uid", -1)):
+                    fail("PEER_DENIED", "authority resolution accepts only configured Workspace Shell frontend")
+                result = resolve_authority_task(cfg, req.get("task_id"))
+            else:
                 fail("REQUEST_SCHEMA_INVALID", "unexpected request schema")
-            result = materialize(cfg, req.get("target"), req.get("candidate_sha"))
             payload = {"ok": True, "result": result}
         except MaterializerError as exc:
             payload = {"ok": False, "code": exc.code, "message": exc.message}
