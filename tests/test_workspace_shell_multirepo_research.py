@@ -110,6 +110,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         for stem in (
             "workspace-shell-multirepo-research-v1",
             "mth602-final-multisurrogate-dqnguard-v1",
+            "workspace-shell-readonly-evidence-mount-v1",
         ):
             task = ROOT / "tasks" / "active" / f"{stem}.json"
             handoff = task.with_suffix(".md")
@@ -1037,6 +1038,646 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('/etc/workspace-shell/candidate-materializer.json', activate)
         self.assertIn('root/candidate_materializer.py', activate)
 
+    def test_read_only_evidence_job_uses_disposable_mount_workspace(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "tracked.txt").write_text("tracked\n")
+            evidence_root = root / "evidence-root"
+            evidence_root.mkdir()
+            job_root = root / "job"
+
+            resolved = {"write_scratch": False}
+            workspace, disposable = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                resolved,
+                evidence_root=evidence_root,
+            )
+
+            self.assertEqual(workspace, job_root / "workspace")
+            self.assertEqual(disposable, job_root)
+            self.assertTrue((workspace / "tracked.txt").is_file())
+            self.assertTrue((workspace / "local_artifacts" / "evidence").is_dir())
+            self.assertFalse((source / "local_artifacts").exists())
+
+            bwrap = job_launcher.build_bwrap_command(
+                {"bwrap_path": "/usr/bin/bwrap"},
+                workspace,
+                ".",
+                {
+                    "write_scratch": False,
+                    "env": {},
+                    "executable": "/usr/bin/find",
+                    "argv": [
+                        "local_artifacts/evidence",
+                        "-maxdepth", "1",
+                        "-type", "f",
+                        "-print",
+                    ],
+                },
+                evidence_root=evidence_root,
+            )
+            workspace_bind = bwrap.index(str(workspace))
+            self.assertEqual(bwrap[workspace_bind - 1], "--ro-bind")
+            evidence_bind = bwrap.index(str(evidence_root))
+            self.assertEqual(bwrap[evidence_bind - 1], "--ro-bind")
+            self.assertEqual(
+                bwrap[evidence_bind + 1],
+                "/workspace/local_artifacts/evidence",
+            )
+
+            systemd = job_launcher.build_systemd_run_command(
+                {"systemd_run_path": "/usr/bin/systemd-run"},
+                "workspace-shell-job-test",
+                bwrap,
+                41011,
+                41011,
+                write_scratch_path=None,
+                read_only_workspace_path=disposable,
+            )
+            self.assertNotIn(f"--property=ReadWritePaths={disposable}", systemd)
+            self.assertIn(f"--property=ReadOnlyPaths={disposable}", systemd)
+
+    def test_writable_job_gets_write_authority_only_for_disposable_scratch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "tracked.txt").write_text("tracked\n")
+            job_root = root / "job"
+            workspace, disposable = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                {"write_scratch": True},
+            )
+            bwrap = job_launcher.build_bwrap_command(
+                {"bwrap_path": "/usr/bin/bwrap"},
+                workspace,
+                ".",
+                {
+                    "write_scratch": True,
+                    "env": {},
+                    "executable": "/usr/bin/python3",
+                    "argv": ["-B", "tests/example.py"],
+                },
+            )
+            self.assertEqual(bwrap[bwrap.index(str(workspace)) - 1], "--bind")
+            systemd = job_launcher.build_systemd_run_command(
+                {"systemd_run_path": "/usr/bin/systemd-run"},
+                "workspace-shell-job-test",
+                bwrap,
+                41011,
+                41011,
+                write_scratch_path=disposable,
+                read_only_workspace_path=None,
+            )
+            self.assertIn(f"--property=ReadWritePaths={disposable}", systemd)
+            self.assertNotIn(f"--property=ReadOnlyPaths={disposable}", systemd)
+
+    def test_preparation_failure_removes_partial_disposable_copy_and_preserves_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            job_root = root / "job"
+
+            def broken_copytree(src, dst, symlinks):
+                Path(dst).mkdir()
+                (Path(dst) / "partial.txt").write_text("partial\n")
+                raise RuntimeError("copy exploded")
+
+            with patch.object(job_launcher.shutil, "copytree", side_effect=broken_copytree):
+                with self.assertRaisesRegex(RuntimeError, "copy exploded"):
+                    job_launcher.prepare_job_workspace(
+                        source,
+                        job_root,
+                        {"write_scratch": False},
+                        evidence_root=root / "evidence",
+                    )
+            self.assertFalse(job_root.exists())
+
+    def test_mountpoint_rejection_removes_disposable_copy(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "local_artifacts").symlink_to(root / "outside")
+            job_root = root / "job"
+            with self.assertRaisesRegex(Exception, "EVIDENCE_MOUNTPOINT_INVALID"):
+                job_launcher.prepare_job_workspace(
+                    source,
+                    job_root,
+                    {"write_scratch": False},
+                    evidence_root=root / "evidence",
+                )
+            self.assertFalse(job_root.exists())
+
+    def test_cleanup_state_nonzero_systemctl_show_fails_closed(self):
+        failed_show = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=1,
+            stdout=b"",
+            stderr=b"Failed to connect to bus: No medium found\n",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=failed_show):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("Failed to connect to bus", str(raised.exception))
+
+    def test_cleanup_state_malformed_show_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=b"ActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
+
+    def test_cleanup_state_incomplete_not_found_fails_closed(self):
+        incomplete = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=b"LoadState=not-found\n",
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=incomplete):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
+
+    def test_cleanup_state_contradictory_not_found_fails_closed(self):
+        for stdout in (
+            "LoadState=not-found\nActiveState=active\nControlGroup=/system.slice/test.scope\n",
+            "LoadState=not-found\nActiveState=inactive\nControlGroup=/system.slice/test.scope\n",
+        ):
+            with self.subTest(stdout=stdout):
+                contradictory = subprocess.CompletedProcess(
+                    args=["/usr/bin/systemctl", "show"],
+                    returncode=0,
+                    stdout=stdout.encode("utf-8"),
+                    stderr=b"",
+                )
+                with patch.object(job_launcher.subprocess, "run", return_value=contradictory):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+                self.assertIn("contradictory collected state", str(raised.exception))
+
+    def test_cleanup_state_duplicate_property_fails_closed(self):
+        duplicate = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=not-found\n"
+                b"LoadState=not-found\n"
+                b"ControlGroup=\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=duplicate):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("duplicate systemctl show property LoadState", str(raised.exception))
+
+    def test_cleanup_state_invocation_exceptions_fail_closed(self):
+        failures = (
+            subprocess.TimeoutExpired(["/usr/bin/systemctl", "show"], timeout=2),
+            OSError("systemctl unavailable"),
+        )
+        for failure in failures:
+            with self.subTest(failure=type(failure).__name__):
+                with patch.object(job_launcher.subprocess, "run", side_effect=failure):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+                self.assertIn("systemctl show invocation failed", str(raised.exception))
+
+    def test_launch_failure_incomplete_not_found_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            incomplete = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=b"LoadState=not-found\n",
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=incomplete):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("noncanonical record count/framing", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_cleanup_state_loaded_relative_control_group_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                "LoadState=loaded\n"
+                "ActiveState=inactive\n"
+                "ControlGroup=invalid-relative-cgroup\n"
+            ).encode("utf-8"),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("relative ControlGroup", str(raised.exception))
+
+    def test_cleanup_state_loaded_malformed_control_group_fails_closed(self):
+        malformed_values = (
+            "/",
+            "//system.slice/workspace-shell.scope",
+            "/system.slice//workspace-shell.scope",
+            "/system.slice/../workspace-shell.scope",
+            "/system.slice/workspace-shell\x00.scope",
+        )
+        for control_group in malformed_values:
+            with self.subTest(control_group=control_group):
+                malformed = subprocess.CompletedProcess(
+                    args=["/usr/bin/systemctl", "show"],
+                    returncode=0,
+                    stdout=(
+                        "LoadState=loaded\n"
+                        "ActiveState=inactive\n"
+                        f"ControlGroup={control_group}\n"
+                    ),
+                    stderr=b"",
+                )
+                with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+
+    def test_cleanup_state_loaded_unsupported_active_state_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                "LoadState=loaded\n"
+                "ActiveState=teleporting\n"
+                "ControlGroup=/system.slice/workspace-shell-job-test.scope\n"
+            ).encode("utf-8"),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("unsupported ActiveState=teleporting", str(raised.exception))
+
+    def test_launch_failure_loaded_relative_control_group_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=invalid-relative-cgroup\n"
+                ),
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("relative ControlGroup", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_cleanup_state_raw_cr_framing_fails_before_cgroup_path_processing(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/workspace-shell-review-nonexistent\r\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed), \
+             patch.object(job_launcher, "_cgroup_path") as cgroup_path, \
+             patch.object(job_launcher, "unit_killer") as killer:
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical raw framing", str(raised.exception))
+        cgroup_path.assert_not_called()
+        killer.assert_not_called()
+
+    def test_cleanup_state_extra_lf_framing_fails_before_cgroup_path_processing(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/workspace-shell-review-nonexistent\n"
+                b"\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed), \
+             patch.object(job_launcher, "_cgroup_path") as cgroup_path, \
+             patch.object(job_launcher, "unit_killer") as killer:
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
+        cgroup_path.assert_not_called()
+        killer.assert_not_called()
+
+    def test_cleanup_state_invalid_utf8_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/system.slice/workspace-shell-\xff.scope\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("output decode failed", str(raised.exception))
+
+    def test_launch_failure_raw_cr_framing_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=/workspace-shell-review-nonexistent\r\n"
+                ),
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("noncanonical raw framing", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_launch_failure_extra_lf_framing_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=/workspace-shell-review-nonexistent\n"
+                    b"\n"
+                ),
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("noncanonical record count/framing", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_cleanup_state_verified_collection_returns_collected(self):
+        collected = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=b"LoadState=not-found\nActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=collected):
+            self.assertEqual(
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                ),
+                "COLLECTED",
+            )
+
+    def test_cleanup_state_verified_inactive_empty_returns_empty(self):
+        inactive = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=b"LoadState=loaded\nActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=inactive):
+            self.assertEqual(
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                ),
+                "EMPTY",
+            )
+
+    def test_launch_failure_manager_unavailable_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            failed_show = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=1,
+                stdout=b"",
+                stderr=b"Failed to connect to bus: No medium found\n",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=failed_show):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("Failed to connect to bus", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_launch_failure_cleans_disposable_only_after_cgroup_cleanup(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher, "cleanup_state", return_value="COLLECTED") as cleanup:
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("boom", str(raised.exception))
+            cleanup.assert_called_once()
+            self.assertFalse(job_root.exists())
+
+    def test_launch_cleanup_failure_retains_workspace_and_reports_both_failures(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            cgroup = job_launcher.ShellRuntimeError("CGROUP_CLEANUP_FAILED", "still active")
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher, "cleanup_state", side_effect=cgroup):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed", str(raised.exception))
+            self.assertIn("CGROUP_CLEANUP_FAILED", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_cleanup_failure_preserves_original_code_and_reports_cleanup_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            with patch.object(job_launcher.shutil, "rmtree", side_effect=OSError("cleanup exploded")):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.cleanup_disposable_workspace(job_root, original_error=original)
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("workspace_cleanup_failed", str(raised.exception))
+            self.assertIn("cleanup exploded", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_read_only_job_without_evidence_keeps_exact_candidate_workspace(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            job_root = root / "job"
+
+            workspace, scratch = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                {"write_scratch": False},
+                evidence_root=None,
+            )
+
+            self.assertEqual(workspace, source)
+            self.assertIsNone(scratch)
+            self.assertFalse(job_root.exists())
+
     def test_candidate_job_scratch_creates_safe_evidence_mountpoint(self):
         with tempfile.TemporaryDirectory() as td:
             workspace = Path(td) / "workspace"
@@ -1070,6 +1711,29 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
 
     def test_launcher_binds_evidence_inside_workspace_without_schema_change(self):
         source = (PLUGIN / "root" / "job_launcher.py").read_text()
+        self.assertIn('def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):', source)
+        self.assertIn('needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None', source)
+        self.assertIn('def cleanup_disposable_workspace(job_root, original_error=None):', source)
+        self.assertIn('def grant_readonly_workspace_access(root, worker_gid):', source)
+        self.assertIn('def run_worker_command(', source)
+        self.assertIn('"--property=LoadState"', source)
+        self.assertIn('"CGROUP_STATE_DISCOVERY_FAILED"', source)
+        self.assertIn('text=False', source)
+        self.assertIn('if not isinstance(proc.stdout, bytes) or not isinstance(proc.stderr, bytes):', source)
+        self.assertIn('if b"\\r" in raw_stdout or b"\\x00" in raw_stdout:', source)
+        self.assertIn('raw_records = raw_stdout[:-1].split(b"\\n")', source)
+        self.assertIn('len(raw_records) != 3', source)
+        self.assertIn('expected = {"LoadState", "ActiveState", "ControlGroup"}', source)
+        self.assertIn('if key in values:', source)
+        self.assertIn('load_state == "not-found"', source)
+        self.assertIn('active_state != "inactive" or control_group', source)
+        self.assertIn('SUPPORTED_SYSTEMD_ACTIVE_STATES', source)
+        self.assertIn('def _validate_loaded_control_group(unit, control_group):', source)
+        self.assertIn('if not control_group.startswith("/"):', source)
+        self.assertIn('_validate_loaded_control_group(unit, control_group)', source)
+        self.assertIn('read_only_workspace_path=None', source)
+        self.assertIn('ReadOnlyPaths=', source)
+        self.assertIn('ReadWritePaths=', source)
         self.assertIn('def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):', source)
         self.assertIn('"/workspace/local_artifacts/evidence"', source)
         self.assertIn('"EVIDENCE_NOT_READ_ONLY_MOUNT"', source)

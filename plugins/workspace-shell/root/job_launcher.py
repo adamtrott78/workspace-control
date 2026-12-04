@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from runtime_common import (
     ShellRuntimeError,
@@ -437,6 +437,90 @@ def ensure_evidence_mountpoint(workspace_path):
 
     return evidence
 
+
+def cleanup_disposable_workspace(job_root, original_error=None):
+    """Remove one launcher-created job directory without following its root path.
+
+    The jobs parent is root-owned and non-writable to workers. Internal symlinks
+    are removed as links by shutil.rmtree; the root itself must remain a real
+    directory. When cleanup follows another failure, preserve that failure code
+    and include cleanup failure evidence instead of silently replacing it.
+    """
+    if job_root is None:
+        if original_error is not None:
+            raise original_error
+        return
+    root = Path(job_root)
+    try:
+        try:
+            st = os.lstat(root)
+        except FileNotFoundError:
+            st = None
+        if st is not None:
+            if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+                fail("JOB_WORKSPACE_CLEANUP_INVALID", f"job workspace is not a real directory: {root}")
+            shutil.rmtree(root)
+    except Exception as cleanup_error:
+        if original_error is not None:
+            code = original_error.code if isinstance(original_error, ShellRuntimeError) else "JOB_LAUNCH_FAILED"
+            raise ShellRuntimeError(
+                code,
+                f"{original_error}; workspace_cleanup_failed={cleanup_error}",
+            ) from original_error
+        raise
+    if original_error is not None:
+        raise original_error
+
+
+def grant_readonly_workspace_access(root, worker_gid):
+    """Keep a disposable evidence workspace root-owned but worker-readable.
+
+    Copy modes originate from a source tree already verified not writable by the
+    worker. Root retains ownership; the worker group receives only owner-derived
+    read/traverse bits and every write bit is removed.
+    """
+    root = Path(root)
+    for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
+        for name in files + dirs:
+            path = Path(current) / name
+            st = os.lstat(path)
+            os.lchown(path, 0, worker_gid)
+            if not stat.S_ISLNK(st.st_mode):
+                mode = stat.S_IMODE(st.st_mode)
+                group_from_owner = (mode & 0o700) >> 3
+                os.chmod(path, (mode | group_from_owner) & ~0o222)
+    st = os.lstat(root)
+    os.lchown(root, 0, worker_gid)
+    mode = stat.S_IMODE(st.st_mode)
+    group_from_owner = (mode & 0o700) >> 3
+    os.chmod(root, (mode | group_from_owner) & ~0o222)
+
+
+def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):
+    """Prepare a disposable workspace only when policy/runtime mechanics require it.
+
+    A disposable copy is lifecycle state, not write authority. Read-only evidence
+    profiles use the copy only to provide a real bind destination; their Bubblewrap
+    mount and outer systemd path remain read-only.
+    """
+    workspace_path = Path(source_root)
+    disposable_root = None
+    needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None
+
+    if needs_copy:
+        job_root = Path(job_root)
+        try:
+            job_root.mkdir(mode=0o700)
+            workspace_path = job_root / "workspace"
+            shutil.copytree(source_root, workspace_path, symlinks=True)
+            if evidence_root is not None:
+                ensure_evidence_mountpoint(workspace_path)
+            disposable_root = job_root
+        except Exception as exc:
+            cleanup_disposable_workspace(job_root, original_error=exc)
+
+    return workspace_path, disposable_root
+
 def chown_tree(root, uid, gid):
     for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
         for name in files + dirs:
@@ -498,7 +582,15 @@ def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):
     return cmd
 
 
-def build_systemd_run_command(cfg, unit, bwrap_cmd, worker_uid, worker_gid, scratch_path):
+def build_systemd_run_command(
+    cfg,
+    unit,
+    bwrap_cmd,
+    worker_uid,
+    worker_gid,
+    write_scratch_path=None,
+    read_only_workspace_path=None,
+):
     systemd_run = cfg.get("systemd_run_path", "/usr/bin/systemd-run")
     if not Path(systemd_run).is_file():
         fail("CGROUP_BACKEND_MISSING", f"required systemd-run missing: {systemd_run}")
@@ -535,8 +627,10 @@ def build_systemd_run_command(cfg, unit, bwrap_cmd, worker_uid, worker_gid, scra
     ]
     for prop in props:
         cmd.append(f"--property={prop}")
-    if scratch_path is not None:
-        cmd.append(f"--property=ReadWritePaths={scratch_path}")
+    if write_scratch_path is not None:
+        cmd.append(f"--property=ReadWritePaths={write_scratch_path}")
+    if read_only_workspace_path is not None:
+        cmd.append(f"--property=ReadOnlyPaths={read_only_workspace_path}")
     cmd.extend(["--", *bwrap_cmd])
     return cmd
 
@@ -559,32 +653,208 @@ def unit_killer(cfg, unit):
     return kill
 
 
+SUPPORTED_SYSTEMD_ACTIVE_STATES = {
+    "active",
+    "reloading",
+    "inactive",
+    "failed",
+    "activating",
+    "deactivating",
+    "maintenance",
+    "refreshing",
+}
+
+
+def _validate_loaded_control_group(unit, control_group):
+    """Validate one systemd ControlGroup value before cleanup trusts it."""
+    if not control_group:
+        return
+    if any(ch in control_group for ch in ("\x00", "\n", "\r")):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"malformed ControlGroup for transient unit {unit}",
+        )
+    if not control_group.startswith("/"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"relative ControlGroup={control_group} for transient unit {unit}",
+        )
+    if control_group.startswith("//"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"non-normalized ControlGroup={control_group} for transient unit {unit}",
+        )
+    if control_group == "/":
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"root ControlGroup is invalid for transient unit {unit}",
+        )
+
+    pure = PurePosixPath(control_group)
+    if str(pure) != control_group or any(part in {".", ".."} for part in pure.parts):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"non-normalized ControlGroup={control_group} for transient unit {unit}",
+        )
+
+    base = Path("/sys/fs/cgroup").resolve()
+    candidate = (base / control_group.lstrip("/")).resolve()
+    try:
+        relative = candidate.relative_to(base)
+    except ValueError:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"ControlGroup escapes cgroup root for transient unit {unit}: {control_group}",
+        )
+    if not relative.parts:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"ControlGroup resolves to cgroup root for transient unit {unit}",
+        )
+
+
 def _unit_state(cfg, unit):
+    """Return verified transient-unit state, or None only for verified collection.
+
+    State discovery is authoritative only when systemctl returns a complete,
+    non-duplicated record for every requested property. Invocation failures,
+    malformed output, missing/duplicate fields, and contradictory collection
+    states fail closed.
+    """
     systemctl = cfg.get("systemctl_path", "/usr/bin/systemctl")
-    proc = subprocess.run(
-        [
-            systemctl,
-            "show",
-            unit,
-            "--property=ActiveState",
-            "--property=ControlGroup",
-            "--no-pager",
-        ],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=2,
-        close_fds=True,
-        text=True,
-        env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
-    )
+    try:
+        proc = subprocess.run(
+            [
+                systemctl,
+                "show",
+                unit,
+                "--property=LoadState",
+                "--property=ActiveState",
+                "--property=ControlGroup",
+                "--no-pager",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=2,
+            close_fds=True,
+            text=False,
+            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show invocation failed for transient unit {unit}: {exc}",
+        )
+
+    if not isinstance(proc.stdout, bytes) or not isinstance(proc.stderr, bytes):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show did not return raw byte streams for transient unit {unit}",
+        )
+
     if proc.returncode != 0:
-        return None
+        diagnostic = proc.stderr or proc.stdout
+        try:
+            detail = diagnostic.decode("utf-8", errors="strict").strip()
+        except UnicodeDecodeError as exc:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"systemctl show diagnostic decode failed for transient unit {unit}: {exc}",
+            )
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show failed for transient unit {unit} "
+            f"rc={proc.returncode}: {detail or 'no diagnostic'}",
+        )
+
+    raw_stdout = proc.stdout
+    if b"\r" in raw_stdout or b"\x00" in raw_stdout:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned noncanonical raw framing for transient unit {unit}",
+        )
+    if not raw_stdout.endswith(b"\n"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show omitted final LF terminator for transient unit {unit}",
+        )
+
+    raw_records = raw_stdout[:-1].split(b"\n")
+    if len(raw_records) != 3 or any(record == b"" for record in raw_records):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned noncanonical record count/framing for transient unit {unit}",
+        )
+
+    try:
+        records = [record.decode("utf-8", errors="strict") for record in raw_records]
+    except UnicodeDecodeError as exc:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show output decode failed for transient unit {unit}: {exc}",
+        )
+
+    expected = {"LoadState", "ActiveState", "ControlGroup"}
     values = {}
-    for line in proc.stdout.splitlines():
-        if "=" in line:
-            key, value = line.split("=", 1)
-            values[key] = value
+    for line in records:
+        if "=" not in line:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"malformed systemctl show output for transient unit {unit}",
+            )
+        key, value = line.split("=", 1)
+        if key not in expected:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"unexpected systemctl show property {key} for transient unit {unit}",
+            )
+        if key in values:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"duplicate systemctl show property {key} for transient unit {unit}",
+            )
+        values[key] = value
+
+    missing = sorted(expected.difference(values))
+    if missing:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show omitted {','.join(missing)} for transient unit {unit}",
+        )
+
+    load_state = values["LoadState"]
+    active_state = values["ActiveState"]
+    control_group = values["ControlGroup"]
+
+    if not load_state or not active_state:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned empty required state for transient unit {unit}",
+        )
+
+    if load_state == "not-found":
+        if active_state != "inactive" or control_group:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"contradictory collected state for transient unit {unit}: "
+                f"ActiveState={active_state} ControlGroup={control_group or '<empty>'}",
+            )
+        return None
+
+    if load_state != "loaded":
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"unsupported LoadState={load_state} for transient unit {unit}",
+        )
+
+    if active_state not in SUPPORTED_SYSTEMD_ACTIVE_STATES:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"unsupported ActiveState={active_state} for transient unit {unit}",
+        )
+
+    _validate_loaded_control_group(unit, control_group)
     return values
 
 
@@ -710,6 +980,44 @@ def redact_argv(profile, argv):
     return redacted
 
 
+def run_worker_command(
+    cfg,
+    unit,
+    command,
+    disposable_root,
+    timeout_ms,
+    cancel_check=None,
+):
+    """Run one transient worker and bound workspace cleanup to cgroup cleanup."""
+    started = time.time()
+    try:
+        result = bounded_run(
+            command,
+            cwd="/",
+            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC"},
+            timeout_s=timeout_ms / 1000.0,
+            stdout_limit=65536,
+            stderr_limit=65536,
+            kill_callback=unit_killer(cfg, unit),
+            cancel_check=cancel_check,
+        )
+    except Exception as exc:
+        try:
+            cleanup_state(cfg, unit)
+        except Exception as cleanup_error:
+            code = exc.code if isinstance(exc, ShellRuntimeError) else "JOB_LAUNCH_FAILED"
+            raise ShellRuntimeError(
+                code,
+                f"{exc}; cgroup_cleanup_failed={cleanup_error}; workspace_retained={disposable_root}",
+            ) from exc
+        cleanup_disposable_workspace(disposable_root, original_error=exc)
+
+    # Cleanup failure here is intentionally fail-closed: the workspace is retained
+    # until the transient cgroup is proved inactive/empty or collected.
+    cleanup = cleanup_state(cfg, unit)
+    return started, result, cleanup
+
+
 def run_request(cfg, manifest, request, cancel_check=None):
     if request.get("schema") != "workspace-shell-job-request.v1":
         fail("JOB_SCHEMA_INVALID", "unexpected job request schema")
@@ -783,40 +1091,53 @@ def run_request(cfg, manifest, request, cancel_check=None):
     receipt_id = f"job-{uuid.uuid4()}"
     scratch_root = require_secure_directory(cfg["scratch_root"], owner_uid=0)
     job_root = scratch_root / receipt_id
-    workspace_path = source_root
-    scratch_path = None
-
-    if resolved["write_scratch"]:
-        job_root.mkdir(mode=0o700)
-        workspace_path = job_root / "workspace"
-        shutil.copytree(source_root, workspace_path, symlinks=True)
-        if evidence_root is not None:
-            ensure_evidence_mountpoint(workspace_path)
-        chown_tree(job_root, worker_uid, worker_gid)
-        scratch_path = job_root
-
+    disposable_root = None
     unit = f"workspace-shell-job-{receipt_id[4:20]}"
-    bwrap_cmd = build_bwrap_command(
-        cfg,
-        workspace_path,
-        cwd,
-        resolved,
-        evidence_root=evidence_root,
-    )
-    command = build_systemd_run_command(cfg, unit, bwrap_cmd, worker_uid, worker_gid, scratch_path)
 
-    started = time.time()
-    result = bounded_run(
+    try:
+        workspace_path, disposable_root = prepare_job_workspace(
+            source_root,
+            job_root,
+            resolved,
+            evidence_root=evidence_root,
+        )
+        if disposable_root is not None:
+            if resolved["write_scratch"]:
+                chown_tree(disposable_root, worker_uid, worker_gid)
+            else:
+                grant_readonly_workspace_access(disposable_root, worker_gid)
+
+        bwrap_cmd = build_bwrap_command(
+            cfg,
+            workspace_path,
+            cwd,
+            resolved,
+            evidence_root=evidence_root,
+        )
+        command = build_systemd_run_command(
+            cfg,
+            unit,
+            bwrap_cmd,
+            worker_uid,
+            worker_gid,
+            write_scratch_path=disposable_root if resolved["write_scratch"] else None,
+            read_only_workspace_path=(
+                disposable_root
+                if disposable_root is not None and not resolved["write_scratch"]
+                else None
+            ),
+        )
+    except Exception as exc:
+        cleanup_disposable_workspace(job_root, original_error=exc)
+
+    started, result, cleanup = run_worker_command(
+        cfg,
+        unit,
         command,
-        cwd="/",
-        env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC"},
-        timeout_s=timeout_ms / 1000.0,
-        stdout_limit=65536,
-        stderr_limit=65536,
-        kill_callback=unit_killer(cfg, unit),
+        disposable_root,
+        timeout_ms,
         cancel_check=cancel_check,
     )
-    cleanup = cleanup_state(cfg, unit)
 
     receipt = {
         "schema": "workspace-shell-receipt.v1",
@@ -862,14 +1183,16 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "timed_out": result["timed_out"],
         "cancelled": result["cancelled"],
     }
-    stored = write_receipt(
-        cfg["receipt_root"],
-        receipt,
-        reader_gid=int(cfg["frontend_gid"]),
-    )
+    try:
+        stored = write_receipt(
+            cfg["receipt_root"],
+            receipt,
+            reader_gid=int(cfg["frontend_gid"]),
+        )
+    except Exception as exc:
+        cleanup_disposable_workspace(job_root, original_error=exc)
 
-    if scratch_path is not None:
-        shutil.rmtree(scratch_path, ignore_errors=True)
+    cleanup_disposable_workspace(disposable_root)
 
     return {
         "ok": True,
