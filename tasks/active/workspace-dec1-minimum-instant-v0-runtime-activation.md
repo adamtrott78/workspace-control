@@ -287,3 +287,22 @@ Keep the Lambda terminal running. On Windows run:
 `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`
 
 Require `WOP_LIVE_ONLINE=PASS`, then perform exactly one `Ctrl+Space -> Ctrl+V -> human Enter` submission. Firefox must minimize immediately after Enter. Do not submit twice.
+
+
+## 2026-12-04 Windows wop-live — NOT ONLINE YET
+
+Exact source `4ff562...` materialized and the accepted-successor frontend remains bound to blob `ebaeec...`; historical A7 is not active.
+
+Observed Windows markers stop at:
+
+- `WOP_LIVE_MUTABLE_TOOL_CACHE_CLEARED=PASS`
+- `WORKSPACE_OPERATOR_DEV_OFFLINE=PASS`
+- `WORKSPACE_OPERATOR_BUILD_CACHE=HIT`
+
+Not yet observed:
+
+- `WORKSPACE_OPERATOR_BROWSER_ADAPTER_CONNECTED=PASS`
+- `WORKSPACE_OPERATOR_HOTKEY_REGISTERED=PASS`
+- `WOP_LIVE_ONLINE=PASS`
+
+A Ctrl+Space press before online had no effect and produced no worker submission. Diagnose the current Windows process/runtime state read-only; do not press the hotkey again or start a second wop-live instance yet.
