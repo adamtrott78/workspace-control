@@ -138,7 +138,7 @@
     },
     {
       "check": "Live reviewed-launcher acceptance before deployment",
-      "result": "BLOCKED",
+      "result": "FAIL",
       "evidence": [
         "Using existing authorized task mth602-final-multisurrogate-dqnguard-v1 at PADataset checkpoint f532994d4cd6d0192230dbf474a82594e8f9c8ba, a bounded PADataset git_head probe was rejected before execution with EVIDENCE_MOUNTPOINT_MISSING.",
         "Exact rejection receipt: reject-4e286798-e46b-4491-821d-f3852016fa72.",
