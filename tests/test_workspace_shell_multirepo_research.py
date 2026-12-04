@@ -1009,7 +1009,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def resolve_authority_task(cfg, task_id):', source)
         self.assertIn('run_git(["ls-remote", "--heads", source["url"], ref]', source)
         self.assertIn("def trusted_repository(cfg, target):", source)
-        self.assertIn("read_json_protected(registry_path)", source)
+        self.assertIn("registry = load_json(registry_path)", source)
         self.assertNotIn('"workspace-control": "adamtrott78/workspace-control"', source)
         self.assertIn('schema == "workspace-shell-authority-resolve.v1"', source)
         self.assertIn('uid != int(cfg.get("frontend_uid", -1))', source)
