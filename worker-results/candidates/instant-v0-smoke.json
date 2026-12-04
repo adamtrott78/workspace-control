@@ -1,0 +1,18 @@
+{
+  "publication_id": "worker-result:action:instant-v0-smoke:0",
+  "action_id": "action:instant-v0-smoke",
+  "action_generation": 0,
+  "process_generation": 0,
+  "worker_slot_id": "instant-v0-worker-slot",
+  "session_generation": 0,
+  "process_id": "instant-v0-smoke",
+  "executor_id": "openai-chat-instant-current",
+  "packet_sha256": "d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a",
+  "kind": "RESULT",
+  "observed_at": "2026-12-04T23:14:26.779Z",
+  "result_payload_ref": "semantic-packet://instant-v0-smoke/0/d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a",
+  "result_payload_sha256": "d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a",
+  "evidence_refs": [
+    "instant-v0-smoke"
+  ]
+}
