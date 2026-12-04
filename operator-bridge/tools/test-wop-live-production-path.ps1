@@ -5,10 +5,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 $sourceRoot = [System.IO.Path]::GetFullPath($RepositoryRoot)
+$tempRoot = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
+  $env:RUNNER_TEMP
+} elseif (-not [string]::IsNullOrWhiteSpace($env:TEMP)) {
+  $env:TEMP
+} else {
+  [System.IO.Path]::GetTempPath()
+}
 $sha = (git -C $sourceRoot rev-parse HEAD).Trim().ToLowerInvariant()
 if ($LASTEXITCODE -ne 0 -or $sha -notmatch "^[0-9a-f]{40}$") { throw "PRODUCTION_REGRESSION_SOURCE_SHA_UNAVAILABLE" }
 
-$fixtureLocal = Join-Path $env:RUNNER_TEMP ("wop-live-production-" + [guid]::NewGuid().ToString("N"))
+$fixtureLocal = Join-Path $tempRoot ("wop-live-production-" + [guid]::NewGuid().ToString("N"))
 $env:LOCALAPPDATA = $fixtureLocal
 $commandDirectory = Join-Path $fixtureLocal "Microsoft\WindowsApps"
 New-Item -ItemType Directory -Path $commandDirectory -Force | Out-Null
@@ -20,6 +27,12 @@ $beforeOperator = @(Get-Process WorkspaceOperator -ErrorAction SilentlyContinue 
 $devCheckout = Join-Path $fixtureLocal "WorkspaceControl\OperatorBridge\DevCheckout"
 git clone --no-local $sourceRoot $devCheckout
 if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_REGRESSION_DEV_CLONE_FAILED" }
+$productionOrigin = (git -C $sourceRoot remote get-url origin).Trim()
+if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($productionOrigin)) {
+  throw "PRODUCTION_REGRESSION_SOURCE_ORIGIN_UNAVAILABLE"
+}
+git -C $devCheckout remote set-url origin $productionOrigin
+if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_REGRESSION_DEV_ORIGIN_BIND_FAILED" }
 
 $devFrontend = Join-Path $devCheckout "operator-bridge\tools\workspace-operator-dev.ps1"
 Add-Content -LiteralPath $devFrontend -Value "# deliberate-dirty-successor-source"
@@ -47,8 +60,8 @@ $installer = Join-Path $sourceRoot "operator-bridge\tools\install-wop-commands.p
 if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_REGRESSION_INSTALL_FAILED" }
 
 $shim = Join-Path $commandDirectory "wop-live.cmd"
-$shimOut = Join-Path $env:RUNNER_TEMP ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".out")
-$shimErr = Join-Path $env:RUNNER_TEMP ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".err")
+$shimOut = Join-Path $tempRoot ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".out")
+$shimErr = Join-Path $tempRoot ("wop-live-shim-" + [guid]::NewGuid().ToString("N") + ".err")
 $shimArgs = @("/d","/c",("`"" + $shim + "`""),$sha,"-VerifySourceOnly")
 $shimProcess = Start-Process -FilePath $env:ComSpec -ArgumentList $shimArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $shimOut -RedirectStandardError $shimErr
 $joined = ((Get-Content $shimOut -Raw -ErrorAction SilentlyContinue) + "`n" + (Get-Content $shimErr -Raw -ErrorAction SilentlyContinue))
@@ -71,14 +84,74 @@ if ($execDirty.Count -ne 0) { throw ("PRODUCTION_REGRESSION_EXEC_DIRTY:" + ($exe
 
 $execFrontend = Join-Path $execRoot "operator-bridge\tools\workspace-operator-dev.ps1"
 $execFrontendBlob = (git -C $execRoot hash-object --path=operator-bridge/tools/workspace-operator-dev.ps1 -- $execFrontend).Trim().ToLowerInvariant()
-if ($execFrontendBlob -ne "ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a") { throw ("PRODUCTION_REGRESSION_FRONTEND_BLOB_MISMATCH:" + $execFrontendBlob) }
+if ($execFrontendBlob -ne "c3b8213a83e36da760ec8bec839081af4246f384") { throw ("PRODUCTION_REGRESSION_FRONTEND_BLOB_MISMATCH:" + $execFrontendBlob) }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\FirefoxAdapter\ignored-probe.js")) { throw "PRODUCTION_REGRESSION_DIRTY_FRONTEND_COPIED" }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\WorkspaceOperator\bin\Release\net10.0-windows\WorkspaceOperator.exe")) { throw "PRODUCTION_REGRESSION_DIRTY_HELPER_COPIED" }
 if (Test-Path -LiteralPath $cache) { throw "PRODUCTION_REGRESSION_MUTABLE_CACHE_NOT_CLEARED" }
 
+# Regression: native npm output inside Ensure-WebExt must never become part of
+# the PowerShell function return value. A noisy npm process previously caused
+# $webExt to become a multi-item value and Split-Path failed during live start.
+$noiseRoot = Join-Path $tempRoot ("wop-webext-return-" + [guid]::NewGuid().ToString("N"))
+$noiseNode = Join-Path $noiseRoot "node"
+$noiseLocal = Join-Path $noiseRoot "local"
+$noiseProbe = Join-Path $noiseRoot "probe.ps1"
+New-Item -ItemType Directory -Path $noiseNode -Force | Out-Null
+@'
+@echo NOISY_NPM_STDOUT
+@echo NOISY_NPM_STDERR 1>&2
+@mkdir node_modules\.bin
+@mkdir node_modules\web-ext
+@echo @echo off>node_modules\.bin\web-ext.cmd
+@echo {"version":"10.8.0"}>node_modules\web-ext\package.json
+@exit /b 0
+'@ | Set-Content -LiteralPath (Join-Path $noiseNode "npm.cmd") -Encoding ASCII
+
+@'
+param(
+  [Parameter(Mandatory=$true)][string]$DevScript,
+  [Parameter(Mandatory=$true)][string]$RepoRoot,
+  [Parameter(Mandatory=$true)][string]$NodeDir,
+  [Parameter(Mandatory=$true)][string]$LocalRoot
+)
+$ErrorActionPreference = "Stop"
+$env:LOCALAPPDATA = $LocalRoot
+. $DevScript -Action status -RepositoryRoot $RepoRoot
+$result = @(Ensure-WebExt $NodeDir)
+if ($result.Count -ne 1) {
+  throw ("NOISY_NPM_RETURN_COUNT:" + $result.Count + ":" + ($result -join "|"))
+}
+$expected = Join-Path $LocalRoot "WorkspaceControl\OperatorBridge\Stage12\web-ext-10.8.0\node_modules\.bin\web-ext.cmd"
+if ([string]$result[0] -ne $expected) {
+  throw ("NOISY_NPM_RETURN_PATH:" + [string]$result[0])
+}
+Write-Host "PRODUCTION_WEB_EXT_NOISY_NPM_RETURN=PASS"
+'@ | Set-Content -LiteralPath $noiseProbe -Encoding UTF8
+
+$devSource = Join-Path $sourceRoot "operator-bridge\tools\workspace-operator-dev.ps1"
+$noiseOut = Join-Path $noiseRoot "probe.out"
+$noiseErr = Join-Path $noiseRoot "probe.err"
+$noiseArgs = @(
+  "-NoLogo","-NoProfile","-ExecutionPolicy","Bypass",
+  "-File",$noiseProbe,
+  "-DevScript",$devSource,
+  "-RepoRoot",$sourceRoot,
+  "-NodeDir",$noiseNode,
+  "-LocalRoot",$noiseLocal
+)
+$noiseProcess = Start-Process -FilePath $engine -ArgumentList $noiseArgs -Wait -PassThru -NoNewWindow -RedirectStandardOutput $noiseOut -RedirectStandardError $noiseErr
+$noiseText = ((Get-Content $noiseOut -Raw -ErrorAction SilentlyContinue) + "`n" + (Get-Content $noiseErr -Raw -ErrorAction SilentlyContinue))
+if ($noiseProcess.ExitCode -ne 0) {
+  throw ("PRODUCTION_WEB_EXT_NOISY_NPM_RETURN_FAILED:" + $noiseText)
+}
+if ($noiseText -notmatch "PRODUCTION_WEB_EXT_NOISY_NPM_RETURN=PASS") {
+  throw ("PRODUCTION_WEB_EXT_NOISY_NPM_RETURN_MARKER_MISSING:" + $noiseText)
+}
+Remove-Item -LiteralPath $noiseRoot -Recurse -Force -ErrorAction SilentlyContinue
+
 function Assert-WrapperFailure([string]$Root, [string]$Code) {
-  $stdout = Join-Path $env:RUNNER_TEMP ("wrapper-" + [guid]::NewGuid().ToString("N") + ".out")
-  $stderr = Join-Path $env:RUNNER_TEMP ("wrapper-" + [guid]::NewGuid().ToString("N") + ".err")
+  $stdout = Join-Path $tempRoot ("wrapper-" + [guid]::NewGuid().ToString("N") + ".out")
+  $stderr = Join-Path $tempRoot ("wrapper-" + [guid]::NewGuid().ToString("N") + ".err")
   try {
     $wrapper = Join-Path $execRoot "operator-bridge\tools\run-live-wop.ps1"
     $args = @("-NoLogo","-NoProfile","-ExecutionPolicy","Bypass","-File",$wrapper,"-RepositoryRoot",$Root,"-ExpectedSha",$sha,"-VerifySourceOnly")

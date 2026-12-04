@@ -301,8 +301,14 @@ function Ensure-WebExt([string]$NodeDir) {
     '{"private":true}' | Set-Content (Join-Path $stage "package.json") -Encoding ASCII
     Push-Location $stage
     try {
-      & (Join-Path $NodeDir "npm.cmd") install --no-audit --no-fund --save-exact web-ext@10.8.0
-      if ($LASTEXITCODE -ne 0) { throw "PINNED_WEB_EXT_INSTALL_FAILED" }
+      $npmOutput = @(
+        & (Join-Path $NodeDir "npm.cmd") install --no-audit --no-fund --save-exact web-ext@10.8.0
+      )
+      $npmExitCode = $LASTEXITCODE
+      foreach ($line in $npmOutput) {
+        Write-Host ([string]$line)
+      }
+      if ($npmExitCode -ne 0) { throw "PINNED_WEB_EXT_INSTALL_FAILED" }
     } finally { Pop-Location }
     Remove-Item -LiteralPath $webExtRoot -Recurse -Force -ErrorAction SilentlyContinue
     Move-Item -LiteralPath $stage -Destination $webExtRoot

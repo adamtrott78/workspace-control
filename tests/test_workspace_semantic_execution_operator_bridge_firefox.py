@@ -137,7 +137,7 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
 
     def test_wop_live_reuses_accepted_successor_frontend_without_benchmark_harness(self):
         text = LIVE_WOP.read_text(encoding="utf-8")
-        self.assertIn("ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a", text)
+        self.assertIn("c3b8213a83e36da760ec8bec839081af4246f384", text)
         self.assertIn("workspace-operator-dev.ps1", text)
         self.assertIn("-OperatorBridgeUrl $OperatorBridgeUrl", text)
         self.assertIn("/operator-bridge/v1/status", text)
