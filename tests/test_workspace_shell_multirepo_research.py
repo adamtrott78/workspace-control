@@ -1743,7 +1743,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):', source)
         self.assertIn('"/workspace/local_artifacts/evidence"', source)
         self.assertIn('"EVIDENCE_NOT_READ_ONLY_MOUNT"', source)
-        self.assertIn('cfg.get("evidence_roots", {}).get(request["target"])', source)
+        self.assertIn('cfg.get("evidence_roots", {}).get(target)', source)
 
 
 if __name__ == "__main__":
