@@ -265,7 +265,7 @@ try {
       }
 
       $acceptedFrontend = (git -C $ExecutionRoot rev-parse ($actual + ":operator-bridge/tools/workspace-operator-dev.ps1")).Trim().ToLowerInvariant()
-      if ($LASTEXITCODE -ne 0 -or $acceptedFrontend -ne "64edc1e446d185a969c3dc055cadbd77acc79613") {
+      if ($LASTEXITCODE -ne 0 -or $acceptedFrontend -ne "c3b8213a83e36da760ec8bec839081af4246f384") {
         throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_SUCCESSOR:$acceptedFrontend"
       }
 
