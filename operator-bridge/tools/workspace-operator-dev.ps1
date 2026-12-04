@@ -302,7 +302,7 @@ function Ensure-WebExt([string]$NodeDir) {
     Push-Location $stage
     try {
       $npmOutput = @(
-        & (Join-Path $NodeDir "npm.cmd") install --no-audit --no-fund --save-exact web-ext@10.8.0 2>&1
+        & (Join-Path $NodeDir "npm.cmd") install --no-audit --no-fund --save-exact web-ext@10.8.0
       )
       $npmExitCode = $LASTEXITCODE
       foreach ($line in $npmOutput) {
