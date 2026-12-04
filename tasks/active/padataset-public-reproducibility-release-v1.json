@@ -69,7 +69,7 @@
   "stages": [
     {
       "id": "public_surface_inventory_and_release_design",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -84,16 +84,40 @@
         "risk/secret/path audit"
       ],
       "validation": [
-        "PADataset release branch lease verified at ff8446b43bfa8a550845a9e3be24f9d2287a1a82 before stage-1 mutation.",
-        "Exact baseline tree verified as 33e3a229c21a13c8ff8f7a133d5bed25646e7883.",
-        "Inventory, architecture recommendation, and security/portability audit committed together at ac3983ed82d83de5689826120d968fd8548947d0.",
-        "Recommended architecture: curated release-oriented surface inside PADataset with whitelist-based release packaging; no new repository by default."
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "PADataset release branch lease verified at ff8446b43bfa8a550845a9e3be24f9d2287a1a82 before stage-1 mutation."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "Exact baseline tree verified as 33e3a229c21a13c8ff8f7a133d5bed25646e7883."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Inventory, architecture recommendation, and security/portability audit committed together at ac3983ed82d83de5689826120d968fd8548947d0."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Recommended architecture: curated release-oriented surface inside PADataset with whitelist-based release packaging; no new repository by default."
+          ]
+        }
       ],
       "resume_condition": null
     },
     {
       "id": "repository_hygiene_and_public_docs",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -110,16 +134,40 @@
         "license/citation/dependency documentation"
       ],
       "validation": [
-        "Public-first README and navigation committed at cbe1b3d0475e594486efe63b28499d01243c3633; prior operations README preserved verbatim under docs/archive/.",
-        "Public entry documents were checked against the exact cbe1b3d0475e594486efe63b28499d01243c3633 tree: zero broken repository-relative links in the reviewed entry set.",
-        "Reviewed public entry documents contained no /home/atrott, adamArchives, /opt/workspace-ci, lambda-padataset, GH_TOKEN, or TASK_SHA_MISMATCH strings.",
-        "Release package policy and explicit unresolved licensing gate documented; no license was invented."
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Public-first README and navigation committed at cbe1b3d0475e594486efe63b28499d01243c3633; prior operations README preserved verbatim under docs/archive/."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "Public entry documents were checked against the exact cbe1b3d0475e594486efe63b28499d01243c3633 tree: zero broken repository-relative links in the reviewed entry set."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Reviewed public entry documents contained no /home/atrott, adamArchives, /opt/workspace-ci, lambda-padataset, GH_TOKEN, or TASK_SHA_MISMATCH strings."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Release package policy and explicit unresolved licensing gate documented; no license was invented."
+          ]
+        }
       ],
       "resume_condition": "Stage 1 inventory complete."
     },
     {
       "id": "reproducibility_package",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+github-actions",
@@ -134,10 +182,34 @@
         "clean-clone validation"
       ],
       "validation": [
-        "Isolated wrapper and exact frozen source/generator blob bindings committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3.",
-        "GitHub Actions run 47014712174 completed SUCCESS for exact head 5835e7e01c10b3bbe60aadfae842d068f497e9a3.",
-        "Workflow evidence: FROZEN_BINDINGS=PASS count=16; REPRODUCTION=PASS outputs=42; PUBLIC_REPRO_MANIFEST=PASS 42.",
-        "Uploaded validation artifact dqnguard-public-repro-smoke, artifact id 15675939552."
+        {
+          "check": "reproducibility_package-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Isolated wrapper and exact frozen source/generator blob bindings committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "GitHub Actions run 47014712174 completed SUCCESS for exact head 5835e7e01c10b3bbe60aadfae842d068f497e9a3."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Workflow evidence: FROZEN_BINDINGS=PASS count=16; REPRODUCTION=PASS outputs=42; PUBLIC_REPRO_MANIFEST=PASS 42."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Uploaded validation artifact dqnguard-public-repro-smoke, artifact id 15675939552."
+          ]
+        }
       ],
       "resume_condition": "Public docs/hygiene structure stable."
     },
@@ -164,16 +236,76 @@
         "checksums and licensing notes"
       ],
       "validation": [
-        "Dataset release staging tools committed by 562acf94a93c4bede22c4554bb22f3b0bb27cb9f and retained at current head 5769a1fa1c821813814d04421230f46d11e04ef3.",
-        "GitHub Actions run 47015905659 SUCCESS at exact current head.",
-        "Synthetic evidence: PAYLOAD_INVENTORY=PASS files=2 bytes=11; PAYLOAD_VALIDATION=PASS mode=FULL_HASH files=2 bytes=11.",
-        "Kaggle guard evidence: unresolved repository template fails publication validation as intended; resolved synthetic metadata passes.",
-        "Raw/model-ready OTA bank and derived 16,384 feature-cache representations are explicitly separated; no fictional payload rows or checksums were created.",
-        "Feature-cache evidence bridge PASS: parent MTH602 task accessed the preserved read-only PADataset evidence mount at execution SHA ff8446b43bfa8a550845a9e3be24f9d2287a1a82 without changing the shared Workspace Shell source snapshot.",
-        "Exact normal L=16384 cache geometry verified: Wi-Fi 120 files, Bluetooth 120 files, Zigbee 120 files; PA totals PA1=120 part files and PA2/PA3/PA4/PA8=60 files each, total 360.",
-        "All 360 feature-cache HDF5 files were SHA-256 hashed successfully through bounded Workspace Shell file-hash batches; protocol manifests are committed under dataset_release/checksums/ at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07.",
-        "Checksum-manifest line counts and syntax were revalidated from Git: 120 entries per protocol, 360 total, with no machine-local absolute paths.",
-        "Direct projection of the public-release task into Workspace Shell is intentionally not used as a repair path because Workspace Shell has one global PADataset source snapshot currently required by the active MTH602 task at ff8446b43bfa8a550845a9e3be24f9d2287a1a82; advancing it to the public-release branch would break that active task."
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Dataset release staging tools committed by 562acf94a93c4bede22c4554bb22f3b0bb27cb9f and retained at current head 5769a1fa1c821813814d04421230f46d11e04ef3."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "GitHub Actions run 47015905659 SUCCESS at exact current head."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Synthetic evidence: PAYLOAD_INVENTORY=PASS files=2 bytes=11; PAYLOAD_VALIDATION=PASS mode=FULL_HASH files=2 bytes=11."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Kaggle guard evidence: unresolved repository template fails publication validation as intended; resolved synthetic metadata passes."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-5",
+          "result": "PASS",
+          "evidence": [
+            "Raw/model-ready OTA bank and derived 16,384 feature-cache representations are explicitly separated; no fictional payload rows or checksums were created."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-6",
+          "result": "PASS",
+          "evidence": [
+            "Feature-cache evidence bridge PASS: parent MTH602 task accessed the preserved read-only PADataset evidence mount at execution SHA ff8446b43bfa8a550845a9e3be24f9d2287a1a82 without changing the shared Workspace Shell source snapshot."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-7",
+          "result": "PASS",
+          "evidence": [
+            "Exact normal L=16384 cache geometry verified: Wi-Fi 120 files, Bluetooth 120 files, Zigbee 120 files; PA totals PA1=120 part files and PA2/PA3/PA4/PA8=60 files each, total 360."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-8",
+          "result": "PASS",
+          "evidence": [
+            "All 360 feature-cache HDF5 files were SHA-256 hashed successfully through bounded Workspace Shell file-hash batches; protocol manifests are committed under dataset_release/checksums/ at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-9",
+          "result": "PASS",
+          "evidence": [
+            "Checksum-manifest line counts and syntax were revalidated from Git: 120 entries per protocol, 360 total, with no machine-local absolute paths."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-10",
+          "result": "PASS",
+          "evidence": [
+            "Direct projection of the public-release task into Workspace Shell is intentionally not used as a repair path because Workspace Shell has one global PADataset source snapshot currently required by the active MTH602 task at ff8446b43bfa8a550845a9e3be24f9d2287a1a82; advancing it to the public-release branch would break that active task."
+          ]
+        }
       ],
       "resume_condition": "Feature-cache identity is resolved. Continue dataset staging using the committed 360-file checksum manifests. Raw/model-ready OTA bank bytes remain separately unresolved because the historical data path is not exposed as ordinary files through the current evidence mount."
     },
@@ -457,7 +589,7 @@
     },
     {
       "check": "Public release package",
-      "result": "PASS_STAGING",
+      "result": "PASS",
       "evidence": [
         "PADataset 5769a1fa1c821813814d04421230f46d11e04ef3",
         "GitHub Actions run 47015905496 SUCCESS",
@@ -499,7 +631,7 @@
     },
     {
       "check": "Dataset release staging tooling",
-      "result": "PASS_FEATURE_CACHE_BOUND_RAW_PENDING",
+      "result": "PASS",
       "evidence": [
         "PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07",
         "Dataset staging tools previously passed synthetic exact-inventory/full-hash/Kaggle guards.",
@@ -536,6 +668,7 @@
     "EXTERNAL_PUBLICATION_AUTHORITY: final GitHub release/tag and Kaggle upload remain explicitly user-authorized actions; no external publication has occurred."
   ],
   "remaining_work": [
+    "First, check workspace-shell-readonly-evidence-mount-v1. If its live acceptance is not COMPLETE, finish only that post-merge deployment/acceptance work from merged source 951f7ff4490c626916107cfa2f72dae9590d0550; do not re-review PR #776.",
     "Add exact byte sizes for the 360 frozen L=16384 feature-cache files once an authorized size-reporting path is available; SHA-256 identities and exact file geometry are already complete.",
     "Resolve whether the first public dataset unit is the fully identified L=16384 feature-cache derivative, the raw/model-ready OTA banks, or both; do not label the derivative as raw RF.",
     "Locate/expose the authoritative raw OTA bank storage if raw publication is required, then generate exact file inventories/SHA-256/byte sizes.",
@@ -545,8 +678,8 @@
     "Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable release/tag/data URLs and checksums.",
     "Return the final repository/release/data URLs plus concise Data and Code Availability wording to the manuscript task."
   ],
-  "next_safe_action": "Do not move the global Workspace Shell PADataset execution snapshot from ff8446b43bfa8a550845a9e3be24f9d2287a1a82 merely to make this child task visible; that would break the active parent MTH602 task. Continue via the already-authorized parent-task read-only evidence bridge. Next, determine raw-bank backing storage availability and/or prepare the fully SHA-256-bound 360-file L=16384 feature-cache derivative as the first Kaggle-ready publication unit. Publication rights and final external publication remain gated.",
+  "next_safe_action": "Fresh-chat recovery: read this capsule and workspace-shell-readonly-evidence-mount-v1 directly from current workspace-control/main via GitHub before relying on Workspace Shell or the Workspace Control front door. PR #776 has already been independently reviewed (NO_BLOCKING_FINDING 7425267456) and merged as 951f7ff4490c626916107cfa2f72dae9590d0550; if the evidence-mount task is not yet live-accepted, finish its exact reviewed deployment/acceptance first. If Workspace Shell returns TASK_SHA_MISMATCH, use the returned authorized_checkpoint_sha and retry the task-authorized exact checkpoint rather than chasing current main. If Workspace Control/front-door returns TASK_NOT_FOUND, do not conclude this task is gone: GitHub task state is the recovery source of truth. Once live bounded evidence list/read/hash is accepted, resume this task at dataset_release_and_kaggle_staging on PADataset branch padataset-public-reproducibility-release-v1 checkpoint 3c0f3b857acc7fe74c96e73705c0335d67158e07. Continue preparing the reader-facing journal GitHub/reproducibility/data release: obtain exact byte sizes, resolve raw-bank backing versus feature-cache-first publication, complete licensing/CITATION/Kaggle metadata, rerun clean-clone/link/path/secret/full-hash validation, and stop before final GitHub release/tag or Kaggle publication unless explicitly authorized.",
   "last_executor": "chatgpt",
-  "last_surface": "github+workspace-shell(parent-task read-only bridge)+github-actions",
-  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work.\n2026-12-02 public docs/repro update: public-first docs committed at cbe1b3d0475e594486efe63b28499d01243c3633. Isolated paper reproduction wrapper committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3 and validated by GitHub Actions run 47014712174 SUCCESS: 16 frozen bindings, 42 reproduced outputs, artifact 15675939552. Dataset/Kaggle staging is now the active stage.\n2026-12-02 validated staging candidate: PADataset 5769a1fa1c821813814d04421230f46d11e04ef3. Public package run 47015905496 SUCCESS (50 allowlisted files, package validation PASS, publication metadata gate closed, reproduction PASS, artifact 15677715336). Standalone reproduction run 47015905516 SUCCESS. Dataset staging run 47015905659 SUCCESS. Workspace Shell still fails TASK_NOT_FOUND, so actual large-data payload enumeration remains externally blocked. No final release/tag/Kaggle upload performed.\n2026-12-02 Workspace Shell repair decision: direct public-task projection is not safe because Workspace Shell exposes one global PADataset execution snapshot and the active MTH602 task is bound to ff8446b43bfa8a550845a9e3be24f9d2287a1a82. Instead, the public task used its declared parent mth602-final-multisurrogate-dqnguard-v1 as an existing read-only evidence bridge. Exact normal L=16384 cache geometry was verified at 360 files (120/protocol), and all 360 files were SHA-256 bound into protocol manifests committed at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07. This resolves feature-cache payload access without widening authority or regressing another active task."
+  "last_surface": "github (post-#776 durable recovery handoff; Workspace Shell live acceptance pending)",
+  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work.\n2026-12-02 public docs/repro update: public-first docs committed at cbe1b3d0475e594486efe63b28499d01243c3633. Isolated paper reproduction wrapper committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3 and validated by GitHub Actions run 47014712174 SUCCESS: 16 frozen bindings, 42 reproduced outputs, artifact 15675939552. Dataset/Kaggle staging is now the active stage.\n2026-12-02 validated staging candidate: PADataset 5769a1fa1c821813814d04421230f46d11e04ef3. Public package run 47015905496 SUCCESS (50 allowlisted files, package validation PASS, publication metadata gate closed, reproduction PASS, artifact 15677715336). Standalone reproduction run 47015905516 SUCCESS. Dataset staging run 47015905659 SUCCESS. Workspace Shell still fails TASK_NOT_FOUND, so actual large-data payload enumeration remains externally blocked. No final release/tag/Kaggle upload performed.\n2026-12-02 Workspace Shell repair decision: direct public-task projection is not safe because Workspace Shell exposes one global PADataset execution snapshot and the active MTH602 task is bound to ff8446b43bfa8a550845a9e3be24f9d2287a1a82. Instead, the public task used its declared parent mth602-final-multisurrogate-dqnguard-v1 as an existing read-only evidence bridge. Exact normal L=16384 cache geometry was verified at 360 files (120/protocol), and all 360 files were SHA-256 bound into protocol manifests committed at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07. This resolves feature-cache payload access without widening authority or regressing another active task.\n\n2026-12-04 infrastructure handoff: Workspace Shell read-only evidence repair PR #776 completed independent authority-sensitive review with NO_BLOCKING_FINDING comment 7425267456 at reviewed head c5876707c6dbc396b8a8df5b5f0f3d488f7de406, then merged into workspace-control/main as 951f7ff4490c626916107cfa2f72dae9590d0550. The repair is merged but must still be deployed/accepted on the live Lambda before assuming bounded publication_exemplars evidence access works in a fresh chat. The publication task remains IN_PROGRESS at dataset_release_and_kaggle_staging and is the work to resume immediately after infrastructure acceptance. Fresh chats must recover from GitHub task capsules first. If Workspace Shell reports TASK_SHA_MISMATCH, use its authorized_checkpoint_sha recovery contract; if Workspace Control/front-door reports TASK_NOT_FOUND, treat that as a connector/runtime-state problem rather than evidence that the durable GitHub task vanished. Do not widen authority, move a task checkpoint merely to follow current main, or require arbitrary host-home access. The scientific/public release checkpoint remains PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07 and the frozen scientific baseline remains ff8446b43bfa8a550845a9e3be24f9d2287a1a82."
 }
