@@ -1174,6 +1174,98 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 )
             self.assertFalse(job_root.exists())
 
+    def test_cleanup_state_nonzero_systemctl_show_fails_closed(self):
+        failed_show = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=1,
+            stdout="",
+            stderr="Failed to connect to bus: No medium found\n",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=failed_show):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("Failed to connect to bus", str(raised.exception))
+
+    def test_cleanup_state_malformed_show_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout="ActiveState=inactive\nControlGroup=\n",
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("omitted LoadState", str(raised.exception))
+
+    def test_cleanup_state_verified_collection_returns_collected(self):
+        collected = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout="LoadState=not-found\nActiveState=inactive\nControlGroup=\n",
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=collected):
+            self.assertEqual(
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                ),
+                "COLLECTED",
+            )
+
+    def test_cleanup_state_verified_inactive_empty_returns_empty(self):
+        inactive = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout="LoadState=loaded\nActiveState=inactive\nControlGroup=\n",
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=inactive):
+            self.assertEqual(
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                ),
+                "EMPTY",
+            )
+
+    def test_launch_failure_manager_unavailable_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            failed_show = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=1,
+                stdout="",
+                stderr="Failed to connect to bus: No medium found\n",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=failed_show):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("Failed to connect to bus", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
     def test_launch_failure_cleans_disposable_only_after_cgroup_cleanup(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -1289,6 +1381,9 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def cleanup_disposable_workspace(job_root, original_error=None):', source)
         self.assertIn('def grant_readonly_workspace_access(root, worker_gid):', source)
         self.assertIn('def run_worker_command(', source)
+        self.assertIn('"--property=LoadState"', source)
+        self.assertIn('"CGROUP_STATE_DISCOVERY_FAILED"', source)
+        self.assertIn('load_state == "not-found"', source)
         self.assertIn('read_only_workspace_path=None', source)
         self.assertIn('ReadOnlyPaths=', source)
         self.assertIn('ReadWritePaths=', source)
