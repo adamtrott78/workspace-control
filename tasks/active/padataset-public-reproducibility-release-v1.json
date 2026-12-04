@@ -84,10 +84,34 @@
         "risk/secret/path audit"
       ],
       "validation": [
-        "PADataset release branch lease verified at ff8446b43bfa8a550845a9e3be24f9d2287a1a82 before stage-1 mutation.",
-        "Exact baseline tree verified as 33e3a229c21a13c8ff8f7a133d5bed25646e7883.",
-        "Inventory, architecture recommendation, and security/portability audit committed together at ac3983ed82d83de5689826120d968fd8548947d0.",
-        "Recommended architecture: curated release-oriented surface inside PADataset with whitelist-based release packaging; no new repository by default."
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "PADataset release branch lease verified at ff8446b43bfa8a550845a9e3be24f9d2287a1a82 before stage-1 mutation."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "Exact baseline tree verified as 33e3a229c21a13c8ff8f7a133d5bed25646e7883."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Inventory, architecture recommendation, and security/portability audit committed together at ac3983ed82d83de5689826120d968fd8548947d0."
+          ]
+        },
+        {
+          "check": "public_surface_inventory_and_release_design-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Recommended architecture: curated release-oriented surface inside PADataset with whitelist-based release packaging; no new repository by default."
+          ]
+        }
       ],
       "resume_condition": null
     },
@@ -110,10 +134,34 @@
         "license/citation/dependency documentation"
       ],
       "validation": [
-        "Public-first README and navigation committed at cbe1b3d0475e594486efe63b28499d01243c3633; prior operations README preserved verbatim under docs/archive/.",
-        "Public entry documents were checked against the exact cbe1b3d0475e594486efe63b28499d01243c3633 tree: zero broken repository-relative links in the reviewed entry set.",
-        "Reviewed public entry documents contained no /home/atrott, adamArchives, /opt/workspace-ci, lambda-padataset, GH_TOKEN, or TASK_SHA_MISMATCH strings.",
-        "Release package policy and explicit unresolved licensing gate documented; no license was invented."
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Public-first README and navigation committed at cbe1b3d0475e594486efe63b28499d01243c3633; prior operations README preserved verbatim under docs/archive/."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "Public entry documents were checked against the exact cbe1b3d0475e594486efe63b28499d01243c3633 tree: zero broken repository-relative links in the reviewed entry set."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Reviewed public entry documents contained no /home/atrott, adamArchives, /opt/workspace-ci, lambda-padataset, GH_TOKEN, or TASK_SHA_MISMATCH strings."
+          ]
+        },
+        {
+          "check": "repository_hygiene_and_public_docs-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Release package policy and explicit unresolved licensing gate documented; no license was invented."
+          ]
+        }
       ],
       "resume_condition": "Stage 1 inventory complete."
     },
@@ -134,10 +182,34 @@
         "clean-clone validation"
       ],
       "validation": [
-        "Isolated wrapper and exact frozen source/generator blob bindings committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3.",
-        "GitHub Actions run 47014712174 completed SUCCESS for exact head 5835e7e01c10b3bbe60aadfae842d068f497e9a3.",
-        "Workflow evidence: FROZEN_BINDINGS=PASS count=16; REPRODUCTION=PASS outputs=42; PUBLIC_REPRO_MANIFEST=PASS 42.",
-        "Uploaded validation artifact dqnguard-public-repro-smoke, artifact id 15675939552."
+        {
+          "check": "reproducibility_package-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Isolated wrapper and exact frozen source/generator blob bindings committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "GitHub Actions run 47014712174 completed SUCCESS for exact head 5835e7e01c10b3bbe60aadfae842d068f497e9a3."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Workflow evidence: FROZEN_BINDINGS=PASS count=16; REPRODUCTION=PASS outputs=42; PUBLIC_REPRO_MANIFEST=PASS 42."
+          ]
+        },
+        {
+          "check": "reproducibility_package-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Uploaded validation artifact dqnguard-public-repro-smoke, artifact id 15675939552."
+          ]
+        }
       ],
       "resume_condition": "Public docs/hygiene structure stable."
     },
@@ -164,16 +236,76 @@
         "checksums and licensing notes"
       ],
       "validation": [
-        "Dataset release staging tools committed by 562acf94a93c4bede22c4554bb22f3b0bb27cb9f and retained at current head 5769a1fa1c821813814d04421230f46d11e04ef3.",
-        "GitHub Actions run 47015905659 SUCCESS at exact current head.",
-        "Synthetic evidence: PAYLOAD_INVENTORY=PASS files=2 bytes=11; PAYLOAD_VALIDATION=PASS mode=FULL_HASH files=2 bytes=11.",
-        "Kaggle guard evidence: unresolved repository template fails publication validation as intended; resolved synthetic metadata passes.",
-        "Raw/model-ready OTA bank and derived 16,384 feature-cache representations are explicitly separated; no fictional payload rows or checksums were created.",
-        "Feature-cache evidence bridge PASS: parent MTH602 task accessed the preserved read-only PADataset evidence mount at execution SHA ff8446b43bfa8a550845a9e3be24f9d2287a1a82 without changing the shared Workspace Shell source snapshot.",
-        "Exact normal L=16384 cache geometry verified: Wi-Fi 120 files, Bluetooth 120 files, Zigbee 120 files; PA totals PA1=120 part files and PA2/PA3/PA4/PA8=60 files each, total 360.",
-        "All 360 feature-cache HDF5 files were SHA-256 hashed successfully through bounded Workspace Shell file-hash batches; protocol manifests are committed under dataset_release/checksums/ at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07.",
-        "Checksum-manifest line counts and syntax were revalidated from Git: 120 entries per protocol, 360 total, with no machine-local absolute paths.",
-        "Direct projection of the public-release task into Workspace Shell is intentionally not used as a repair path because Workspace Shell has one global PADataset source snapshot currently required by the active MTH602 task at ff8446b43bfa8a550845a9e3be24f9d2287a1a82; advancing it to the public-release branch would break that active task."
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-1",
+          "result": "PASS",
+          "evidence": [
+            "Dataset release staging tools committed by 562acf94a93c4bede22c4554bb22f3b0bb27cb9f and retained at current head 5769a1fa1c821813814d04421230f46d11e04ef3."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-2",
+          "result": "PASS",
+          "evidence": [
+            "GitHub Actions run 47015905659 SUCCESS at exact current head."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-3",
+          "result": "PASS",
+          "evidence": [
+            "Synthetic evidence: PAYLOAD_INVENTORY=PASS files=2 bytes=11; PAYLOAD_VALIDATION=PASS mode=FULL_HASH files=2 bytes=11."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-4",
+          "result": "PASS",
+          "evidence": [
+            "Kaggle guard evidence: unresolved repository template fails publication validation as intended; resolved synthetic metadata passes."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-5",
+          "result": "PASS",
+          "evidence": [
+            "Raw/model-ready OTA bank and derived 16,384 feature-cache representations are explicitly separated; no fictional payload rows or checksums were created."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-6",
+          "result": "PASS",
+          "evidence": [
+            "Feature-cache evidence bridge PASS: parent MTH602 task accessed the preserved read-only PADataset evidence mount at execution SHA ff8446b43bfa8a550845a9e3be24f9d2287a1a82 without changing the shared Workspace Shell source snapshot."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-7",
+          "result": "PASS",
+          "evidence": [
+            "Exact normal L=16384 cache geometry verified: Wi-Fi 120 files, Bluetooth 120 files, Zigbee 120 files; PA totals PA1=120 part files and PA2/PA3/PA4/PA8=60 files each, total 360."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-8",
+          "result": "PASS",
+          "evidence": [
+            "All 360 feature-cache HDF5 files were SHA-256 hashed successfully through bounded Workspace Shell file-hash batches; protocol manifests are committed under dataset_release/checksums/ at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-9",
+          "result": "PASS",
+          "evidence": [
+            "Checksum-manifest line counts and syntax were revalidated from Git: 120 entries per protocol, 360 total, with no machine-local absolute paths."
+          ]
+        },
+        {
+          "check": "dataset_release_and_kaggle_staging-evidence-10",
+          "result": "PASS",
+          "evidence": [
+            "Direct projection of the public-release task into Workspace Shell is intentionally not used as a repair path because Workspace Shell has one global PADataset source snapshot currently required by the active MTH602 task at ff8446b43bfa8a550845a9e3be24f9d2287a1a82; advancing it to the public-release branch would break that active task."
+          ]
+        }
       ],
       "resume_condition": "Feature-cache identity is resolved. Continue dataset staging using the committed 360-file checksum manifests. Raw/model-ready OTA bank bytes remain separately unresolved because the historical data path is not exposed as ordinary files through the current evidence mount."
     },
