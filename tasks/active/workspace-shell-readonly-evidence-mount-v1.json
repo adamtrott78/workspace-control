@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator request in current ChatGPT conversation",
-  "current_stage": "implementation_and_validation",
+  "current_stage": "independent_review_and_live_acceptance",
   "acceptance_criteria": [
     "file-list, file-read, and file-hash can access PADataset evidence through the existing read-only evidence root.",
     "Exact candidate materializations remain unmodified and read-only.",
@@ -28,7 +28,7 @@
       "base_sha": "66688ac33cba22a31189d8c9e8ce45471160c79f",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "66688ac33cba22a31189d8c9e8ce45471160c79f",
+        "checkpoint_sha": "951f7ff4490c626916107cfa2f72dae9590d0550",
         "verified": true
       },
       "local": null,
@@ -43,7 +43,7 @@
   "stages": [
     {
       "id": "implementation_and_validation",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github",
@@ -55,25 +55,36 @@
         "Disposable per-job workspace for read-only evidence profiles.",
         "Regression coverage for mountpoint creation without mutating exact candidate source."
       ],
-      "validation": [],
+      "validation": [
+        "Exact reviewed implementation head c5876707c6dbc396b8a8df5b5f0f3d488f7de406, tree a5ac2ee005f2c9b1f9e0480c26fd60a43b9b6975.",
+        "Hosted exact-head validation run 47432206523, job 145388114771: SUCCESS.",
+        "Independent authority-sensitive disposition 7425267456: NO_BLOCKING_FINDING.",
+        "PR #776 merged by merge commit 951f7ff4490c626916107cfa2f72dae9590d0550; reviewed head preserved as second parent."
+      ],
       "resume_condition": null
     },
     {
       "id": "independent_review_and_live_acceptance",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "independent-reviewer+operator",
-      "selected_executor": null,
+      "selected_executor": "operator+chatgpt",
       "selected_surface": "github+human-terminal+chatgpt-connectors",
       "inputs": [
-        "exact-head validated implementation"
+        "Merged reviewed source workspace-control@951f7ff4490c626916107cfa2f72dae9590d0550",
+        "Reviewed head c5876707c6dbc396b8a8df5b5f0f3d488f7de406",
+        "Independent NO_BLOCKING_FINDING disposition 7425267456",
+        "Live Workspace Shell host currently requires post-merge runtime acceptance."
       ],
       "outputs": [
         "NO_BLOCKING_FINDING or actionable blockers",
         "reviewed launcher deployment",
         "live exemplar list/read/hash acceptance"
       ],
-      "validation": [],
-      "resume_condition": "Exact-head validation passes."
+      "validation": [
+        "Independent review gate satisfied before merge.",
+        "Merge commit 951f7ff4490c626916107cfa2f72dae9590d0550 preserves reviewed head as second parent."
+      ],
+      "resume_condition": "Merged reviewed source is available on workspace-control/main; proceed only with live deployment/acceptance of the exact reviewed launcher behavior."
     }
   ],
   "checkpoints": [],
@@ -81,14 +92,15 @@
   "validation": [],
   "blockers": [],
   "remaining_work": [
-    "Validate exact implementation head.",
-    "Obtain fresh independent authority-sensitive review.",
-    "Deploy only the reviewed job_launcher.py runtime blob.",
-    "Prove live file-list can enumerate publication_exemplars and VeriFi page PNGs.",
-    "Prove file-read/file-hash can inspect bounded exemplar evidence."
+    "Deploy the reviewed Workspace Shell launcher behavior from merged source 951f7ff4490c626916107cfa2f72dae9590d0550 to the live Lambda using the legitimate operator-side runtime update path; do not substitute a later unreviewed launcher blob.",
+    "Verify Workspace Shell services/health after deployment and confirm the installed launcher/runtime binding before functional acceptance.",
+    "Prove live read-only file-list can enumerate PADataset/local_artifacts/publication_exemplars and at least one known page-render subtree without EVIDENCE_MOUNTPOINT_MISSING.",
+    "Prove live read-only file-read and file-hash can inspect bounded exemplar evidence through the existing PADataset evidence root.",
+    "Record exact live receipts/runtime evidence in this capsule; if all acceptance checks pass, mark this infrastructure task COMPLETE.",
+    "Immediately hand control back to padataset-public-reproducibility-release-v1 and continue the reader-facing GitHub/dataset-release work."
   ],
-  "next_safe_action": "Validate the implementation and request fresh independent authority-sensitive review. Do not deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Fresh-chat recovery and post-merge live acceptance: first read this capsule from current workspace-control/main via GitHub. PR #776 is already independently reviewed and merged; do NOT re-review or reimplement it. Treat workspace-control@951f7ff4490c626916107cfa2f72dae9590d0550 as the exact merged repair source for this task. Deploy only the reviewed launcher behavior to the live Workspace Shell host using the legitimate operator/runtime update path, then prove bounded publication_exemplars list/read/hash access. If Workspace Shell returns TASK_SHA_MISMATCH, do not manually chase current main: use the authorized_checkpoint_sha recovery value (this capsule currently authorizes 951f7ff4490c626916107cfa2f72dae9590d0550) and retry the exact authorized checkpoint. If Workspace Control/front-door returns TASK_NOT_FOUND, do not conclude the durable task is absent; read the GitHub capsule directly and continue through GitHub plus Workspace Shell using the exact task ID/checkpoint. Fail closed on any other authority/provenance mismatch. After live acceptance passes, mark this task complete and resume padataset-public-reproducibility-release-v1.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "The exemplar corpus was moved from ~/publication-exemplars-incoming into ~/adamArchives/Adam/varMax/PADataset/local_artifacts/publication_exemplars, which is Git-ignored and lies inside the existing PADataset evidence source. The remaining failure is launcher mechanics: read-only profiles currently use the immutable candidate tree directly, which lacks local_artifacts/evidence, causing EVIDENCE_MOUNTPOINT_MISSING before Bubblewrap can bind the authorized evidence root.\n\nRebased integration on current main e39e7b3239fa0d35596ebdcb0117e504d798b863 after review automation exposed concurrent DQNGuard task drift as an unintended PR path. Only the four intended evidence-mount repair files are carried forward; concurrent DQNGuard and Instant-runtime task state is inherited unchanged from current main.\n\nIndependent review 7399321047 returned BLOCKING_FINDINGS. Corrective head separates disposable-copy lifecycle from write authorization: read-only evidence workspaces remain root-owned/worker-group-readable, receive systemd ReadOnlyPaths rather than ReadWritePaths, while writable profiles retain explicit ReadWritePaths. Preparation and launch failure paths now remove the specific per-job disposable directory only after safe setup failure or confirmed cgroup termination; cleanup failures preserve the original failure code and report cleanup evidence. Stage status corrected from unsupported PENDING to schema-supported PLANNED.\n\nFinal rebase onto current main 66688ac33cba22a31189d8c9e8ce45471160c79f before replacement review; only the four intended evidence-mount repair files are carried forward. The concurrent DQNGuard task changes on main are inherited unchanged.\n\nIndependent re-review 7400147430 confirmed prior blockers 1 and 2 resolved and narrowed blocker 3 to fail-closed cgroup discovery. Corrective source now treats only a successful, well-formed systemctl show with explicit LoadState=not-found as collected; nonzero, malformed, missing, or unsupported state discovery raises CGROUP_STATE_DISCOVERY_FAILED. Regression coverage exercises actual cleanup_state and run_worker_command manager-unavailable paths, verifies workspace retention/original launch error preservation, and separately verifies collected and inactive-empty outcomes.\n\nIndependent re-review 7422196226 confirmed the nonzero discovery fix but found incomplete/contradictory successful output could still be accepted as collection. Corrective source now requires exactly one LoadState, ActiveState, and ControlGroup before interpretation; rejects unknown/duplicate/missing/malformed records; requires not-found/inactive/empty for verified collection; and normalizes systemctl invocation TimeoutExpired/OSError to CGROUP_STATE_DISCOVERY_FAILED. Actual cleanup_state and run_worker_command regressions cover incomplete not-found, contradictory collection, duplicate fields, invocation exceptions, verified collection, and launch-failure workspace retention/original error preservation.\n\nIndependent re-review 7423588811 confirmed complete not-found validation but found loaded-state semantic values insufficiently constrained. Corrective source now recognizes a bounded systemd ActiveState set and requires any nonempty loaded-unit ControlGroup to be an absolute, normalized, non-root path resolving strictly beneath /sys/fs/cgroup; relative, root, non-normalized/traversal, and unsupported ActiveState values fail as CGROUP_STATE_DISCOVERY_FAILED before cleanup can return EMPTY. Actual cleanup_state and run_worker_command regressions cover the reviewer's relative-ControlGroup counterexample, malformed paths, unsupported active state, original launch-error preservation, and workspace retention.\n\nIndependent re-review 7425035331 confirmed loaded-state semantic path validation but found Python text-mode universal newline conversion and splitlines() could normalize malformed CR/extra-LF framing before validation. Corrective source now captures systemctl stdout/stderr as raw bytes (text=False), requires byte streams, rejects raw CR/NUL before decoding, requires one canonical final LF and exactly three nonempty LF-delimited records, strictly decodes UTF-8, and only then parses the exact three unique properties. Actual cleanup_state regressions cover raw CR, extra LF, invalid UTF-8, no cgroup path processing/signaling on framing failure, and run_worker_command launch-failure retention/original error preservation for both CR and extra-LF malformed responses."
+  "notes": "The exemplar corpus was moved from ~/publication-exemplars-incoming into ~/adamArchives/Adam/varMax/PADataset/local_artifacts/publication_exemplars, which is Git-ignored and lies inside the existing PADataset evidence source. The remaining failure is launcher mechanics: read-only profiles currently use the immutable candidate tree directly, which lacks local_artifacts/evidence, causing EVIDENCE_MOUNTPOINT_MISSING before Bubblewrap can bind the authorized evidence root.\n\nRebased integration on current main e39e7b3239fa0d35596ebdcb0117e504d798b863 after review automation exposed concurrent DQNGuard task drift as an unintended PR path. Only the four intended evidence-mount repair files are carried forward; concurrent DQNGuard and Instant-runtime task state is inherited unchanged from current main.\n\nIndependent review 7399321047 returned BLOCKING_FINDINGS. Corrective head separates disposable-copy lifecycle from write authorization: read-only evidence workspaces remain root-owned/worker-group-readable, receive systemd ReadOnlyPaths rather than ReadWritePaths, while writable profiles retain explicit ReadWritePaths. Preparation and launch failure paths now remove the specific per-job disposable directory only after safe setup failure or confirmed cgroup termination; cleanup failures preserve the original failure code and report cleanup evidence. Stage status corrected from unsupported PENDING to schema-supported PLANNED.\n\nFinal rebase onto current main 66688ac33cba22a31189d8c9e8ce45471160c79f before replacement review; only the four intended evidence-mount repair files are carried forward. The concurrent DQNGuard task changes on main are inherited unchanged.\n\nIndependent re-review 7400147430 confirmed prior blockers 1 and 2 resolved and narrowed blocker 3 to fail-closed cgroup discovery. Corrective source now treats only a successful, well-formed systemctl show with explicit LoadState=not-found as collected; nonzero, malformed, missing, or unsupported state discovery raises CGROUP_STATE_DISCOVERY_FAILED. Regression coverage exercises actual cleanup_state and run_worker_command manager-unavailable paths, verifies workspace retention/original launch error preservation, and separately verifies collected and inactive-empty outcomes.\n\nIndependent re-review 7422196226 confirmed the nonzero discovery fix but found incomplete/contradictory successful output could still be accepted as collection. Corrective source now requires exactly one LoadState, ActiveState, and ControlGroup before interpretation; rejects unknown/duplicate/missing/malformed records; requires not-found/inactive/empty for verified collection; and normalizes systemctl invocation TimeoutExpired/OSError to CGROUP_STATE_DISCOVERY_FAILED. Actual cleanup_state and run_worker_command regressions cover incomplete not-found, contradictory collection, duplicate fields, invocation exceptions, verified collection, and launch-failure workspace retention/original error preservation.\n\nIndependent re-review 7423588811 confirmed complete not-found validation but found loaded-state semantic values insufficiently constrained. Corrective source now recognizes a bounded systemd ActiveState set and requires any nonempty loaded-unit ControlGroup to be an absolute, normalized, non-root path resolving strictly beneath /sys/fs/cgroup; relative, root, non-normalized/traversal, and unsupported ActiveState values fail as CGROUP_STATE_DISCOVERY_FAILED before cleanup can return EMPTY. Actual cleanup_state and run_worker_command regressions cover the reviewer's relative-ControlGroup counterexample, malformed paths, unsupported active state, original launch-error preservation, and workspace retention.\n\nIndependent re-review 7425035331 confirmed loaded-state semantic path validation but found Python text-mode universal newline conversion and splitlines() could normalize malformed CR/extra-LF framing before validation. Corrective source now captures systemctl stdout/stderr as raw bytes (text=False), requires byte streams, rejects raw CR/NUL before decoding, requires one canonical final LF and exactly three nonempty LF-delimited records, strictly decodes UTF-8, and only then parses the exact three unique properties. Actual cleanup_state regressions cover raw CR, extra LF, invalid UTF-8, no cgroup path processing/signaling on framing failure, and run_worker_command launch-failure retention/original error preservation for both CR and extra-LF malformed responses.\n\n2026-12-04 post-review/merge transition: independent authority-sensitive review comment 7425267456 returned NO_BLOCKING_FINDING for exact head c5876707c6dbc396b8a8df5b5f0f3d488f7de406. Hosted exact-head validation run 47432206523 / job 145388114771 succeeded. PR #776 was merged with expected-head protection as merge commit 951f7ff4490c626916107cfa2f72dae9590d0550; the reviewed head is the second parent. The implementation/review stage is complete. Remaining work is live deployment and acceptance only. Fresh-chat recovery must not depend on Workspace Control front-door or Workspace Shell automatically following current main: read this GitHub capsule first; if Workspace Shell reports TASK_SHA_MISMATCH, use authorized_checkpoint_sha recovery rather than weakening the exact checkpoint gate; if the front door reports TASK_NOT_FOUND, use GitHub task state as durable authority and continue with the exact task ID/checkpoint. Chat changes do not authorize moving heads or widening paths."
 }
