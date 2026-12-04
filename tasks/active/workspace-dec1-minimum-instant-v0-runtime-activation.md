@@ -490,3 +490,10 @@ Run only the reviewed source-only Windows path:
 `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b -VerifySourceOnly`
 
 Require exact source and frontend blob plus `WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS`. This exits before backend contact/frontend startup. Do not run ordinary `wop-live` and do not start a new Lambda attempt yet.
+
+
+## 2026-12-04 second repaired live attempt authorized
+
+`AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_SECOND_LIVE_ATTEMPT source=workspace-control@43b52a791dd0cf1c6d64cf0ae55306d070ad374b tree=573396479e017dc142d3d4bb22f8debfe88df0b8 harness=c3b8213a83e36da760ec8bec839081af4246f384 artifact_sha256=6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f ONE_BOUNDED_ATTEMPT WINDOWS_PREVERIFIED`
+
+Windows source-only verification already passed exact source, wrapper, repaired frontend, and isolated-source checks. Start the Lambda artifact exactly once; when REMOTE_READY appears, immediately run ordinary `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b` and wait for `WOP_LIVE_ONLINE=PASS` before one human submission.
