@@ -36,7 +36,7 @@
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
         "branch": "padataset-public-reproducibility-release-v1",
-        "checkpoint_sha": "3c0f3b857acc7fe74c96e73705c0335d67158e07",
+        "checkpoint_sha": "5f8a62807af6341339207df17e563ef9cbf5b2d0",
         "verified": true
       },
       "local": null,
@@ -406,6 +406,17 @@
         "Evidence was read through the existing parent-task Workspace Shell authority; the shared PADataset execution snapshot was not moved.",
         "No scientific values or cache bytes were mutated."
       ]
+    },
+    {
+      "id": "feature-cache-size-reporter-bound-2026-12-04",
+      "kind": "git_commit",
+      "identity": "5f8a62807af6341339207df17e563ef9cbf5b2d0",
+      "required_for_resume": true,
+      "evidence": [
+        "Adds scripts/public_release/report_feature_cache_sizes.py only to the PADataset public-release branch.",
+        "Helper is stdlib-only, reads one frozen 120-entry checksum manifest, stats only the normal L=16384 cache under the existing read-only evidence mount, rejects symlinks/non-regular files, and emits protocol/bytes/sha256/filename.",
+        "No scientific values, cache bytes, checksum manifests, or STFT-track derivative are mutated."
+      ]
     }
   ],
   "artifacts": [
@@ -577,6 +588,18 @@
         "Git blob 55e4311640ed8d65a33c7ac42bf3fa701ab217ad",
         "PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07"
       ]
+    },
+    {
+      "path": "PADataset:scripts/public_release/report_feature_cache_sizes.py",
+      "state": "ACTIVE",
+      "role": "bounded exact byte-size reporter for frozen normal L=16384 feature-cache derivative",
+      "origin": "PADataset",
+      "persistence": "Git",
+      "regeneration": null,
+      "review_requirement": "Run read-only through Workspace Shell against the exact task checkpoint and compare emitted SHA-256 values to the committed manifests before promoting size manifests.",
+      "evidence": [
+        "PADataset 5f8a62807af6341339207df17e563ef9cbf5b2d0"
+      ]
     }
   ],
   "validation": [
@@ -660,6 +683,14 @@
         "Zigbee checksum manifest: 120 entries, blob 55e4311640ed8d65a33c7ac42bf3fa701ab217ad.",
         "All hashing executed read-only through parent task mth602-final-multisurrogate-dqnguard-v1 at PADataset execution SHA ff8446b43bfa8a550845a9e3be24f9d2287a1a82."
       ]
+    },
+    {
+      "check": "Feature-cache byte-size reporting path",
+      "result": "NOT_RUN",
+      "evidence": [
+        "Bounded reporter committed at PADataset 5f8a62807af6341339207df17e563ef9cbf5b2d0 and exact task checkpoint advanced for fail-closed Workspace Shell execution.",
+        "Live size enumeration remains the immediate next action."
+      ]
     }
   ],
   "blockers": [
@@ -678,8 +709,8 @@
     "Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable release/tag/data URLs and checksums.",
     "Return the final repository/release/data URLs plus concise Data and Code Availability wording to the manuscript task."
   ],
-  "next_safe_action": "Fresh-chat recovery: read this capsule and workspace-shell-readonly-evidence-mount-v1 directly from current workspace-control/main via GitHub before relying on Workspace Shell or the Workspace Control front door. PR #776 has already been independently reviewed (NO_BLOCKING_FINDING 7425267456) and merged as 951f7ff4490c626916107cfa2f72dae9590d0550; if the evidence-mount task is not yet live-accepted, finish its exact reviewed deployment/acceptance first. If Workspace Shell returns TASK_SHA_MISMATCH, use the returned authorized_checkpoint_sha and retry the task-authorized exact checkpoint rather than chasing current main. If Workspace Control/front-door returns TASK_NOT_FOUND, do not conclude this task is gone: GitHub task state is the recovery source of truth. Once live bounded evidence list/read/hash is accepted, resume this task at dataset_release_and_kaggle_staging on PADataset branch padataset-public-reproducibility-release-v1 checkpoint 3c0f3b857acc7fe74c96e73705c0335d67158e07. Continue preparing the reader-facing journal GitHub/reproducibility/data release: obtain exact byte sizes, resolve raw-bank backing versus feature-cache-first publication, complete licensing/CITATION/Kaggle metadata, rerun clean-clone/link/path/secret/full-hash validation, and stop before final GitHub release/tag or Kaggle publication unless explicitly authorized.",
+  "next_safe_action": "Run scripts/public_release/report_feature_cache_sizes.py through Workspace Shell research-bounded at exact PADataset checkpoint 5f8a62807af6341339207df17e563ef9cbf5b2d0 for wifi, bluetooth, and zigbee. Verify 120 rows/protocol, exact SHA-256 agreement with the committed manifests, and capture exact byte sizes/totals. Then promote deterministic size manifests into dataset_release, decide feature-cache-first versus raw+derivative publication from exact evidence, and continue licensing/CITATION/Kaggle staging without final external publication.",
   "last_executor": "chatgpt",
-  "last_surface": "github (post-#776 durable recovery handoff; Workspace Shell live acceptance pending)",
-  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work.\n2026-12-02 public docs/repro update: public-first docs committed at cbe1b3d0475e594486efe63b28499d01243c3633. Isolated paper reproduction wrapper committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3 and validated by GitHub Actions run 47014712174 SUCCESS: 16 frozen bindings, 42 reproduced outputs, artifact 15675939552. Dataset/Kaggle staging is now the active stage.\n2026-12-02 validated staging candidate: PADataset 5769a1fa1c821813814d04421230f46d11e04ef3. Public package run 47015905496 SUCCESS (50 allowlisted files, package validation PASS, publication metadata gate closed, reproduction PASS, artifact 15677715336). Standalone reproduction run 47015905516 SUCCESS. Dataset staging run 47015905659 SUCCESS. Workspace Shell still fails TASK_NOT_FOUND, so actual large-data payload enumeration remains externally blocked. No final release/tag/Kaggle upload performed.\n2026-12-02 Workspace Shell repair decision: direct public-task projection is not safe because Workspace Shell exposes one global PADataset execution snapshot and the active MTH602 task is bound to ff8446b43bfa8a550845a9e3be24f9d2287a1a82. Instead, the public task used its declared parent mth602-final-multisurrogate-dqnguard-v1 as an existing read-only evidence bridge. Exact normal L=16384 cache geometry was verified at 360 files (120/protocol), and all 360 files were SHA-256 bound into protocol manifests committed at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07. This resolves feature-cache payload access without widening authority or regressing another active task.\n\n2026-12-04 infrastructure handoff: Workspace Shell read-only evidence repair PR #776 completed independent authority-sensitive review with NO_BLOCKING_FINDING comment 7425267456 at reviewed head c5876707c6dbc396b8a8df5b5f0f3d488f7de406, then merged into workspace-control/main as 951f7ff4490c626916107cfa2f72dae9590d0550. The repair is merged but must still be deployed/accepted on the live Lambda before assuming bounded publication_exemplars evidence access works in a fresh chat. The publication task remains IN_PROGRESS at dataset_release_and_kaggle_staging and is the work to resume immediately after infrastructure acceptance. Fresh chats must recover from GitHub task capsules first. If Workspace Shell reports TASK_SHA_MISMATCH, use its authorized_checkpoint_sha recovery contract; if Workspace Control/front-door reports TASK_NOT_FOUND, treat that as a connector/runtime-state problem rather than evidence that the durable GitHub task vanished. Do not widen authority, move a task checkpoint merely to follow current main, or require arbitrary host-home access. The scientific/public release checkpoint remains PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07 and the frozen scientific baseline remains ff8446b43bfa8a550845a9e3be24f9d2287a1a82."
+  "last_surface": "github+workspace-shell",
+  "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work.\n2026-12-02 public docs/repro update: public-first docs committed at cbe1b3d0475e594486efe63b28499d01243c3633. Isolated paper reproduction wrapper committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3 and validated by GitHub Actions run 47014712174 SUCCESS: 16 frozen bindings, 42 reproduced outputs, artifact 15675939552. Dataset/Kaggle staging is now the active stage.\n2026-12-02 validated staging candidate: PADataset 5769a1fa1c821813814d04421230f46d11e04ef3. Public package run 47015905496 SUCCESS (50 allowlisted files, package validation PASS, publication metadata gate closed, reproduction PASS, artifact 15677715336). Standalone reproduction run 47015905516 SUCCESS. Dataset staging run 47015905659 SUCCESS. Workspace Shell still fails TASK_NOT_FOUND, so actual large-data payload enumeration remains externally blocked. No final release/tag/Kaggle upload performed.\n2026-12-02 Workspace Shell repair decision: direct public-task projection is not safe because Workspace Shell exposes one global PADataset execution snapshot and the active MTH602 task is bound to ff8446b43bfa8a550845a9e3be24f9d2287a1a82. Instead, the public task used its declared parent mth602-final-multisurrogate-dqnguard-v1 as an existing read-only evidence bridge. Exact normal L=16384 cache geometry was verified at 360 files (120/protocol), and all 360 files were SHA-256 bound into protocol manifests committed at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07. This resolves feature-cache payload access without widening authority or regressing another active task.\n\n2026-12-04 infrastructure handoff: Workspace Shell read-only evidence repair PR #776 completed independent authority-sensitive review with NO_BLOCKING_FINDING comment 7425267456 at reviewed head c5876707c6dbc396b8a8df5b5f0f3d488f7de406, then merged into workspace-control/main as 951f7ff4490c626916107cfa2f72dae9590d0550. The repair is merged but must still be deployed/accepted on the live Lambda before assuming bounded publication_exemplars evidence access works in a fresh chat. The publication task remains IN_PROGRESS at dataset_release_and_kaggle_staging and is the work to resume immediately after infrastructure acceptance. Fresh chats must recover from GitHub task capsules first. If Workspace Shell reports TASK_SHA_MISMATCH, use its authorized_checkpoint_sha recovery contract; if Workspace Control/front-door reports TASK_NOT_FOUND, treat that as a connector/runtime-state problem rather than evidence that the durable GitHub task vanished. Do not widen authority, move a task checkpoint merely to follow current main, or require arbitrary host-home access. The scientific/public release checkpoint remains PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07 and the frozen scientific baseline remains ff8446b43bfa8a550845a9e3be24f9d2287a1a82.\n\n2026-12-04 post-infrastructure continuation: Workspace Shell read-only evidence mount repair is live accepted and complete. The public-release task now directly executes at exact task checkpoints. Added bounded size reporter scripts/public_release/report_feature_cache_sizes.py at PADataset 5f8a62807af6341339207df17e563ef9cbf5b2d0; it targets only the normal L=16384 cache root and uses the existing frozen checksum manifests. Immediate next action is read-only execution for all three protocols and promotion of exact byte-size manifests."
 }
