@@ -181,18 +181,7 @@ cfg = {
     "frontend_gid": int(frontend["frontend_gid"]),
     "worker_gid": int(launcher["worker_gid"]),
     "authority_branch": "main",
-    "sources": {
-        "workspace-control": {
-            "repository": "adamtrott78/workspace-control",
-            "transport": "public_https",
-            "url": "https://github.com/adamtrott78/workspace-control.git",
-        },
-        "PADataset": {
-            "repository": "adamtrott78/PADataset",
-            "transport": "public_https",
-            "url": "https://github.com/adamtrott78/PADataset.git",
-        },
-    },
+    "trusted_repository_registry": "/etc/workspace-shell/trusted-repositories.v1.json",
 }
 payload = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
 flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
@@ -427,6 +416,7 @@ sudo chmod -R go-w "$RUNTIME_PLUGIN"
 echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 
 sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
+sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json
 sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
 sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
 install_candidate_materializer_config
@@ -439,6 +429,7 @@ from pathlib import Path
 frontend = Path("/etc/workspace-shell/frontend.json")
 fdata = json.loads(frontend.read_text())
 fdata["authority_resolver_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+fdata["trusted_repository_registry"] = "/etc/workspace-shell/trusted-repositories.v1.json"
 ftmp = frontend.with_suffix(frontend.suffix + ".tmp")
 ftmp.write_text(json.dumps(fdata, indent=2) + "\n")
 ftmp.chmod(0o640)
@@ -452,6 +443,7 @@ roots["PADataset"] = "/srv/workspace-shell/PADataset"
 evidence = data.setdefault("evidence_roots", {})
 evidence["PADataset"] = "/srv/workspace-shell/PADataset-evidence"
 data["candidate_materializer_socket"] = "/run/workspace-shell-control/candidate-materializer.sock"
+data["trusted_repository_registry"] = "/etc/workspace-shell/trusted-repositories.v1.json"
 data["candidate_store_root"] = "/var/lib/workspace-shell/candidates"
 tmp = launcher.with_suffix(launcher.suffix + ".tmp")
 tmp.write_text(json.dumps(data, indent=2) + "\n")
