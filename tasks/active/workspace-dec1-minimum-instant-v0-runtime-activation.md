@@ -306,3 +306,23 @@ Not yet observed:
 - `WOP_LIVE_ONLINE=PASS`
 
 A Ctrl+Space press before online had no effect and produced no worker submission. Diagnose the current Windows process/runtime state read-only; do not press the hotkey again or start a second wop-live instance yet.
+
+
+## 2026-12-04 Windows frontend start failure — exact root cause
+
+This was **not A7**. The live checkout remained the accepted-successor source `4ff562913b5fbfccf6a2c61db43a94440ce70367` with frontend blob `ebaeec...`.
+
+The frontend failed before hotkey registration because `Ensure-WebExt` let native `npm install` stdout escape into the PowerShell function output stream. Therefore `$webExt = Ensure-WebExt ...` captured npm output plus the intended path, and nested `Split-Path` failed at line 462.
+
+No `WOP_LIVE_ONLINE=PASS`, hotkey registration, clipboard delivery, Enter, or worker submission occurred.
+
+### Repair PR
+
+- PR: **#775**
+- head: `deca8b9e4e28555338b669c0f9c09bf5d07264f5`
+- new frontend blob: `64edc1e446d185a969c3dc055cadbd77acc79613`
+- changed paths: 2
+- UX behavior unchanged; historical A7 not reintroduced
+- executable regression added for noisy npm output
+
+Because frontend bytes changed, PR #775 requires validation + fresh authority-sensitive review and a new exact source/harness binding before another live activation.
