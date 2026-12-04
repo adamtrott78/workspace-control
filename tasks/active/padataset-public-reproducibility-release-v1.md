@@ -3,7 +3,7 @@
 
 Authoritative capsule: `tasks/active/padataset-public-reproducibility-release-v1.json`.
 
-If this view disagrees with the JSON capsule or exact verified GitHub/runtime evidence, trust the capsule plus verified evidence.
+If this view disagrees with the JSON capsule or exact verified Git/runtime evidence, trust the capsule plus verified evidence.
 
 ## Current state
 
@@ -11,42 +11,62 @@ If this view disagrees with the JSON capsule or exact verified GitHub/runtime ev
 - Status: `IN_PROGRESS`
 - Stage: `dataset_release_and_kaggle_staging`
 - PADataset release branch: `padataset-public-reproducibility-release-v1`
-- Current release checkpoint: `3c0f3b857acc7fe74c96e73705c0335d67158e07`
-- Frozen scientific baseline / live shared Shell PADataset source: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
+- Current PADataset release checkpoint: `3c0f3b857acc7fe74c96e73705c0335d67158e07`
+- Frozen scientific baseline: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
 
-## Workspace Shell repair decision
+This is the actual journal-publication repository/reproducibility task. Infrastructure repair is only a temporary prerequisite.
 
-Do **not** move the shared Workspace Shell PADataset execution snapshot to the public-release branch merely to make this child task directly visible. The live Shell has one PADataset execution source and the active MTH602 parent task is still correctly bound to `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`; moving that global source would regress the active task.
+## Infrastructure state to check first
 
-Instead, use the declared parent task `mth602-final-multisurrogate-dqnguard-v1` as the already-authorized **read-only evidence bridge** for preserved local research bytes. This bridge has been validated live.
+Workspace Shell read-only evidence repair PR #776 has already passed independent authority-sensitive review and was merged.
 
-## Frozen feature-cache identity
+- reviewed head: `c5876707c6dbc396b8a8df5b5f0f3d488f7de406`
+- disposition: `NO_BLOCKING_FINDING`, comment `7425267456`
+- merged source: `951f7ff4490c626916107cfa2f72dae9590d0550`
+- infrastructure task: `workspace-shell-readonly-evidence-mount-v1`
 
-The normal `L=16384` DQNGuard cache has exactly **360 HDF5 files**:
+Do **not** re-review or recreate #776.
 
-- Wi-Fi: 120
-- Bluetooth: 120
-- Zigbee: 120
+Read the infrastructure task first. If live deployment/acceptance is still incomplete, finish that exact post-merge step and then return here immediately.
 
-Per protocol: 40 PA1 part files plus 20 each for PA2, PA3, PA4, and PA8.
+## Fresh-chat recovery contract
 
-All 360 files have been SHA-256 hashed through bounded Workspace Shell `file-hash` under parent-task authority.
+Do not assume Workspace Shell or the Workspace Control front door will behave correctly merely because you changed chats.
 
-Committed manifests:
+Always start from GitHub:
 
-- `dataset_release/checksums/feature_cache_16384_wifi.sha256` — 120 entries
-- `dataset_release/checksums/feature_cache_16384_bluetooth.sha256` — 120 entries
-- `dataset_release/checksums/feature_cache_16384_zigbee.sha256` — 120 entries
+1. read the current `workspace-control/main`;
+2. read this JSON capsule;
+3. read `workspace-shell-readonly-evidence-mount-v1.json`;
+4. verify the current PADataset release branch/checkpoint before mutation.
 
-No machine-local absolute paths are present in those manifests.
+If Workspace Shell returns `TASK_SHA_MISMATCH`, use the returned `authorized_checkpoint_sha` and retry that exact checkpoint. Do not update a checkpoint just to follow current `main`.
 
-## Remaining blockers
+If Workspace Control/front-door returns `TASK_NOT_FOUND`, do not assume the durable task vanished. Recover from the GitHub capsule and continue through the available GitHub/Workspace Shell surfaces with exact task/checkpoint bindings.
 
-1. **Raw OTA bank access:** the raw/model-ready OTA bank backing store is not yet exposed as ordinary files through the current evidence mount. The feature-cache derivative is fully identified.
-2. **Exact byte sizes:** the 360 feature-cache SHA-256/file-set identity is complete, but a bounded size-reporting path is still needed for exact publication-unit size accounting.
-3. **Publication rights:** final code/data licenses and `CITATION.cff` remain unresolved.
-4. **External publication:** GitHub release/tag and Kaggle upload require explicit user authorization.
+Do not widen authority or attempt arbitrary reads from `$HOME`.
 
-## Next safe action
+## Work to resume after live evidence acceptance
 
-Continue via the parent-task evidence bridge. Determine raw-bank backing availability and/or prepare the fully SHA-256-bound 360-file feature-cache derivative as the first Kaggle-ready publication unit. Never relabel the feature-cache derivative as raw RF.
+Continue preparing the clean public-facing DQNGuard/PADataset surface that will be linked from the journal article.
+
+Already complete:
+
+- public-surface inventory/release architecture;
+- public-first README/navigation;
+- reproducibility wrapper and frozen paper-asset reproduction;
+- curated release package staging;
+- 360-file normal `L=16384` feature-cache identity with SHA-256 manifests.
+
+Next work:
+
+1. obtain exact byte sizes for the 360 frozen feature-cache files;
+2. determine whether first publication should contain the feature-cache derivative, raw/model-ready OTA banks, or both;
+3. if raw publication is required, locate/expose the authoritative raw-bank backing read-only and generate exact inventory/hash/size metadata;
+4. resolve code/data licensing, redistribution rights, and `CITATION.cff`;
+5. finish representation-specific Kaggle metadata/package staging;
+6. rerun curated-package, clean-clone/reproduction, full-hash payload, link/path/secret, and publication-metadata validation on the exact final candidate;
+7. stop before final GitHub release/tag or Kaggle upload unless the user explicitly authorizes publication;
+8. after publication, return immutable repo/release/data URLs and concise Data and Code Availability wording to the manuscript task.
+
+Never describe the feature-cache derivative as raw RF data.
