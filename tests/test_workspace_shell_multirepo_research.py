@@ -1181,16 +1181,43 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             job_root.mkdir()
             (job_root / "workspace").mkdir()
             original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
-
-            with patch.object(job_launcher, "cleanup_state", return_value="COLLECTED") as cleanup:
-                with self.assertRaisesRegex(Exception, "LAUNCH_PROBE: boom"):
-                    try:
-                        raise original
-                    except Exception as exc:
-                        cleanup("unused", "workspace-shell-job-test")
-                        job_launcher.cleanup_disposable_workspace(job_root, original_error=exc)
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher, "cleanup_state", return_value="COLLECTED") as cleanup:
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("boom", str(raised.exception))
             cleanup.assert_called_once()
             self.assertFalse(job_root.exists())
+
+    def test_launch_cleanup_failure_retains_workspace_and_reports_both_failures(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            cgroup = job_launcher.ShellRuntimeError("CGROUP_CLEANUP_FAILED", "still active")
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher, "cleanup_state", side_effect=cgroup):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed", str(raised.exception))
+            self.assertIn("CGROUP_CLEANUP_FAILED", str(raised.exception))
+            self.assertTrue(job_root.exists())
 
     def test_cleanup_failure_preserves_original_code_and_reports_cleanup_error(self):
         with tempfile.TemporaryDirectory() as td:
@@ -1261,6 +1288,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None', source)
         self.assertIn('def cleanup_disposable_workspace(job_root, original_error=None):', source)
         self.assertIn('def grant_readonly_workspace_access(root, worker_gid):', source)
+        self.assertIn('def run_worker_command(', source)
         self.assertIn('read_only_workspace_path=None', source)
         self.assertIn('ReadOnlyPaths=', source)
         self.assertIn('ReadWritePaths=', source)

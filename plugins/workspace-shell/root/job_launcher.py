@@ -446,6 +446,10 @@ def cleanup_disposable_workspace(job_root, original_error=None):
     directory. When cleanup follows another failure, preserve that failure code
     and include cleanup failure evidence instead of silently replacing it.
     """
+    if job_root is None:
+        if original_error is not None:
+            raise original_error
+        return
     root = Path(job_root)
     try:
         try:
@@ -513,7 +517,7 @@ def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):
                 ensure_evidence_mountpoint(workspace_path)
             disposable_root = job_root
         except Exception as exc:
-            cleanup_disposable_workspace(job_root, original_error=exc)
+            cleanup_disposable_workspace(disposable_root, original_error=exc)
 
     return workspace_path, disposable_root
 
@@ -800,6 +804,44 @@ def redact_argv(profile, argv):
     return redacted
 
 
+def run_worker_command(
+    cfg,
+    unit,
+    command,
+    disposable_root,
+    timeout_ms,
+    cancel_check=None,
+):
+    """Run one transient worker and bound workspace cleanup to cgroup cleanup."""
+    started = time.time()
+    try:
+        result = bounded_run(
+            command,
+            cwd="/",
+            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC"},
+            timeout_s=timeout_ms / 1000.0,
+            stdout_limit=65536,
+            stderr_limit=65536,
+            kill_callback=unit_killer(cfg, unit),
+            cancel_check=cancel_check,
+        )
+    except Exception as exc:
+        try:
+            cleanup_state(cfg, unit)
+        except Exception as cleanup_error:
+            code = exc.code if isinstance(exc, ShellRuntimeError) else "JOB_LAUNCH_FAILED"
+            raise ShellRuntimeError(
+                code,
+                f"{exc}; cgroup_cleanup_failed={cleanup_error}; workspace_retained={disposable_root}",
+            ) from exc
+        cleanup_disposable_workspace(disposable_root, original_error=exc)
+
+    # Cleanup failure here is intentionally fail-closed: the workspace is retained
+    # until the transient cgroup is proved inactive/empty or collected.
+    cleanup = cleanup_state(cfg, unit)
+    return started, result, cleanup
+
+
 def run_request(cfg, manifest, request, cancel_check=None):
     if request.get("schema") != "workspace-shell-job-request.v1":
         fail("JOB_SCHEMA_INVALID", "unexpected job request schema")
@@ -912,33 +954,14 @@ def run_request(cfg, manifest, request, cancel_check=None):
     except Exception as exc:
         cleanup_disposable_workspace(job_root, original_error=exc)
 
-    started = time.time()
-    try:
-        result = bounded_run(
-            command,
-            cwd="/",
-            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TZ": "UTC"},
-            timeout_s=timeout_ms / 1000.0,
-            stdout_limit=65536,
-            stderr_limit=65536,
-            kill_callback=unit_killer(cfg, unit),
-            cancel_check=cancel_check,
-        )
-    except Exception as exc:
-        try:
-            cleanup_state(cfg, unit)
-        except Exception as cleanup_error:
-            code = exc.code if isinstance(exc, ShellRuntimeError) else "JOB_LAUNCH_FAILED"
-            raise ShellRuntimeError(
-                code,
-                f"{exc}; cgroup_cleanup_failed={cleanup_error}; workspace_retained={job_root}",
-            ) from exc
-        cleanup_disposable_workspace(job_root, original_error=exc)
-
-    # Do not remove the disposable workspace until the worker cgroup is proved
-    # inactive/empty (or collected). A cleanup_state failure intentionally leaves
-    # the workspace in place for fail-closed diagnosis.
-    cleanup = cleanup_state(cfg, unit)
+    started, result, cleanup = run_worker_command(
+        cfg,
+        unit,
+        command,
+        disposable_root,
+        timeout_ms,
+        cancel_check=cancel_check,
+    )
 
     receipt = {
         "schema": "workspace-shell-receipt.v1",
@@ -993,7 +1016,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     except Exception as exc:
         cleanup_disposable_workspace(job_root, original_error=exc)
 
-    cleanup_disposable_workspace(job_root)
+    cleanup_disposable_workspace(disposable_root)
 
     return {
         "ok": True,
