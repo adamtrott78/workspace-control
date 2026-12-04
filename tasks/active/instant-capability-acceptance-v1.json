@@ -1,0 +1,282 @@
+{
+  "schema_version": 2,
+  "task_id": "instant-capability-acceptance-v1",
+  "title": "Instant capability, reliability, and receiver-contract acceptance v1",
+  "status": "IN_PROGRESS",
+  "goal": "Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step Workspace work through durable semantic execution, Workspace Control, Workspace Shell, GitHub/Lambda runner lanes, and independent validation; convert recurrent integration failures into cheap deterministic regressions before Codex production integration.",
+  "execution_topology": "composed",
+  "workflow": null,
+  "parent_execution_owner": "workspace-dec1-minimum-instant-v0-runtime-activation",
+  "current_stage": "receiver_contract_hardening",
+  "acceptance_criteria": [
+    "Premature worker return cannot produce durable completion: INCOMPLETE is not a terminal worker-result kind, a plain/no-candidate response does not advance durable process state, and RESULT completes only after independent validation.",
+    "Compiled Instant packets explicitly require continued work until the objective and next safe boundary are satisfied or one typed non-result disposition is published: TOO_LARGE, INTRINSICALLY_DIFFICULT, or WAIT_EXTERNAL.",
+    "At least five of five realistic multi-worker Instant DAG canaries complete with decomposition, dependencies, fan-in synthesis, independent validation, and no transcript reconstruction.",
+    "At least one live canary intentionally replaces an Instant worker/session and resumes from durable packet state while stale process/session generations fail closed.",
+    "Persistent-session aging is measured against fresh/replaced controls at increasing acknowledged-packet counts; if degradation is measured, an explicit deterministic rotation policy is adopted.",
+    "Front-door candidate persistence and task-status projection freshness are tested separately; stale projections are detected automatically and never silently treated as current state.",
+    "Instant workers prove currently authorized Workspace Shell capability on workspace-control and PADataset, including wrong-SHA fail-closed recovery, exact-SHA retry, source_dirty=false, and bounded read/test/validation profiles.",
+    "Instant workers prove harmless trusted Git/Lambda runner canaries on already-authorized lanes and capture terminal execution and cleanup receipts.",
+    "A machine-readable capability matrix records observed PASS, FAIL, or UNSUPPORTED for each important tool/receiver surface.",
+    "Fault injection covers malformed or unknown worker results, missing fields, stale generations, wrong SHA, replay/conflict, validator rejection, stale task snapshot, unavailable executor, timeout, and unexpected-but-well-formed receiver input with stable error classes.",
+    "Twenty consecutive cheap production canaries pass with no unexplained manual diagnosis and the complete fault matrix returns the expected classification.",
+    "No Codex production integration, paid API fallback, or Workspace Shell repository-authority widening occurs during this campaign."
+  ],
+  "constraints": [
+    "Codex production integration remains a separate task gated by this campaign.",
+    "Do not widen Workspace Shell targets here. Current Workspace Shell execution targets are workspace-control and PADataset only; research-engine and course-repository onboarding is separate work.",
+    "Candidate actions and decompositions remain proposals unless an existing authority-owned policy explicitly authorizes execution.",
+    "Conversation history is cache only; durable packet state and cited evidence are authoritative.",
+    "Do not claim worker completion from a Chat response or tool success alone; require immutable result evidence and the declared independent validator.",
+    "Do not silently retry unchanged reasoning; replacement/retry requires a new generation, validator feedback, changed evidence/context, or explicit recovery transition.",
+    "Prefer deterministic validators and typed durable state wherever correctness can be checked without model judgment.",
+    "Preserve exact SHA/provenance and stable machine-readable failure codes.",
+    "Research-engine is the preferred eventual realistic stress target once its separately reviewed Workspace Shell compatibility work is accepted."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "remote": {
+        "branch": "instant-capability-acceptance-v1",
+        "checkpoint_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/instant-capability-acceptance-v1.json",
+        "tasks/active/instant-capability-acceptance-v1.md",
+        "architecture/instant-capability-acceptance-v1.md",
+        "semantic-execution/**",
+        "tests/test_workspace_semantic_execution_*.py",
+        "tests/test_workspace_control_frontdoor_*.py",
+        ".github/workflows/**"
+      ]
+    },
+    {
+      "name": "PADataset",
+      "intent": "read",
+      "base_sha": null,
+      "remote": null,
+      "local": null,
+      "allowed_mutation_scope": []
+    }
+  ],
+  "stages": [
+    {
+      "id": "receiver_contract_hardening",
+      "status": "IN_PROGRESS",
+      "execution_owner": "workspace-control",
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
+      "inputs": [
+        "accepted Instant v0 activation",
+        "front-door intake event 92e1d514-2d66-44c4-a698-5e4d9cedf49f"
+      ],
+      "outputs": [
+        "stable worker-result errors",
+        "explicit no-INCOMPLETE packet completion contract",
+        "receiver regression catalog"
+      ],
+      "validation": [],
+      "resume_condition": "Exact-head deterministic tests pass and review finds no authority/compatibility regression."
+    },
+    {
+      "id": "frontdoor_projection_freshness",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "production front door",
+        "task snapshot refresh path"
+      ],
+      "outputs": [
+        "freshness detector",
+        "stale-projection regression"
+      ],
+      "validation": [],
+      "resume_condition": "Receiver-contract hardening accepted."
+    },
+    {
+      "id": "instant_multiworker_dag",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control+operator",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "accepted persistent Instant runtime"
+      ],
+      "outputs": [
+        "5/5 realistic DAG canaries",
+        "fan-in and replacement evidence"
+      ],
+      "validation": [],
+      "resume_condition": "Front-door freshness gate passes."
+    },
+    {
+      "id": "tool_capability_matrix",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control+operator",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "workspace-control/PADataset WS authority",
+        "trusted runner registry"
+      ],
+      "outputs": [
+        "machine-readable capability matrix",
+        "WS/runner receipts"
+      ],
+      "validation": [],
+      "resume_condition": "At least one multi-worker DAG canary passes."
+    },
+    {
+      "id": "fault_injection",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "receiver suite",
+        "live canary harness"
+      ],
+      "outputs": [
+        "expected failure matrix",
+        "stable error classification"
+      ],
+      "validation": [],
+      "resume_condition": "Tool matrix baseline exists."
+    },
+    {
+      "id": "session_aging_and_replacement",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control+operator",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "persistent Instant sessions",
+        "durable session generations"
+      ],
+      "outputs": [
+        "fresh-vs-aged measurements",
+        "rotation policy if evidence requires it"
+      ],
+      "validation": [],
+      "resume_condition": "DAG and fault canaries are available."
+    },
+    {
+      "id": "soak_acceptance",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control+operator",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "cheap canary",
+        "fault matrix",
+        "capability matrix"
+      ],
+      "outputs": [
+        "20 consecutive canary passes",
+        "5/5 realistic DAG passes",
+        "zero unexplained failures"
+      ],
+      "validation": [],
+      "resume_condition": "Prior acceptance stages validated."
+    },
+    {
+      "id": "research_engine_real_cycle",
+      "status": "PLANNED",
+      "execution_owner": "workspace-control+research-engine",
+      "selected_executor": null,
+      "selected_surface": null,
+      "inputs": [
+        "separately accepted research-engine Workspace Shell compatibility"
+      ],
+      "outputs": [
+        "real incomplete research-engine production-cycle stress evidence"
+      ],
+      "validation": [],
+      "resume_condition": "Separate WS/WC compatibility work admits research-engine and the core Instant campaign is stable."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "accepted-instant-v0",
+      "kind": "git_commit",
+      "identity": "608d19c7d964152368c3c3f29df9b13eba39ab5b",
+      "required_for_resume": true,
+      "evidence": [
+        "Previous runtime activation task archived COMPLETE after a real ordinary-Instant worker result, independent packet validation, process restart recovery, and persistent systemd recovery."
+      ]
+    },
+    {
+      "id": "frontdoor-intake-candidate",
+      "kind": "frontdoor_intake_candidate",
+      "identity": "92e1d514-2d66-44c4-a698-5e4d9cedf49f",
+      "required_for_resume": false,
+      "evidence": [
+        "Production front door persisted the campaign objective as authorization_state=UNDECIDED.",
+        "This candidate is provenance only and creates no execution authority."
+      ]
+    },
+    {
+      "id": "campaign-base",
+      "kind": "git_commit",
+      "identity": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "required_for_resume": true,
+      "evidence": [
+        "Review branch was created from exact current workspace-control main at campaign start."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "architecture/instant-capability-acceptance-v1.md",
+      "state": "draft",
+      "role": "acceptance contract",
+      "origin": "workspace-control",
+      "persistence": "git",
+      "regeneration": "manual from durable task and evidence",
+      "review_requirement": "normal code review",
+      "evidence": []
+    }
+  ],
+  "validation": [
+    {
+      "check": "accepted Instant runtime baseline",
+      "result": "PASS",
+      "evidence": [
+        "workspace-dec1-minimum-instant-v0-runtime-activation is archived COMPLETE."
+      ]
+    },
+    {
+      "check": "front-door intake persistence dogfood",
+      "result": "PASS",
+      "evidence": [
+        "event 92e1d514-2d66-44c4-a698-5e4d9cedf49f persisted with authorization_state=UNDECIDED."
+      ]
+    },
+    {
+      "check": "front-door status freshness",
+      "result": "FAIL",
+      "evidence": [
+        "workspace_control_query_status returned stale task_state_sha=11eb6df06a733c1601863c0f2a12517cc0843946 and stale PR #749 work even though GitHub reports PR #749 merged as 49a38ff5e40215973dc82e8d54a8e8874c9a6aa2. This is the first campaign defect."
+      ]
+    }
+  ],
+  "blockers": [],
+  "remaining_work": [
+    "Validate and review receiver-contract hardening.",
+    "Detect and repair stale front-door status projection.",
+    "Build and run realistic multi-worker DAG canaries including worker replacement.",
+    "Build Workspace Shell and trusted-runner capability canaries.",
+    "Run fault injection and session-aging experiments.",
+    "Run soak acceptance; later run research-engine realistic stress work after separate WS compatibility acceptance."
+  ],
+  "next_safe_action": "Run exact-head deterministic tests for the worker-result parser and packet compiler hardening, then expand the receiver regression catalog before any live capability canary.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "The user specifically identified premature Instant returns that simply stop with INCOMPLETE and potential quality degradation in long conversations as high-risk failure modes. Both are explicit acceptance targets."
+}
