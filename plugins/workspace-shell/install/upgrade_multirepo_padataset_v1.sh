@@ -258,7 +258,9 @@ sudo chmod 0700 "$BACKUP"
 CANDIDATE_CONFIG_PREEXISTING=0
 CANDIDATE_UNIT_PREEXISTING=0
 CANDIDATE_STORE_PREEXISTING=0
+TRUSTED_REPOSITORY_REGISTRY_PREEXISTING=0
 sudo test -e /etc/workspace-shell/candidate-materializer.json && CANDIDATE_CONFIG_PREEXISTING=1 || true
+sudo test -e /etc/workspace-shell/trusted-repositories.v1.json && TRUSTED_REPOSITORY_REGISTRY_PREEXISTING=1 || true
 sudo test -e /etc/systemd/system/workspace-shell-candidate-materializer.service && CANDIDATE_UNIT_PREEXISTING=1 || true
 sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
 workspace_shell_capture_service_state "${SERVICES[@]}"
@@ -269,6 +271,7 @@ for p in \
   /srv/workspace-shell/PADataset \
   /opt/workspace-shell/runtime/plugins/workspace-shell \
   /etc/workspace-shell/profiles.v1.json \
+  /etc/workspace-shell/trusted-repositories.v1.json \
   /etc/workspace-shell/candidate-materializer.json \
   /etc/workspace-shell/frontend.json \
   /etc/workspace-shell/job-launcher.json \
@@ -318,11 +321,13 @@ rollback() {
   restore /srv/workspace-shell/PADataset
   restore /opt/workspace-shell/runtime/plugins/workspace-shell
   restore /etc/workspace-shell/profiles.v1.json
+  restore /etc/workspace-shell/trusted-repositories.v1.json
   restore /etc/workspace-shell/candidate-materializer.json
   restore /etc/workspace-shell/frontend.json
   restore /etc/workspace-shell/job-launcher.json
   restore /etc/systemd/system/workspace-shell-candidate-materializer.service
   [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
+  [[ "$TRUSTED_REPOSITORY_REGISTRY_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/trusted-repositories.v1.json
   [[ "$CANDIDATE_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-candidate-materializer.service
   if [[ "$CANDIDATE_STORE_PREEXISTING" != "1" ]]; then
     sudo rmdir /var/lib/workspace-shell/candidates >/dev/null 2>&1 || true
