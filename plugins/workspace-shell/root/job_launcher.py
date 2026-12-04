@@ -738,7 +738,7 @@ def _unit_state(cfg, unit):
             stderr=subprocess.PIPE,
             timeout=2,
             close_fds=True,
-            text=True,
+            text=False,
             env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
         )
     except (subprocess.TimeoutExpired, OSError) as exc:
@@ -747,19 +747,57 @@ def _unit_state(cfg, unit):
             f"systemctl show invocation failed for transient unit {unit}: {exc}",
         )
 
+    if not isinstance(proc.stdout, bytes) or not isinstance(proc.stderr, bytes):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show did not return raw byte streams for transient unit {unit}",
+        )
+
     if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout or "").strip()
+        diagnostic = proc.stderr or proc.stdout
+        try:
+            detail = diagnostic.decode("utf-8", errors="strict").strip()
+        except UnicodeDecodeError as exc:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"systemctl show diagnostic decode failed for transient unit {unit}: {exc}",
+            )
         fail(
             "CGROUP_STATE_DISCOVERY_FAILED",
             f"systemctl show failed for transient unit {unit} "
             f"rc={proc.returncode}: {detail or 'no diagnostic'}",
         )
 
+    raw_stdout = proc.stdout
+    if b"\r" in raw_stdout or b"\x00" in raw_stdout:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned noncanonical raw framing for transient unit {unit}",
+        )
+    if not raw_stdout.endswith(b"\n"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show omitted final LF terminator for transient unit {unit}",
+        )
+
+    raw_records = raw_stdout[:-1].split(b"\n")
+    if len(raw_records) != 3 or any(record == b"" for record in raw_records):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned noncanonical record count/framing for transient unit {unit}",
+        )
+
+    try:
+        records = [record.decode("utf-8", errors="strict") for record in raw_records]
+    except UnicodeDecodeError as exc:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show output decode failed for transient unit {unit}: {exc}",
+        )
+
     expected = {"LoadState", "ActiveState", "ControlGroup"}
     values = {}
-    for line in proc.stdout.splitlines():
-        if not line:
-            continue
+    for line in records:
         if "=" not in line:
             fail(
                 "CGROUP_STATE_DISCOVERY_FAILED",

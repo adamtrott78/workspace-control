@@ -1178,8 +1178,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         failed_show = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
             returncode=1,
-            stdout="",
-            stderr="Failed to connect to bus: No medium found\n",
+            stdout=b"",
+            stderr=b"Failed to connect to bus: No medium found\n",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=failed_show):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1194,8 +1194,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         malformed = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
             returncode=0,
-            stdout="ActiveState=inactive\nControlGroup=\n",
-            stderr="",
+            stdout=b"ActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=malformed):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1210,8 +1210,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         incomplete = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
             returncode=0,
-            stdout="LoadState=not-found\n",
-            stderr="",
+            stdout=b"LoadState=not-found\n",
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=incomplete):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1231,8 +1231,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 contradictory = subprocess.CompletedProcess(
                     args=["/usr/bin/systemctl", "show"],
                     returncode=0,
-                    stdout=stdout,
-                    stderr="",
+                    stdout=stdout.encode("utf-8"),
+                    stderr=b"",
                 )
                 with patch.object(job_launcher.subprocess, "run", return_value=contradictory):
                     with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1252,8 +1252,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 "LoadState=not-found\n"
                 "ActiveState=inactive\n"
                 "ControlGroup=\n"
-            ),
-            stderr="",
+            ).encode("utf-8"),
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=duplicate):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1290,8 +1290,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             incomplete = subprocess.CompletedProcess(
                 args=["/usr/bin/systemctl", "show"],
                 returncode=0,
-                stdout="LoadState=not-found\n",
-                stderr="",
+                stdout=b"LoadState=not-found\n",
+                stderr=b"",
             )
             with patch.object(job_launcher, "bounded_run", side_effect=original), \
                  patch.object(job_launcher.subprocess, "run", return_value=incomplete):
@@ -1316,8 +1316,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 "LoadState=loaded\n"
                 "ActiveState=inactive\n"
                 "ControlGroup=invalid-relative-cgroup\n"
-            ),
-            stderr="",
+            ).encode("utf-8"),
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=malformed):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1346,7 +1346,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                         "ActiveState=inactive\n"
                         f"ControlGroup={control_group}\n"
                     ),
-                    stderr="",
+                    stderr=b"",
                 )
                 with patch.object(job_launcher.subprocess, "run", return_value=malformed):
                     with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1364,8 +1364,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 "LoadState=loaded\n"
                 "ActiveState=teleporting\n"
                 "ControlGroup=/system.slice/workspace-shell-job-test.scope\n"
-            ),
-            stderr="",
+            ).encode("utf-8"),
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=malformed):
             with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
@@ -1391,7 +1391,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                     "ActiveState=inactive\n"
                     "ControlGroup=invalid-relative-cgroup\n"
                 ),
-                stderr="",
+                stderr=b"",
             )
             with patch.object(job_launcher, "bounded_run", side_effect=original), \
                  patch.object(job_launcher.subprocess, "run", return_value=malformed):
@@ -1408,12 +1408,146 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             self.assertIn("relative ControlGroup", str(raised.exception))
             self.assertTrue(job_root.exists())
 
+    def test_cleanup_state_raw_cr_framing_fails_before_cgroup_path_processing(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/workspace-shell-review-nonexistent\r\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed), \
+             patch.object(job_launcher, "_cgroup_path") as cgroup_path, \
+             patch.object(job_launcher, "unit_killer") as killer:
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical raw framing", str(raised.exception))
+        cgroup_path.assert_not_called()
+        killer.assert_not_called()
+
+    def test_cleanup_state_extra_lf_framing_fails_before_cgroup_path_processing(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/workspace-shell-review-nonexistent\n"
+                b"\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed), \
+             patch.object(job_launcher, "_cgroup_path") as cgroup_path, \
+             patch.object(job_launcher, "unit_killer") as killer:
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
+        cgroup_path.assert_not_called()
+        killer.assert_not_called()
+
+    def test_cleanup_state_invalid_utf8_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                b"LoadState=loaded\n"
+                b"ActiveState=inactive\n"
+                b"ControlGroup=/system.slice/workspace-shell-\xff.scope\n"
+            ),
+            stderr=b"",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("output decode failed", str(raised.exception))
+
+    def test_launch_failure_raw_cr_framing_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=/workspace-shell-review-nonexistent\r\n"
+                ),
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("noncanonical raw framing", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
+    def test_launch_failure_extra_lf_framing_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=/workspace-shell-review-nonexistent\n"
+                    b"\n"
+                ),
+                stderr=b"",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("noncanonical record count/framing", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
     def test_cleanup_state_verified_collection_returns_collected(self):
         collected = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
             returncode=0,
-            stdout="LoadState=not-found\nActiveState=inactive\nControlGroup=\n",
-            stderr="",
+            stdout=b"LoadState=not-found\nActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=collected):
             self.assertEqual(
@@ -1428,8 +1562,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         inactive = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
             returncode=0,
-            stdout="LoadState=loaded\nActiveState=inactive\nControlGroup=\n",
-            stderr="",
+            stdout=b"LoadState=loaded\nActiveState=inactive\nControlGroup=\n",
+            stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=inactive):
             self.assertEqual(
@@ -1450,8 +1584,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             failed_show = subprocess.CompletedProcess(
                 args=["/usr/bin/systemctl", "show"],
                 returncode=1,
-                stdout="",
-                stderr="Failed to connect to bus: No medium found\n",
+                stdout=b"",
+                stderr=b"Failed to connect to bus: No medium found\n",
             )
             with patch.object(job_launcher, "bounded_run", side_effect=original), \
                  patch.object(job_launcher.subprocess, "run", return_value=failed_show):
@@ -1585,6 +1719,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def run_worker_command(', source)
         self.assertIn('"--property=LoadState"', source)
         self.assertIn('"CGROUP_STATE_DISCOVERY_FAILED"', source)
+        self.assertIn('text=False', source)
+        self.assertIn('if not isinstance(proc.stdout, bytes) or not isinstance(proc.stderr, bytes):', source)
+        self.assertIn('if b"\\r" in raw_stdout or b"\\x00" in raw_stdout:', source)
+        self.assertIn('raw_records = raw_stdout[:-1].split(b"\\n")', source)
+        self.assertIn('len(raw_records) != 3', source)
         self.assertIn('expected = {"LoadState", "ActiveState", "ControlGroup"}', source)
         self.assertIn('if key in values:', source)
         self.assertIn('load_state == "not-found"', source)
