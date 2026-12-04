@@ -379,3 +379,25 @@ No live activation authority is carried forward. All prior bounded authorization
 ### Next safe action
 
 Download the exact new artifact, verify its SHA-256, run `bash -n`, then execute with `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY=1`. Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` and `DEC2_PREFLIGHT_ONLY=PASS` before requesting any fresh live authorization.
+
+
+## 2026-12-04 repaired-source artifact preflight — PASS
+
+Verified:
+
+- artifact SHA-256: `6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f`
+- source: `43b52a791dd0cf1c6d64cf0ae55306d070ad374b`
+- tree: `573396479e017dc142d3d4bb22f8debfe88df0b8`
+- frontend: `c3b8213a83e36da760ec8bec839081af4246f384`
+- `DEC2_EXACT_SOURCE_PREFLIGHT=PASS`
+- `DEC2_CANDIDATE_PATH_ABSENT=PASS`
+- `DEC2_TAILSCALE_JUPYTER_BASELINE=PASS`
+- `DEC2_TAILSCALE_FUNNEL_DISABLED=PASS`
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_PREFLIGHT_ONLY=PASS`
+
+No `DEC2_ONE_BOUNDED_ATTEMPT_STARTED` marker appeared. No live authorization was consumed.
+
+### Next safe action
+
+Obtain a fresh exact one-bounded authorization bound to the source/tree/frontend/artifact identities above. Do not begin live activation before it is present.
