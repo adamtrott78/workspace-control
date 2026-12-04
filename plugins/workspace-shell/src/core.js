@@ -176,19 +176,25 @@ export function assertTaskId(value) {
   return value;
 }
 
-export function assertTarget(value) {
-  if (!["workspace-control", "PADataset"].includes(value)) {
-    fail("TARGET_NOT_AUTHORIZED", "unprivileged execution target is not in the frozen target allowlist");
+export function assertTarget(value, trustedTargets = null) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{1,99}$/.test(value)) {
+    fail("TARGET_NOT_AUTHORIZED", "unprivileged execution target name is invalid");
+  }
+  const allowed = trustedTargets ?? ["workspace-control", "PADataset"];
+  if (!Array.isArray(allowed) || !allowed.includes(value)) {
+    fail("TARGET_NOT_AUTHORIZED", "unprivileged execution target is absent from the trusted repository registry");
   }
   return value;
 }
 
-export function assertTargetProfile(target, profile) {
-  assertTarget(target);
-  const allowed = target === "workspace-control"
-    ? new Set(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"])
-    : new Set(["git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"]);
-  if (!allowed.has(profile)) {
+export function assertTargetProfile(target, profile, allowedProfiles = null) {
+  if (allowedProfiles === null) {
+    assertTarget(target);
+    allowedProfiles = target === "workspace-control"
+      ? ["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"]
+      : ["git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"];
+  }
+  if (!Array.isArray(allowedProfiles) || !allowedProfiles.includes(profile)) {
     fail("TARGET_PROFILE_DENIED", `profile ${profile} is not authorized for target ${target}`);
   }
   return profile;
@@ -461,9 +467,10 @@ export function authorizeTaskCapsule({
   taskId,
   target,
   expectedSha,
+  trustedTargets = null,
 }) {
   assertTaskId(taskId);
-  assertTarget(target);
+  assertTarget(target, trustedTargets);
   assertSha(expectedSha, "expected_sha");
   if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
     fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
@@ -502,6 +509,7 @@ export function authorizeTaskExecution({
   target,
   expectedSha,
   authorityOwnerUid = 0,
+  trustedTargets = null,
 }) {
   const { capsule, path: capsulePath } = loadTaskCapsule(
     authorityRoot,
@@ -509,7 +517,7 @@ export function authorizeTaskExecution({
     { ownerUid: authorityOwnerUid },
   );
   return {
-    ...authorizeTaskCapsule({ capsule, taskId, target, expectedSha }),
+    ...authorizeTaskCapsule({ capsule, taskId, target, expectedSha, trustedTargets }),
     capsulePath,
   };
 }
@@ -519,9 +527,10 @@ export function authorizeCandidateCapsule({
   taskId,
   target,
   candidateSha,
+  trustedTargets = null,
 }) {
   assertTaskId(taskId);
-  assertTarget(target);
+  assertTarget(target, trustedTargets);
   assertSha(candidateSha, "candidate_sha");
   if (!capsule || typeof capsule !== "object" || Array.isArray(capsule)) {
     fail("TASK_CAPSULE_INVALID", "trusted authority resolver did not return a task object");
@@ -562,6 +571,7 @@ export function authorizeCandidateEvidence({
   target,
   candidateSha,
   authorityOwnerUid = 0,
+  trustedTargets = null,
 }) {
   const { capsule, path: capsulePath } = loadTaskCapsule(
     authorityRoot,
@@ -569,7 +579,7 @@ export function authorizeCandidateEvidence({
     { ownerUid: authorityOwnerUid },
   );
   return {
-    ...authorizeCandidateCapsule({ capsule, taskId, target, candidateSha }),
+    ...authorizeCandidateCapsule({ capsule, taskId, target, candidateSha, trustedTargets }),
     capsulePath,
   };
 }
