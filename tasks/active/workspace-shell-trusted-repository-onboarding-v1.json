@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
-  "current_stage": "design_and_implementation",
+  "current_stage": "exact_head_validation_and_independent_review",
   "acceptance_criteria": [
     "Workspace Shell unprivileged target admission is driven by a root-owned reviewed repository registry rather than a two-repository code allowlist.",
     "The trusted registry fixes target name, exact GitHub repository identity, transport, URL, and allowed profile set; task capsules cannot invent repository URLs or profiles.",
@@ -63,7 +63,7 @@
   "stages": [
     {
       "id": "design_and_implementation",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -79,14 +79,35 @@
         "repository onboarding procedure",
         "regression coverage"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Registry-driven implementation and regression validation",
+          "result": "PASS",
+          "evidence": [
+            "Implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac.",
+            "Workspace Control Validation run 47449465761: changed-task contracts PASS, full unit regression PASS, v3 canary syntax PASS, generated systemd substrate PASS, pinned Lambda controller PASS, full integration contracts PASS.",
+            "Live current-runtime candidate-pytest independently executed the exact candidate: trusted repository onboarding suite 6/6 PASS receipt job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e; corrected dirty-checkout contract PASS receipt job-1ecb0712-454e-444d-a3b2-968e7040f067.",
+            "Broad multirepo candidate suite produced 46 PASS plus exactly two expected hostile-worker environmental failures requiring passwordless sudo; those same privileged regressions passed in Workspace Control Validation."
+          ]
+        },
+        {
+          "check": "Least-privilege research-engine registration",
+          "result": "PASS",
+          "evidence": [
+            "trusted-repositories.v1.json pins research-engine to adamtrott78/research-engine over credential-free public HTTPS.",
+            "research-engine profiles are exactly git-read, pytest-bounded, candidate-pytest, file-list, file-read, and file-hash.",
+            "research-bounded and validation-bounded remain denied for research-engine.",
+            "No helper registry, trusted issuer, worker network, credential, shell, PTY, or arbitrary Git URL authority was added."
+          ]
+        }
+      ],
       "resume_condition": null
     },
     {
       "id": "exact_head_validation_and_independent_review",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "github-actions+independent-reviewer",
-      "selected_executor": null,
+      "selected_executor": "independent-reviewer",
       "selected_surface": "github",
       "inputs": [
         "completed implementation candidate"
@@ -158,18 +179,29 @@
       "evidence": []
     }
   ],
-  "validation": [],
-  "blockers": [],
-  "remaining_work": [
-    "Implement registry-driven target/profile/materializer policy and research-engine registration.",
-    "Add regression tests and repository onboarding procedure.",
-    "Run exact-head Workspace Control Validation.",
-    "Obtain fresh independent authority-sensitive review.",
-    "Merge/deploy exact reviewed implementation and refresh ChatGPT tool schema if required.",
-    "Run fresh-chat research-engine exact-SHA and fail-closed acceptance tests."
+  "validation": [
+    {
+      "check": "Implementation exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "Workspace Control Validation run 47449465761 SUCCESS for implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac.",
+        "All full-integration validation tiers completed successfully."
+      ]
+    }
   ],
-  "next_safe_action": "Implement the trusted repository registry and registry-driven Workspace Shell policy on this task branch. Do not merge or deploy before exact-head validation and fresh independent authority-sensitive review.",
+  "blockers": [
+    "Fresh independent authority-sensitive review of the final exact PR head is required before merge or live deployment."
+  ],
+  "remaining_work": [
+    "Run final exact-head validation after this task-state-only evidence update.",
+    "Obtain fresh independent authority-sensitive review of PR #784 and exact final head.",
+    "Merge only after NO_BLOCKING_FINDING on that exact head.",
+    "Deploy the exact reviewed registry-aware runtime and registry transactionally.",
+    "Refresh the existing ChatGPT Workspace Shell app tools because the target MCP schema changed from a fixed enum to a bounded string.",
+    "Run fresh-chat research-engine exact-SHA, wrong-SHA recovery, profile isolation, task-target isolation, unregistered-target isolation, and source-identity acceptance."
+  ],
+  "next_safe_action": "Validate the final task-state-updated PR #784 head exactly, then obtain a fresh independent authority-sensitive review. Do not merge or deploy until the exact final head has Workspace Control Validation SUCCESS and NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later."
+  "last_surface": "github+workspace-shell",
+  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required."
 }
