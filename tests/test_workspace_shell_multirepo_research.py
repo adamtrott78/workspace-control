@@ -1204,7 +1204,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                     "workspace-shell-job-test",
                 )
         self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
-        self.assertIn("omitted LoadState", str(raised.exception))
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
 
     def test_cleanup_state_incomplete_not_found_fails_closed(self):
         incomplete = subprocess.CompletedProcess(
@@ -1220,7 +1220,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                     "workspace-shell-job-test",
                 )
         self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
-        self.assertIn("omitted ActiveState,ControlGroup", str(raised.exception))
+        self.assertIn("noncanonical record count/framing", str(raised.exception))
 
     def test_cleanup_state_contradictory_not_found_fails_closed(self):
         for stdout in (
@@ -1248,11 +1248,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             args=["/usr/bin/systemctl", "show"],
             returncode=0,
             stdout=(
-                "LoadState=not-found\n"
-                "LoadState=not-found\n"
-                "ActiveState=inactive\n"
-                "ControlGroup=\n"
-            ).encode("utf-8"),
+                b"LoadState=not-found\n"
+                b"LoadState=not-found\n"
+                b"ControlGroup=\n"
+            ),
             stderr=b"",
         )
         with patch.object(job_launcher.subprocess, "run", return_value=duplicate):
@@ -1305,7 +1304,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                     )
             self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
             self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
-            self.assertIn("omitted ActiveState,ControlGroup", str(raised.exception))
+            self.assertIn("noncanonical record count/framing", str(raised.exception))
             self.assertTrue(job_root.exists())
 
     def test_cleanup_state_loaded_relative_control_group_fails_closed(self):
@@ -1387,9 +1386,9 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 args=["/usr/bin/systemctl", "show"],
                 returncode=0,
                 stdout=(
-                    "LoadState=loaded\n"
-                    "ActiveState=inactive\n"
-                    "ControlGroup=invalid-relative-cgroup\n"
+                    b"LoadState=loaded\n"
+                    b"ActiveState=inactive\n"
+                    b"ControlGroup=invalid-relative-cgroup\n"
                 ),
                 stderr=b"",
             )
