@@ -1331,8 +1331,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
     def test_cleanup_state_loaded_malformed_control_group_fails_closed(self):
         malformed_values = (
             "/",
+            "//system.slice/workspace-shell.scope",
             "/system.slice//workspace-shell.scope",
             "/system.slice/../workspace-shell.scope",
+            "/system.slice/workspace-shell\x00.scope",
         )
         for control_group in malformed_values:
             with self.subTest(control_group=control_group):
