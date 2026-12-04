@@ -656,29 +656,37 @@ def unit_killer(cfg, unit):
 def _unit_state(cfg, unit):
     """Return verified transient-unit state, or None only for verified collection.
 
-    A failed systemd query is not evidence that a unit disappeared. Require a
-    successful, well-formed show response and explicit LoadState=not-found before
-    treating a transient unit as collected.
+    State discovery is authoritative only when systemctl returns a complete,
+    non-duplicated record for every requested property. Invocation failures,
+    malformed output, missing/duplicate fields, and contradictory collection
+    states fail closed.
     """
     systemctl = cfg.get("systemctl_path", "/usr/bin/systemctl")
-    proc = subprocess.run(
-        [
-            systemctl,
-            "show",
-            unit,
-            "--property=LoadState",
-            "--property=ActiveState",
-            "--property=ControlGroup",
-            "--no-pager",
-        ],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=2,
-        close_fds=True,
-        text=True,
-        env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
-    )
+    try:
+        proc = subprocess.run(
+            [
+                systemctl,
+                "show",
+                unit,
+                "--property=LoadState",
+                "--property=ActiveState",
+                "--property=ControlGroup",
+                "--no-pager",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=2,
+            close_fds=True,
+            text=True,
+            env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show invocation failed for transient unit {unit}: {exc}",
+        )
+
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         fail(
@@ -687,6 +695,7 @@ def _unit_state(cfg, unit):
             f"rc={proc.returncode}: {detail or 'no diagnostic'}",
         )
 
+    expected = {"LoadState", "ActiveState", "ControlGroup"}
     values = {}
     for line in proc.stdout.splitlines():
         if not line:
@@ -697,31 +706,50 @@ def _unit_state(cfg, unit):
                 f"malformed systemctl show output for transient unit {unit}",
             )
         key, value = line.split("=", 1)
+        if key not in expected:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"unexpected systemctl show property {key} for transient unit {unit}",
+            )
+        if key in values:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"duplicate systemctl show property {key} for transient unit {unit}",
+            )
         values[key] = value
 
-    load_state = values.get("LoadState")
-    if not load_state:
+    missing = sorted(expected.difference(values))
+    if missing:
         fail(
             "CGROUP_STATE_DISCOVERY_FAILED",
-            f"systemctl show omitted LoadState for transient unit {unit}",
+            f"systemctl show omitted {','.join(missing)} for transient unit {unit}",
         )
+
+    load_state = values["LoadState"]
+    active_state = values["ActiveState"]
+    control_group = values["ControlGroup"]
+
+    if not load_state or not active_state:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"systemctl show returned empty required state for transient unit {unit}",
+        )
+
     if load_state == "not-found":
+        if active_state != "inactive" or control_group:
+            fail(
+                "CGROUP_STATE_DISCOVERY_FAILED",
+                f"contradictory collected state for transient unit {unit}: "
+                f"ActiveState={active_state} ControlGroup={control_group or '<empty>'}",
+            )
         return None
+
     if load_state != "loaded":
         fail(
             "CGROUP_STATE_DISCOVERY_FAILED",
             f"unsupported LoadState={load_state} for transient unit {unit}",
         )
-    if not values.get("ActiveState"):
-        fail(
-            "CGROUP_STATE_DISCOVERY_FAILED",
-            f"systemctl show omitted ActiveState for transient unit {unit}",
-        )
-    if "ControlGroup" not in values:
-        fail(
-            "CGROUP_STATE_DISCOVERY_FAILED",
-            f"systemctl show omitted ControlGroup for transient unit {unit}",
-        )
+
     return values
 
 

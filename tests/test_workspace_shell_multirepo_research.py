@@ -1206,6 +1206,108 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
         self.assertIn("omitted LoadState", str(raised.exception))
 
+    def test_cleanup_state_incomplete_not_found_fails_closed(self):
+        incomplete = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout="LoadState=not-found\n",
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=incomplete):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("omitted ActiveState,ControlGroup", str(raised.exception))
+
+    def test_cleanup_state_contradictory_not_found_fails_closed(self):
+        for stdout in (
+            "LoadState=not-found\nActiveState=active\nControlGroup=/system.slice/test.scope\n",
+            "LoadState=not-found\nActiveState=inactive\nControlGroup=/system.slice/test.scope\n",
+        ):
+            with self.subTest(stdout=stdout):
+                contradictory = subprocess.CompletedProcess(
+                    args=["/usr/bin/systemctl", "show"],
+                    returncode=0,
+                    stdout=stdout,
+                    stderr="",
+                )
+                with patch.object(job_launcher.subprocess, "run", return_value=contradictory):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+                self.assertIn("contradictory collected state", str(raised.exception))
+
+    def test_cleanup_state_duplicate_property_fails_closed(self):
+        duplicate = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                "LoadState=not-found\n"
+                "LoadState=not-found\n"
+                "ActiveState=inactive\n"
+                "ControlGroup=\n"
+            ),
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=duplicate):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("duplicate systemctl show property LoadState", str(raised.exception))
+
+    def test_cleanup_state_invocation_exceptions_fail_closed(self):
+        failures = (
+            subprocess.TimeoutExpired(["/usr/bin/systemctl", "show"], timeout=2),
+            OSError("systemctl unavailable"),
+        )
+        for failure in failures:
+            with self.subTest(failure=type(failure).__name__):
+                with patch.object(job_launcher.subprocess, "run", side_effect=failure):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+                self.assertIn("systemctl show invocation failed", str(raised.exception))
+
+    def test_launch_failure_incomplete_not_found_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            incomplete = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout="LoadState=not-found\n",
+                stderr="",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=incomplete):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("omitted ActiveState,ControlGroup", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
     def test_cleanup_state_verified_collection_returns_collected(self):
         collected = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
@@ -1383,7 +1485,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def run_worker_command(', source)
         self.assertIn('"--property=LoadState"', source)
         self.assertIn('"CGROUP_STATE_DISCOVERY_FAILED"', source)
+        self.assertIn('expected = {"LoadState", "ActiveState", "ControlGroup"}', source)
+        self.assertIn('if key in values:', source)
         self.assertIn('load_state == "not-found"', source)
+        self.assertIn('active_state != "inactive" or control_group', source)
         self.assertIn('read_only_workspace_path=None', source)
         self.assertIn('ReadOnlyPaths=', source)
         self.assertIn('ReadWritePaths=', source)
