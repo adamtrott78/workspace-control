@@ -447,3 +447,10 @@ The exact source checkout succeeded, but the pre-existing installed current-user
 No hotkey, clipboard, Enter, or worker submission occurred. The Lambda attempt remains at REMOTE_READY and must stay running.
 
 Next: reinstall only the owned Windows command driver from the exact materialized checkout, verify it, and do not invoke a second `wop-live` until client-retry admissibility is confirmed.
+
+
+## 2026-12-04 client-retry authority gate
+
+The current Lambda `ONE_BOUNDED_ATTEMPT` remains active at REMOTE_READY and must not be restarted. The first Windows `wop-live` invocation failed before frontend startup because the installed command driver was stale.
+
+Because the artifact's Windows handoff labeled the `wop-live` action "exactly once," a second client launch is treated fail-closed: reinstall/verify the exact reviewed driver first, then obtain explicit authorization for one Windows client retry within the existing server attempt. This does not authorize or require another Lambda activation attempt.
