@@ -97,25 +97,35 @@ Bound exactly to:
 
 This authorization becomes consumed as soon as `DEC2_ONE_BOUNDED_ATTEMPT_STARTED` prints, regardless of later success or rollback.
 
+## Active corrected attempt — REMOTE READY
+
+The corrected authorized attempt is currently live.
+
+Observed:
+
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:06:36Z`
+- `DEC2_POSTGRES_READY=PASS`
+- `INSTANT_V0_SMOKE_INITIALIZED=PASS`
+- `DEC2_PERSISTENT_BACKEND_LOCAL_READY=PASS`
+- `DEC2_TAILSCALE_PRIVATE_ROUTE_READY=PASS`
+- `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
+
+The fresh `ONE_BOUNDED_ATTEMPT` authorization is consumed and MUST NOT be reused.
+
 ## Next safe action
 
-Run exactly one HUMAN_TERMINAL activation attempt with the already preflighted corrected artifact.
+Keep the Lambda activation terminal running.
 
-Immediately before launch, verify:
-
-`sha256sum ~/dec3_accepted_successor_activation.sh`
-
-It MUST equal:
-
-`9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`
-
-Then run the script without `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY`.
-
-Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` before `DEC2_ONE_BOUNDED_ATTEMPT_STARTED`.
-
-If `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS` appears, proceed to the accepted Windows path:
+On Windows:
 
 `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`
+
+Require `WOP_LIVE_ONLINE=PASS`, then perform exactly once:
+
+`Ctrl+Space -> Ctrl+V -> human Enter`
+
+Firefox must minimize immediately after Enter. Do not perform a second submission.
 
 ## Remaining work
 
