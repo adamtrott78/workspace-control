@@ -15,129 +15,103 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 - Capsule schema: v2
 - Current stage: persistent_backend_activation
 
-## Goal
-
-Create and consume a separate exact activation authority for the merged Dec-1 minimum Instant v0, then activate the persistent private semantic backend, bind the accepted Windows Operator Bridge through the reviewed wop-live exact-SHA path, and prove one real ordinary-ChatGPT-Instant end-to-end durable work cycle without widening authority or relying on paid API fallback.
-
 ## Exact accepted activation source
 
 - Source: `workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367`
 - Tree: `233530446761a81dfb072c541ae9d0607c3a9a86`
 - Accepted successor harness: `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`
-- Historical A7 is provenance only and MUST NOT become an operational dependency again.
+- Historical A7 remains provenance only; do not restore it as an operational dependency.
 
-## Current failure / evidence
+## PostgreSQL diagnosis — CLOSED
 
-The Dec-3 bounded attempt used corrected artifact SHA-256 `9f149840ec4d404a6b45bc092419751ce1d824769e6456972533f1499359d229`.
+The consumed Dec-3 attempt failed because its Unix-domain socket pathname exceeded PostgreSQL/Linux's 107-byte limit.
 
-It passed exact source/tree/frontend/candidate/Tailscale/Psycopg checks and `DEC2_POSTGRES_INITDB_PREFLIGHT=PASS`, then printed `DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T00:15:20Z`.
+Preserved log evidence showed:
 
-Pinned PostgreSQL startup then failed:
+- PostgreSQL 14.24 reached startup.
+- TCP bind on `127.0.0.1:55437` succeeded.
+- The Unix-domain socket path under the long activation state root was too long.
+- PostgreSQL emitted `FATAL: could not create any Unix-domain sockets` and shut down.
 
-`pg_ctl: could not start server; Examine the log output.`
-
-Rollback completed:
+Rollback from that consumed attempt remains:
 
 `DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS`
 
-Preserved evidence root:
+The Dec-3 authorization remains consumed and MUST NOT be reused.
 
-`/home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f`
+## Corrected activation artifact
 
-Immediate diagnostic target:
+- Artifact branch: `activation-artifact-dec2-accepted-successor`
+- Commit: `dc4aab3a9757464dd4b004f72ef057ba131504fa`
+- Blob: `e2c42d31c3bb0cb7f3c6cce7b5d778fad2c66010`
+- SHA-256: `9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`
+- Production socket directory: `${HOME}/.local/state/wse-pg-${PG_PORT}`
 
-`/home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log`
+The activation source, tree, and accepted Operator frontend bytes did not change.
 
-The Dec-3 authorization is consumed and MUST NOT be reused.
+## Deterministic PostgreSQL server preflight — PASS
+
+Operator verified the artifact SHA-256, then executed:
+
+`WORKSPACE_ACTIVATION_PREFLIGHT_ONLY=1 bash ~/dec3_accepted_successor_activation.sh`
+
+Observed immutable preflights included:
+
+- `DEC2_SOURCE_SHA=4ff562913b5fbfccf6a2c61db43a94440ce70367`
+- `DEC2_SOURCE_TREE=233530446761a81dfb072c541ae9d0607c3a9a86`
+- `DEC2_FRONTEND_BLOB=ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`
+- `DEC2_EXACT_SOURCE_PREFLIGHT=PASS`
+- `DEC2_CANDIDATE_PATH_ABSENT=PASS`
+- Tailscale host/operator/Jupyter/Funnel checks PASS
+- Psycopg 3.3.9 PASS
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_PREFLIGHT_ONLY=PASS`
+
+The PostgreSQL proof uses the exact pinned PostgreSQL 14.24 binaries and production bind/port/socket semantics for:
+
+`initdb -> pg_ctl start -> pg_isready -> pg_ctl stop`
+
+The preflight-only path exits before `ATTEMPT_STARTED`; it consumed no activation authorization.
 
 ## Workspace Shell authority state
 
-Current-main authority/source autosync is LIVE and independently proven.
+Current-main authority/source autosync remains LIVE and independently proven.
 
-- Reviewed runtime source: `workspace-control@12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a`
-- Static authority snapshot remains: `5a877b06db034fae6263fe88f5552e03b8a77850`
-- Proof receipt: `job-673d3255-5eaa-4b26-bf68-ca8f421baa61`
+- Do not reintroduce manual `/etc/workspace-shell/authority` refresh as a normal admission requirement.
 - No helper/trusted-issuer authority was widened.
-- Do **not** reintroduce manual `/etc/workspace-shell/authority` refresh as a normal admission requirement.
-- This does not itself create privileged activation authority; HUMAN_TERMINAL remains the activation boundary unless separately reviewed authority exists.
-
-## Repository binding
-
-### workspace-control
-
-- Intent: mutate
-- Activation source checkpoint: `4ff562913b5fbfccf6a2c61db43a94440ce70367`
-- Remote branch containing checkpoint: `main`
-- Remote verified: true
+- HUMAN_TERMINAL remains the activation boundary unless separately reviewed authority exists.
 
 ## Next safe action
 
-Inspect /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log from the Dec-3 rolled-back attempt and diagnose the exact pg_ctl startup failure. Do NOT request or consume another activation authorization until a corrected artifact has passed a disposable exact PostgreSQL init/start/readiness/stop preflight before ATTEMPT_STARTED.
+Obtain a **fresh explicit `ONE_BOUNDED_ATTEMPT` authorization** bound exactly to:
 
-## Required correction before another authorization
+- source: `workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367`
+- tree: `233530446761a81dfb072c541ae9d0607c3a9a86`
+- harness: `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`
+- artifact SHA-256: `9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`
 
-1. Inspect `/home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log`.
-2. Identify the exact PostgreSQL startup cause; do not infer it from the generic `pg_ctl` message.
-3. Correct the activation artifact based on that evidence.
-4. Add a disposable exact-binary PostgreSQL preflight before `ATTEMPT_STARTED` proving `initdb -> pg_ctl start -> pg_isready -> pg_ctl stop` with the exact production option/port/socket semantics.
-5. Publish the corrected artifact separately and compute/verify its new SHA-256.
-6. Only then obtain a fresh exact-source `ONE_BOUNDED_ATTEMPT` authorization.
+Do **not** start another activation attempt before that fresh authorization exists.
 
 ## Remaining work
 
-- Inspect /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log and preserved evidence from the Dec-3 consumed attempt; identify the exact pg_ctl startup failure before editing the activation artifact.
-- Correct the activation artifact based on the observed PostgreSQL log. Add a disposable exact-binary initdb + pg_ctl start + pg_isready + pg_ctl stop preflight before ATTEMPT_STARTED so deterministic server-start failures cannot consume another authorization.
-- Keep activation source frozen at workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367, tree 233530446761a81dfb072c541ae9d0607c3a9a86, and accepted successor harness ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a; do not reopen frontend design/review unless implementation bytes actually change.
-- Publish the corrected artifact on the separate activation-artifact branch, compute/verify its exact SHA-256, and durably record the correction/evidence.
-- Obtain a fresh explicit ONE_BOUNDED_ATTEMPT authorization bound to the unchanged source/tree/harness and the new artifact SHA-256.
-- Run the HUMAN_TERMINAL activation. Require exact preflights, then DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS before starting Windows wop-live.
-- Run wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367; perform Ctrl+Space -> Ctrl+V -> human Enter exactly once. Firefox must minimize immediately after Enter and pending durable ACK must not refocus it.
-- Require independently validated immutable worker result, durable terminal state, process restart recovery, systemd transfer/restart recovery, preserved Jupyter route, Funnel disabled, and final DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS.
-- Only after Instant-first acceptance, optionally bind the queued job-scoped subscription-Codex fallback.
-
-## Blockers / gates
-
-- POSTGRES_STARTUP_DIAGNOSIS_REQUIRED: the Dec-3 bounded attempt crossed ATTEMPT_STARTED and then failed because pg_ctl could not start the pinned PostgreSQL 14 server. Rollback passed. Inspect /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log and the preserved evidence root before changing the artifact or requesting another authorization.
-- DETERMINISTIC_SERVER_START_PREFLIGHT_REQUIRED: before any next bounded attempt, prove a disposable pinned PostgreSQL cluster can initdb, pg_ctl start, pg_isready, and pg_ctl stop with the exact production option set/port/socket semantics, all before ATTEMPT_STARTED.
-- FRESH_EXACT_SOURCE_REAUTHORIZATION_REQUIRED: the Dec-3 authorization bound to 4ff562913b5fbfccf6a2c61db43a94440ce70367/233530446761a81dfb072c541ae9d0607c3a9a86/ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a/9f149840ec4d404a6b45bc092419751ce1d824769e6456972533f1499359d229 was consumed when ATTEMPT_STARTED=1 printed. It MUST NOT be reused. After diagnosis/correction, bind a new one-bounded authorization to the unchanged activation source/tree/harness plus the NEW artifact SHA-256.
-- HUMAN_TERMINAL_BOUNDARY_REMAINS: Workspace Shell current-main authority autosync is now live and manual /etc/workspace-shell/authority refresh is no longer a normal admission requirement, but no reviewed privileged helper/trusted-issuer authority was widened for this activation. Continue through the exact HUMAN_TERMINAL path unless a separately reviewed helper is explicitly authorized.
-
-## Finish line
-
-After a fresh authorized attempt reaches `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`:
-
-- run `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`;
-- human `Ctrl+Space -> Ctrl+V -> Enter` exactly once;
-- require immediate Firefox minimize and pending-ACK no-refocus;
-- require independently validated immutable worker result;
-- require durable terminal state;
-- require process restart recovery;
-- require systemd PostgreSQL/backend restart recovery;
-- preserve Jupyter Tailscale root route and Funnel-disabled state;
-- final required marker: `DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS`.
+1. Obtain the fresh exact-source one-bounded authorization above.
+2. Run the corrected HUMAN_TERMINAL activation and require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` before `ATTEMPT_STARTED`.
+3. Require `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`.
+4. Run `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`.
+5. Human `Ctrl+Space -> Ctrl+V -> Enter` exactly once; require immediate Firefox minimize and pending-ACK no-refocus.
+6. Require independently validated immutable worker result and durable terminal state.
+7. Prove process restart recovery and systemd PostgreSQL/backend restart recovery.
+8. Preserve the Jupyter Tailscale root route and Funnel-disabled state.
+9. Final required marker: `DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS`.
 
 ## Fresh-chat initialization
 
-@GitHub @Workspace-Shell
+@GitHub @Workspace-Shell @Heartbeat
 
-https://github.com/adamtrott78/workspace-control
+Continue durable task `workspace-dec1-minimum-instant-v0-runtime-activation` from the current `workspace-control/main` capsule.
 
-Continue the durable Workspace Control task:
+The PostgreSQL diagnosis and deterministic server lifecycle preflight are complete. Do not redo them unless artifact bytes change.
 
-`workspace-dec1-minimum-instant-v0-runtime-activation`
+Corrected artifact SHA-256: `9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`.
 
-Authoritative capsule:
-`tasks/active/workspace-dec1-minimum-instant-v0-runtime-activation.json`
-
-Derived handoff:
-`tasks/active/workspace-dec1-minimum-instant-v0-runtime-activation.md`
-
-Start by reading the current capsule from `workspace-control/main` through the current-main authority path. Do not rely on prior chat summaries or stale front-door projections.
-
-First action: inspect the preserved PostgreSQL log at:
-
-`/home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log`
-
-from the rolled-back Dec-3 attempt. Diagnose the exact `pg_ctl` startup failure before modifying the activation artifact or requesting any fresh authorization.
-
-Do not reuse the consumed Dec-3 authorization. Do not reintroduce manual `/etc/workspace-shell/authority` refresh. Do not reopen the accepted Operator frontend unless its implementation bytes actually change.
+The Dec-3 authorization is consumed. The next action is to obtain a fresh exact-source `ONE_BOUNDED_ATTEMPT` authorization bound to the unchanged source/tree/harness plus that corrected artifact hash. Do not reintroduce manual Workspace Shell authority refresh and do not reopen the accepted Operator frontend unless its implementation bytes change.
