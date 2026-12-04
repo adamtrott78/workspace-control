@@ -1,0 +1,125 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-task-checkpoint-recovery-v1",
+  "title": "Workspace Shell task checkpoint mismatch recovery v1",
+  "status": "IN_PROGRESS",
+  "goal": "Make TASK_SHA_MISMATCH self-describing so fresh ChatGPT sessions can recover by retrying the exact durable task-authorized checkpoint instead of treating current workspace-control/main as execution authority or requiring manual SHA relay.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "explicit operator instruction in current ChatGPT conversation",
+  "current_stage": "exact_head_validation_and_independent_review",
+  "acceptance_criteria": [
+    "Normal Workspace Shell execution remains exact-checkpoint fail-closed.",
+    "TASK_SHA_MISMATCH exposes the exact durable authorized checkpoint SHA in the error message.",
+    "A fresh session can retry using the documented authorized checkpoint without weakening or rewriting authority.",
+    "No moving-head execution semantics, helper trust, target allowlists, or privileged authority are added.",
+    "Fresh independent authority-sensitive review is required before merge or deployment."
+  ],
+  "constraints": [
+    "Do not auto-advance durable task checkpoints.",
+    "Do not reinterpret workspace-control/main as task execution authority.",
+    "Do not modify the DQNGuard archival task's scientific state or repository checkpoints.",
+    "Do not merge or deploy before exact-head validation and independent review."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "dd49595d5b5afc24e952dbe435bfd8a38b39083a",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "dd49595d5b5afc24e952dbe435bfd8a38b39083a",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "plugins/workspace-shell/src/core.js",
+        "plugins/workspace-shell/test/core.test.js",
+        "plugins/workspace-shell/README.md",
+        "tasks/active/workspace-shell-task-checkpoint-recovery-v1.json",
+        "tasks/active/workspace-shell-task-checkpoint-recovery-v1.md",
+        "tests/test_workspace_shell_checkpoint_recovery.py"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "implementation",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "Documented manual workaround: read the current durable task, then retry Workspace Shell with that task's exact authorized checkpoint SHA.",
+        "Live reproduction: dqnguard-archival-recomposition-v1 workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367 PASS; current-main SHA rejected."
+      ],
+      "outputs": [
+        "Self-describing TASK_SHA_MISMATCH error with authorized_checkpoint_sha.",
+        "Regression proving the exact durable checkpoint is emitted.",
+        "Operator-facing recovery documentation."
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "exact_head_validation_and_independent_review",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt+independent-reviewer",
+      "selected_executor": "github-actions+independent-reviewer",
+      "selected_surface": "github",
+      "inputs": [
+        "corrected minimal implementation PR"
+      ],
+      "outputs": [
+        "exact-head validation",
+        "NO_BLOCKING_FINDING or actionable blockers"
+      ],
+      "validation": [],
+      "resume_condition": "Implementation committed."
+    },
+    {
+      "id": "merge_deploy_and_accept",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "github+human-terminal+chatgpt-connectors",
+      "inputs": [
+        "validated and independently accepted exact PR head"
+      ],
+      "outputs": [
+        "reviewed merge",
+        "runtime deployment",
+        "live mismatch emits authorized_checkpoint_sha",
+        "retry with emitted SHA succeeds"
+      ],
+      "validation": [],
+      "resume_condition": "Fresh independent NO_BLOCKING_FINDING is consumed."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "documented-workaround-proof",
+      "kind": "runtime_receipt",
+      "identity": "job-4e4bab57-1176-41f7-9294-f5228ec77626",
+      "required_for_resume": true,
+      "evidence": [
+        "Workspace Shell accepted dqnguard-archival-recomposition-v1 workspace-control checkpoint 4ff562913b5fbfccf6a2c61db43a94440ce70367 with source_dirty=false.",
+        "The same task rejected a newer workspace-control SHA with TASK_SHA_MISMATCH.",
+        "PADataset at the task-authorized checkpoint 7642337476dfb33ed5eae4e3b1200689cd64abd8 passed the SHA gate and then failed separately at EVIDENCE_MOUNTPOINT_MISSING."
+      ]
+    }
+  ],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Run exact-head Workspace Control validation.",
+    "Request fresh independent authority-sensitive review.",
+    "Merge only after NO_BLOCKING_FINDING is consumed.",
+    "Deploy the exact reviewed Workspace Shell runtime and prove mismatch-retry behavior live."
+  ],
+  "next_safe_action": "Validate the corrected minimal implementation PR head. If successful, request fresh independent authority-sensitive review. Do not merge or deploy yet.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "This repair intentionally codifies the existing safe workaround rather than changing authority semantics. Durable task checkpoints remain authoritative; current branch heads remain non-authoritative unless separately recorded into the task.\n\nFresh-branch rebuild from current main dd49595d5b5afc24e952dbe435bfd8a38b39083a; unrelated concurrent task-state progress is preserved."
+}

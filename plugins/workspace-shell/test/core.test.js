@@ -189,6 +189,18 @@ test("task authority is read from the trusted authority root and target-bound", 
   assert.equal(candidate.taskCheckpointSha, "a".repeat(40));
   assert.equal(candidate.candidateSha, "b".repeat(40));
 
+  assert.throws(
+    () =>
+      authorizeTaskExecution({
+        authorityRoot: root,
+        taskId: "task-abc",
+        target: "workspace-control",
+        expectedSha: "b".repeat(40),
+        authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+      }),
+    new RegExp(`TASK_SHA_MISMATCH.*authorized_checkpoint_sha=${"a".repeat(40)}`),
+  );
+
   chmodSync(taskPath, 0o664);
   assert.throws(
     () =>

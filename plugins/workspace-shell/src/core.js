@@ -491,7 +491,7 @@ export function authorizeTaskCapsule({
     fail("TASK_PROVENANCE_MISSING", "task repository has no exact checkpoint SHA binding");
   }
   if (expectedSha !== boundSha) {
-    fail("TASK_SHA_MISMATCH", "expected_sha differs from durable task checkpoint");
+    fail("TASK_SHA_MISMATCH", `expected_sha differs from durable task checkpoint; authorized_checkpoint_sha=${boundSha}`);
   }
   return { capsule, repository, taskCheckpointSha: boundSha };
 }
