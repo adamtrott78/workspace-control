@@ -438,3 +438,12 @@ Verified before remote-ready:
 - `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
 
 Keep the Lambda terminal running. On Windows run `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b`; require `WOP_LIVE_ONLINE=PASS` before exactly one Ctrl+Space -> Ctrl+V -> human Enter submission.
+
+
+## 2026-12-04 Windows installed-driver version skew
+
+The exact source checkout succeeded, but the pre-existing installed current-user `wop-driver.ps1` rejected repaired frontend `c3b8213a...` before frontend startup. The reviewed installer at source `43b52a79...` already embeds that repaired gate.
+
+No hotkey, clipboard, Enter, or worker submission occurred. The Lambda attempt remains at REMOTE_READY and must stay running.
+
+Next: reinstall only the owned Windows command driver from the exact materialized checkout, verify it, and do not invoke a second `wop-live` until client-retry admissibility is confirmed.
