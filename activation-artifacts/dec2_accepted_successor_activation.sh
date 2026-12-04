@@ -3,9 +3,9 @@ set -Eeuo pipefail
 umask 077
 
 # Exact human-authorized activation binding.
-SOURCE_SHA="4ff562913b5fbfccf6a2c61db43a94440ce70367"
-SOURCE_TREE="233530446761a81dfb072c541ae9d0607c3a9a86"
-FRONTEND_BLOB="ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a"
+SOURCE_SHA="43b52a791dd0cf1c6d64cf0ae55306d070ad374b"
+SOURCE_TREE="573396479e017dc142d3d4bb22f8debfe88df0b8"
+FRONTEND_BLOB="c3b8213a83e36da760ec8bec839081af4246f384"
 CANDIDATE_BASELINE="dfe79d8e2189a2936a3eb630a3e8dd554a0055f4"
 REPO="adamtrott78/workspace-control"
 REMOTE="https://github.com/${REPO}.git"
