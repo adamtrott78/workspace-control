@@ -36,20 +36,20 @@ Replace hard-coded Workspace Shell repository admission/materialization with a r
 
 ## Next safe action
 
-Implement the trusted repository registry and registry-driven Workspace Shell policy on this task branch. Do not merge or deploy before exact-head validation and fresh independent authority-sensitive review.
+Validate the final task-state-updated PR #784 head exactly, then obtain a fresh independent authority-sensitive review. Do not merge or deploy until the exact final head has Workspace Control Validation SUCCESS and NO_BLOCKING_FINDING.
 
 ## Remaining work
 
-- Implement registry-driven target/profile/materializer policy and research-engine registration.
-- Add regression tests and repository onboarding procedure.
-- Run exact-head Workspace Control Validation.
-- Obtain fresh independent authority-sensitive review.
-- Merge/deploy exact reviewed implementation and refresh ChatGPT tool schema if required.
-- Run fresh-chat research-engine exact-SHA and fail-closed acceptance tests.
+- Run final exact-head validation after this task-state-only evidence update.
+- Obtain fresh independent authority-sensitive review of PR #784 and exact final head.
+- Merge only after NO_BLOCKING_FINDING on that exact head.
+- Deploy the exact reviewed registry-aware runtime and registry transactionally.
+- Refresh the existing ChatGPT Workspace Shell app tools because the target MCP schema changed from a fixed enum to a bounded string.
+- Run fresh-chat research-engine exact-SHA, wrong-SHA recovery, profile isolation, task-target isolation, unregistered-target isolation, and source-identity acceptance.
 
 ## Blockers / gates
 
-- None.
+- Fresh independent authority-sensitive review of the final exact PR head is required before merge or live deployment.
 
 ## Fresh-chat initialization
 
