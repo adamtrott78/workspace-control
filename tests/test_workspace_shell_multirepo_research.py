@@ -110,6 +110,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         for stem in (
             "workspace-shell-multirepo-research-v1",
             "mth602-final-multisurrogate-dqnguard-v1",
+            "workspace-shell-readonly-evidence-mount-v1",
         ):
             task = ROOT / "tasks" / "active" / f"{stem}.json"
             handoff = task.with_suffix(".md")
@@ -1048,7 +1049,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             job_root = root / "job"
 
             resolved = {"write_scratch": False}
-            workspace, scratch = job_launcher.prepare_job_workspace(
+            workspace, disposable = job_launcher.prepare_job_workspace(
                 source,
                 job_root,
                 resolved,
@@ -1056,12 +1057,12 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             )
 
             self.assertEqual(workspace, job_root / "workspace")
-            self.assertEqual(scratch, job_root)
+            self.assertEqual(disposable, job_root)
             self.assertTrue((workspace / "tracked.txt").is_file())
             self.assertTrue((workspace / "local_artifacts" / "evidence").is_dir())
             self.assertFalse((source / "local_artifacts").exists())
 
-            command = job_launcher.build_bwrap_command(
+            bwrap = job_launcher.build_bwrap_command(
                 {"bwrap_path": "/usr/bin/bwrap"},
                 workspace,
                 ".",
@@ -1078,14 +1079,132 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 },
                 evidence_root=evidence_root,
             )
-            workspace_bind = command.index(str(workspace))
-            self.assertEqual(command[workspace_bind - 1], "--ro-bind")
-            evidence_bind = command.index(str(evidence_root))
-            self.assertEqual(command[evidence_bind - 1], "--ro-bind")
+            workspace_bind = bwrap.index(str(workspace))
+            self.assertEqual(bwrap[workspace_bind - 1], "--ro-bind")
+            evidence_bind = bwrap.index(str(evidence_root))
+            self.assertEqual(bwrap[evidence_bind - 1], "--ro-bind")
             self.assertEqual(
-                command[evidence_bind + 1],
+                bwrap[evidence_bind + 1],
                 "/workspace/local_artifacts/evidence",
             )
+
+            systemd = job_launcher.build_systemd_run_command(
+                {"systemd_run_path": "/usr/bin/systemd-run"},
+                "workspace-shell-job-test",
+                bwrap,
+                41011,
+                41011,
+                write_scratch_path=None,
+                read_only_workspace_path=disposable,
+            )
+            self.assertNotIn(f"--property=ReadWritePaths={disposable}", systemd)
+            self.assertIn(f"--property=ReadOnlyPaths={disposable}", systemd)
+
+    def test_writable_job_gets_write_authority_only_for_disposable_scratch(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "tracked.txt").write_text("tracked\n")
+            job_root = root / "job"
+            workspace, disposable = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                {"write_scratch": True},
+            )
+            bwrap = job_launcher.build_bwrap_command(
+                {"bwrap_path": "/usr/bin/bwrap"},
+                workspace,
+                ".",
+                {
+                    "write_scratch": True,
+                    "env": {},
+                    "executable": "/usr/bin/python3",
+                    "argv": ["-B", "tests/example.py"],
+                },
+            )
+            self.assertEqual(bwrap[bwrap.index(str(workspace)) - 1], "--bind")
+            systemd = job_launcher.build_systemd_run_command(
+                {"systemd_run_path": "/usr/bin/systemd-run"},
+                "workspace-shell-job-test",
+                bwrap,
+                41011,
+                41011,
+                write_scratch_path=disposable,
+                read_only_workspace_path=None,
+            )
+            self.assertIn(f"--property=ReadWritePaths={disposable}", systemd)
+            self.assertNotIn(f"--property=ReadOnlyPaths={disposable}", systemd)
+
+    def test_preparation_failure_removes_partial_disposable_copy_and_preserves_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            job_root = root / "job"
+
+            def broken_copytree(src, dst, symlinks):
+                Path(dst).mkdir()
+                (Path(dst) / "partial.txt").write_text("partial\n")
+                raise RuntimeError("copy exploded")
+
+            with patch.object(job_launcher.shutil, "copytree", side_effect=broken_copytree):
+                with self.assertRaisesRegex(RuntimeError, "copy exploded"):
+                    job_launcher.prepare_job_workspace(
+                        source,
+                        job_root,
+                        {"write_scratch": False},
+                        evidence_root=root / "evidence",
+                    )
+            self.assertFalse(job_root.exists())
+
+    def test_mountpoint_rejection_removes_disposable_copy(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "local_artifacts").symlink_to(root / "outside")
+            job_root = root / "job"
+            with self.assertRaisesRegex(Exception, "EVIDENCE_MOUNTPOINT_INVALID"):
+                job_launcher.prepare_job_workspace(
+                    source,
+                    job_root,
+                    {"write_scratch": False},
+                    evidence_root=root / "evidence",
+                )
+            self.assertFalse(job_root.exists())
+
+    def test_launch_failure_cleans_disposable_only_after_cgroup_cleanup(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+
+            with patch.object(job_launcher, "cleanup_state", return_value="COLLECTED") as cleanup:
+                with self.assertRaisesRegex(Exception, "LAUNCH_PROBE: boom"):
+                    try:
+                        raise original
+                    except Exception as exc:
+                        cleanup("unused", "workspace-shell-job-test")
+                        job_launcher.cleanup_disposable_workspace(job_root, original_error=exc)
+            cleanup.assert_called_once()
+            self.assertFalse(job_root.exists())
+
+    def test_cleanup_failure_preserves_original_code_and_reports_cleanup_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            with patch.object(job_launcher.shutil, "rmtree", side_effect=OSError("cleanup exploded")):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.cleanup_disposable_workspace(job_root, original_error=original)
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("workspace_cleanup_failed", str(raised.exception))
+            self.assertIn("cleanup exploded", str(raised.exception))
+            self.assertTrue(job_root.exists())
 
     def test_read_only_job_without_evidence_keeps_exact_candidate_workspace(self):
         with tempfile.TemporaryDirectory() as td:
@@ -1140,6 +1259,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         source = (PLUGIN / "root" / "job_launcher.py").read_text()
         self.assertIn('def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):', source)
         self.assertIn('needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None', source)
+        self.assertIn('def cleanup_disposable_workspace(job_root, original_error=None):', source)
+        self.assertIn('def grant_readonly_workspace_access(root, worker_gid):', source)
+        self.assertIn('read_only_workspace_path=None', source)
+        self.assertIn('ReadOnlyPaths=', source)
+        self.assertIn('ReadWritePaths=', source)
         self.assertIn('def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):', source)
         self.assertIn('"/workspace/local_artifacts/evidence"', source)
         self.assertIn('"EVIDENCE_NOT_READ_ONLY_MOUNT"', source)
