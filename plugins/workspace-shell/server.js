@@ -91,6 +91,7 @@ function loadConfig() {
     "tls_key",
     "tls_cert",
     "tls_client_ca",
+    "trusted_repository_registry",
   ]) {
     if (typeof cfg[field] !== "string" || !cfg[field]) {
       throw new Error(`invalid frontend config: missing ${field}`);
@@ -109,6 +110,38 @@ function loadConfig() {
 }
 
 const config = loadConfig();
+
+function loadTrustedRepositoryRegistry() {
+  requireRegularNoSymlink(config.trusted_repository_registry, "trusted repository registry", { ownerUid: 0 });
+  const registry = JSON.parse(readFileSync(config.trusted_repository_registry, "utf8"));
+  if (registry?.schema_version !== 1 || registry?.registry_version !== "workspace-shell-trusted-repositories.v1") {
+    throw new Error("invalid trusted repository registry schema");
+  }
+  if (!registry.repositories || typeof registry.repositories !== "object" || Array.isArray(registry.repositories)) {
+    throw new Error("invalid trusted repository registry repositories");
+  }
+  const knownProfiles = new Set(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]);
+  for (const [target, entry] of Object.entries(registry.repositories)) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,99}$/.test(target)) throw new Error(`invalid trusted repository target ${target}`);
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error(`invalid trusted repository entry ${target}`);
+    if (typeof entry.repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(entry.repository)) throw new Error(`invalid repository identity for ${target}`);
+    if (entry.transport !== "public_https") throw new Error(`unsupported repository transport for ${target}`);
+    if (entry.url !== `https://github.com/${entry.repository}.git`) throw new Error(`repository URL mismatch for ${target}`);
+    if (!Array.isArray(entry.profiles) || entry.profiles.length < 1 || new Set(entry.profiles).size !== entry.profiles.length) throw new Error(`invalid profile set for ${target}`);
+    for (const profile of entry.profiles) {
+      if (!knownProfiles.has(profile)) throw new Error(`unknown profile ${profile} for ${target}`);
+    }
+  }
+  return registry;
+}
+
+const trustedRepositoryRegistry = loadTrustedRepositoryRegistry();
+const trustedTargets = Object.keys(trustedRepositoryRegistry.repositories);
+function repositoryPolicy(target) {
+  const entry = trustedRepositoryRegistry.repositories[target];
+  if (!entry) fail("TARGET_NOT_AUTHORIZED", "target is absent from the root-owned trusted repository registry");
+  return entry;
+}
 
 async function resolveTaskAuthority(taskId, signal = undefined) {
   const response = await unixRpc(
@@ -264,7 +297,7 @@ function createShellServer() {
       description: "Typed read-only inspection. Repository Git observations execute through the hostile-worker sandbox; unit observations use a fixed root-owned allowlist and fixed systemctl show properties.",
       inputSchema: {
         task_id: z.string().min(3).max(100),
-        target: z.enum(["workspace-control", "PADataset", "workspace-shell"]),
+        target: z.string().min(2).max(100),
         operation: z.enum([
           "git_head",
           "git_tree",
@@ -287,13 +320,14 @@ function createShellServer() {
       try {
         const authority = await resolveTaskAuthority(args.task_id, extra.signal);
         if (args.operation.startsWith("git_")) {
-          if (!["workspace-control", "PADataset"].includes(args.target)) fail("TARGET_NOT_AUTHORIZED", "Git inspection target is not authorized");
+          repositoryPolicy(args.target);
           if (!args.expected_sha) fail("EXPECTED_SHA_REQUIRED", "Git inspection requires expected_sha");
           const authorization = authorizeTaskCapsule({
             capsule: authority.capsule,
             taskId: args.task_id,
             target: args.target,
             expectedSha: args.expected_sha,
+            trustedTargets,
           });
           const map = {
             git_head: ["rev-parse", "HEAD"],
@@ -364,7 +398,7 @@ function createShellServer() {
       description: "Executes only a frozen profile grammar as the isolated hostile-worker identity. No shell, PTY, caller environment, background process, network, credential mount, or control socket is exposed.",
       inputSchema: {
         task_id: z.string().min(3).max(100),
-        target: z.enum(["workspace-control", "PADataset"]),
+        target: z.string().min(2).max(100),
         expected_sha: z.string().regex(/^[0-9a-f]{40}$/),
         profile: z.enum(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]),
         argv: z.array(z.string().max(512)).min(1).max(32),
@@ -378,6 +412,7 @@ function createShellServer() {
     async (args, extra = {}) => {
       try {
         const authority = await resolveTaskAuthority(args.task_id, extra.signal);
+        const policy = repositoryPolicy(args.target);
         const candidateMode = args.profile === "candidate-pytest";
         const authorization = candidateMode
           ? authorizeCandidateCapsule({
@@ -385,15 +420,17 @@ function createShellServer() {
               taskId: args.task_id,
               target: args.target,
               candidateSha: args.expected_sha,
+              trustedTargets,
             })
           : authorizeTaskCapsule({
               capsule: authority.capsule,
               taskId: args.task_id,
               target: args.target,
               expectedSha: args.expected_sha,
+              trustedTargets,
             });
         assertRelativePath(args.cwd, "cwd");
-        assertTargetProfile(args.target, args.profile);
+        assertTargetProfile(args.target, args.profile, policy.profiles);
         resolveProfile(args.profile, args.argv);
         const response = await unixRpc(config.launcher_socket, {
           schema: "workspace-shell-job-request.v1",
