@@ -61,6 +61,27 @@ If the same change also requires new task capsules or a new workspace-control ex
 
 After the exact runtime is deployed and healthy, refresh the existing private ChatGPT app's tools. Preserve the existing app identity. Follow `CHATGPT_PLUGIN_EDIT_WORKFLOW.md`.
 
+
+## Recovering from `TASK_SHA_MISMATCH`
+
+Workspace Shell does not treat a repository's current branch head as execution
+authority. The durable task capsule's exact repository checkpoint remains the
+authority for normal task execution.
+
+When a caller supplies a different SHA, the fail-closed
+`TASK_SHA_MISMATCH` error includes:
+
+`authorized_checkpoint_sha=<40-char-sha>`
+
+The correct recovery is to retry with that exact task-authorized SHA. Do not
+substitute current `workspace-control/main`, do not weaken the gate, and do not
+manually edit root-owned authority state. If the task itself genuinely needs a
+new checkpoint, advance the durable task through the normal reviewed task-state
+workflow first.
+
+This codifies the documented manual recovery path so a fresh chat can recover
+from the mismatch without guessing or treating it as a terminal runtime fault.
+
 ## Temporary emergency recovery: PADataset task/SHA lag
 
 If Workspace Shell is healthy but rejects the current PADataset source with an authority/checkpoint mismatch, use the temporary recovery procedure in:
