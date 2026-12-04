@@ -194,11 +194,15 @@ def trusted_repository_policy(cfg, target):
     return policy
 
 
-def assert_target_profile(cfg, target, profile):
-    policy = trusted_repository_policy(cfg, target)
-    if profile not in policy["profiles"]:
+def assert_target_profile(target, profile, allowed_profiles=None):
+    if allowed_profiles is None:
+        legacy = {
+            "workspace-control": {"git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"},
+            "PADataset": {"git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"},
+        }
+        allowed_profiles = legacy.get(target, set())
+    if profile not in allowed_profiles:
         fail("TARGET_PROFILE_DENIED", f"profile {profile} is not authorized for target {target}")
-    return policy
 
 
 def resolve_profile(manifest, profile, argv):
@@ -1055,7 +1059,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
         fail("AUTHORITY_SHA_INVALID", "authority_sha must be the exact Workspace Control authority commit")
 
     profile = request.get("profile")
-    assert_target_profile(cfg, target, profile)
+    assert_target_profile(target, profile, policy["profiles"])
     resolved = resolve_profile(manifest, profile, request.get("argv"))
     cwd = safe_relative(request.get("cwd"), "cwd")
     timeout_ms = int(request.get("timeout_ms"))
