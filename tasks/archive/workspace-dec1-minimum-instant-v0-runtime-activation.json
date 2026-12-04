@@ -2,12 +2,12 @@
   "schema_version": 2,
   "task_id": "workspace-dec1-minimum-instant-v0-runtime-activation",
   "title": "Dec-1 Minimum Instant v0 Runtime Activation",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETE",
   "goal": "Create and consume a separate exact activation authority for the merged Dec-1 minimum Instant v0, then activate the persistent private semantic backend, bind the accepted Windows Operator Bridge through the reviewed wop-live exact-SHA path, and prove one real ordinary-ChatGPT-Instant end-to-end durable work cycle without widening authority or relying on paid API fallback.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-dec1-minimum-instant-v0-promotion",
-  "current_stage": "persistent_backend_activation",
+  "current_stage": "instant_e2e_acceptance",
   "acceptance_criteria": [
     "The activation task is independently validated/reviewed and merged before any live host/root/runtime mutation.",
     "All live activation source execution must be pinned to the exact independently reviewed merge commit that contains the persistent runtime wiring. Promotion commit a8d0a5488d74668bb0f88ff00c655bdb6d242574 remains immutable baseline evidence and MUST NOT be used as the live source after the wiring changes.",
@@ -116,10 +116,10 @@
     },
     {
       "id": "persistent_backend_activation",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "operator+chatgpt",
-      "selected_executor": null,
-      "selected_surface": null,
+      "selected_executor": "human-terminal+chatgpt",
+      "selected_surface": "lambda+github",
       "inputs": [
         "exact independently reviewed/merged activation source workspace-control@43b52a791dd0cf1c6d64cf0ae55306d070ad374b",
         "exact source tree 573396479e017dc142d3d4bb22f8debfe88df0b8",
@@ -137,15 +137,27 @@
         "restart/recovery and rollback evidence",
         "one remote-ready boundary for the already-accepted Windows Operator successor"
       ],
-      "validation": [],
-      "resume_condition": "Run preflight-only verification of artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f against source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, harness c3b8213a83e36da760ec8bec839081af4246f384. Only after preflight PASS obtain a fresh explicit ONE_BOUNDED_ATTEMPT authorization bound to those exact identities."
+      "validation": [
+        {
+          "check": "Final repaired-successor persistent backend activation",
+          "result": "PASS",
+          "evidence": [
+            "Second repaired live attempt crossed DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T23:11:20Z only after exact source/tree/frontend and PostgreSQL preflight PASS.",
+            "DEC2_POSTGRES_READY=PASS, INSTANT_V0_SMOKE_INITIALIZED=PASS, DEC2_PERSISTENT_BACKEND_LOCAL_READY=PASS, DEC2_TAILSCALE_PRIVATE_ROUTE_READY=PASS, DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS, and DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS were observed.",
+            "DEC2_DURABLE_COMPLETION=PASS, DEC2_IMMUTABLE_CANDIDATE_CAPTURE=PASS, DEC2_PROCESS_RESTART_RECOVERY=PASS, DEC2_DURABLE_RESTART_RECOVERY=PASS, DEC2_PERSISTENT_SERVICES=PASS, and DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS were observed.",
+            "Persistent units installed and enabled: workspace-semantic-dec2-postgres.service and workspace-semantic-dec2-instant-v0.service.",
+            "Final evidence root: /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-43b52a791dd0."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "windows_operator_activation",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "operator+chatgpt",
-      "selected_executor": null,
-      "selected_surface": null,
+      "selected_executor": "human+workspace-operator",
+      "selected_surface": "windows+firefox",
       "inputs": [
         "accepted persistent backend",
         "accepted repaired Operator successor harness blob c3b8213a83e36da760ec8bec839081af4246f384 from merged PR #775",
@@ -155,15 +167,44 @@
         "general wop-live connected to persistent production backend",
         "wop-status/self-test evidence"
       ],
-      "validation": [],
-      "resume_condition": "Persistent backend reaches DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS on source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b. Then run wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b; require WOP_LIVE_ONLINE=PASS before the single Ctrl+Space -> Ctrl+V -> human Enter sequence."
+      "validation": [
+        {
+          "check": "Offline exact-source Windows verification",
+          "result": "PASS",
+          "evidence": [
+            "WOP_LIVE_SOURCE_SHA=43b52a791dd0cf1c6d64cf0ae55306d070ad374b.",
+            "WOP_LIVE_WRAPPER_BLOB=6050e8a942711886c2fce7fc19a8d462bb2f86ad.",
+            "WOP_LIVE_FRONTEND_DEV_BLOB=c3b8213a83e36da760ec8bec839081af4246f384.",
+            "WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS."
+          ]
+        },
+        {
+          "check": "Live reviewed Windows Operator path",
+          "result": "PASS",
+          "evidence": [
+            "WORKSPACE_OPERATOR_FIREFOX_SESSION_STATE_RESET=PASS.",
+            "WORKSPACE_OPERATOR_BROWSER_ADAPTER_CONNECTED=PASS.",
+            "WORKSPACE_OPERATOR_DEV_ONLINE=PASS.",
+            "WORKSPACE_OPERATOR_HOTKEY_REGISTERED=PASS.",
+            "WORKSPACE_OPERATOR_SOURCE_SHA=43b52a791dd0cf1c6d64cf0ae55306d070ad374b.",
+            "WOP_LIVE_SOURCE_SHA=43b52a791dd0cf1c6d64cf0ae55306d070ad374b.",
+            "WOP_LIVE_WRAPPER_BLOB=6050e8a942711886c2fce7fc19a8d462bb2f86ad.",
+            "WOP_LIVE_FRONTEND_DEV_BLOB=c3b8213a83e36da760ec8bec839081af4246f384.",
+            "WOP_LIVE_STATUS_URL=https://gokhan-lambda-vector.tailca6171.ts.net/operator-bridge/v1/status.",
+            "WOP_LIVE_ONLINE=PASS.",
+            "Operator physically observed human Enter immediately minimize Firefox after the single submission.",
+            "Post-submit Ctrl+Space produced an ACK-related alert; a later unsolicited alert occurred without a button press; after durable completion Ctrl+Space reports that nothing needs service and minimizes Firefox when open. This is consistent with the accepted pending-ACK/no-refocus and READY/no-focus-steal behavior; the later alert text itself was not retained."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "instant_e2e_acceptance",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "operator+chatgpt",
-      "selected_executor": null,
-      "selected_surface": null,
+      "selected_executor": "openai-chat-instant-current+workspace-control-validator",
+      "selected_surface": "chatgpt+github+lambda",
       "inputs": [
         "accepted persistent backend",
         "accepted Windows Operator Bridge"
@@ -175,12 +216,43 @@
         "worker replacement/recovery evidence",
         "durable terminal-state receipt"
       ],
-      "validation": [],
-      "resume_condition": "Backend and Windows activation are both accepted on exact reviewed identities."
+      "validation": [
+        {
+          "check": "Real ordinary-Instant worker publication",
+          "result": "PASS",
+          "evidence": [
+            "Worker response reported STATUS=PUBLISHED, RESULT=SUCCESS, KIND=RESULT, AUTHORITY=PROPOSAL_ONLY, VALIDATION=PENDING.",
+            "Repository adamtrott78/workspace-control, branch worker-result-candidates-v1, path worker-results/candidates/instant-v0-smoke.json.",
+            "Published commit 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00; publication_id worker-result:action:instant-v0-smoke:0; process_id instant-v0-smoke; executor_id openai-chat-instant-current.",
+            "FILES_WRITTEN=1, AUTHORITY_MUTATIONS=0, RETRIES=0, NEXT=VALIDATOR."
+          ]
+        },
+        {
+          "check": "Independent durable validation and immutable provenance",
+          "result": "PASS",
+          "evidence": [
+            "Lambda durable state reported action_status=COMPLETED and process_state=COMPLETED.",
+            "validator:instant-v0-packet-echo-v1 passed with evidence packet-echo:instant-v0-smoke:0:d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a:PASS.",
+            "Worker result source_ref bound immutable candidate 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00; source_sha256=6374d9f5f122bf04c3f37feb54f4b95f854d6036668a9e6f4cd09da7efbab25e.",
+            "GitHub independently confirms worker-result-candidates-v1 head=3470dc77f4df71b25bae89f4bd33e2dd28a7fa00, candidate Git blob=46f7b1197fbbe543f45915e30adba70a353d5be3, publication_id worker-result:action:instant-v0-smoke:0, executor_id openai-chat-instant-current, packet_sha256=result_payload_sha256=d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a.",
+            "DEC2_IMMUTABLE_CANDIDATE_CAPTURE=PASS."
+          ]
+        },
+        {
+          "check": "Durable recovery and persistent-runtime acceptance",
+          "result": "PASS",
+          "evidence": [
+            "DEC2_PROCESS_RESTART_RECOVERY=PASS proved accepted durable state survived backend process replacement without transcript reconstruction.",
+            "DEC2_DURABLE_RESTART_RECOVERY=PASS proved accepted state survived transfer to persistent systemd-owned PostgreSQL/backend services.",
+            "DEC2_PERSISTENT_SERVICES=PASS and final DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS completed the activation contract."
+          ]
+        }
+      ],
+      "resume_condition": null
     },
     {
       "id": "queued_codex_adapter",
-      "status": "PLANNED",
+      "status": "SKIPPED",
       "execution_owner": "workspace-control",
       "selected_executor": null,
       "selected_surface": null,
@@ -191,8 +263,18 @@
       "outputs": [
         "optional asynchronous job-scoped Codex fallback binding"
       ],
-      "validation": [],
-      "resume_condition": "Non-gating. Begin only after Instant-first end-to-end acceptance; never block emergency usability on Codex integration."
+      "validation": [
+        {
+          "check": "Non-gating optional Codex adapter",
+          "result": "PASS",
+          "evidence": [
+            "The task contract explicitly made subscription-Codex integration non-gating until after Instant-first acceptance.",
+            "Instant-first end-to-end acceptance is complete without paid API fallback or persistent Codex credentials.",
+            "Any future Codex adapter work must be a separate reviewed task and must not reopen or replay this activation authority."
+          ]
+        }
+      ],
+      "resume_condition": "Optional future work only; start a separate reviewed task if desired."
     }
   ],
   "checkpoints": [
@@ -758,6 +840,54 @@
         "WINDOWS_PREVERIFIED: prior source-only wop-live proof passed exact SHA, wrapper blob 6050e8a942711886c2fce7fc19a8d462bb2f86ad, repaired frontend blob c3b8213a83e36da760ec8bec839081af4246f384, and WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS.",
         "Authorization is unconsumed until DEC2_ONE_BOUNDED_ATTEMPT_STARTED appears."
       ]
+    },
+    {
+      "id": "dec4-second-repaired-live-attempt-start",
+      "kind": "runtime_receipt",
+      "identity": "DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T23:11:20Z",
+      "required_for_resume": false,
+      "evidence": [
+        "Exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f.",
+        "WINDOWS_PREVERIFIED authority was present before launch."
+      ]
+    },
+    {
+      "id": "dec4-windows-live-online-final",
+      "kind": "runtime_receipt",
+      "identity": "WOP_LIVE_ONLINE=PASS",
+      "required_for_resume": false,
+      "evidence": [
+        "source=43b52a791dd0cf1c6d64cf0ae55306d070ad374b",
+        "wrapper=6050e8a942711886c2fce7fc19a8d462bb2f86ad",
+        "frontend=c3b8213a83e36da760ec8bec839081af4246f384",
+        "Browser adapter connected and hotkey registered before the one human submission."
+      ]
+    },
+    {
+      "id": "dec4-instant-worker-result-final",
+      "kind": "git_commit",
+      "identity": "3470dc77f4df71b25bae89f4bd33e2dd28a7fa00",
+      "required_for_resume": false,
+      "evidence": [
+        "worker-result-candidates-v1 advanced from dfe79d8e2189a2936a3eb630a3e8dd554a0055f4 to 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00.",
+        "Candidate blob 46f7b1197fbbe543f45915e30adba70a353d5be3; source SHA-256 6374d9f5f122bf04c3f37feb54f4b95f854d6036668a9e6f4cd09da7efbab25e; packet/result SHA-256 d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a.",
+        "Independent packet-echo validation PASS; action and process terminal COMPLETED."
+      ]
+    },
+    {
+      "id": "dec4-final-accepted-successor-activation",
+      "kind": "runtime_receipt",
+      "identity": "DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS",
+      "required_for_resume": false,
+      "evidence": [
+        "COMPLETED_AT=2026-12-04T23:14:36Z.",
+        "DEC2_DURABLE_COMPLETION=PASS.",
+        "DEC2_IMMUTABLE_CANDIDATE_CAPTURE=PASS.",
+        "DEC2_PROCESS_RESTART_RECOVERY=PASS.",
+        "DEC2_DURABLE_RESTART_RECOVERY=PASS.",
+        "DEC2_PERSISTENT_SERVICES=PASS.",
+        "Persistent PostgreSQL and Instant-v0 backend systemd units enabled."
+      ]
     }
   ],
   "artifacts": [],
@@ -894,20 +1024,10 @@
       ]
     }
   ],
-  "blockers": [
-    "SECOND_SERVER_ATTEMPT_AUTHORIZED_BUT_NOT_STARTED: run the exact preflighted activation artifact once from Lambda.",
-    "NO_WINDOWS_ACTION_BEFORE_REMOTE_READY: do not run ordinary wop-live until DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS appears in this new attempt.",
-    "ONE_HUMAN_SUBMISSION_ONLY: once WOP_LIVE_ONLINE=PASS appears, perform exactly one Ctrl+Space -> Ctrl+V -> human Enter."
-  ],
-  "remaining_work": [
-    "Run the second authorized Lambda server attempt.",
-    "Require REMOTE_READY.",
-    "Immediately run ordinary wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b on Windows; Windows source-only proof is already PASS.",
-    "Require WOP_LIVE_ONLINE=PASS before one human Ctrl+Space -> Ctrl+V -> Enter submission.",
-    "Require durable completion, immutable candidate capture, process restart recovery, persistent services, and final activation PASS."
-  ],
-  "next_safe_action": "On Lambda run bash ~/dec4_accepted_successor_activation.sh exactly once. When DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS appears, immediately run wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b on Windows. Require WOP_LIVE_ONLINE=PASS before exactly one human submission.",
+  "blockers": [],
+  "remaining_work": [],
+  "next_safe_action": "Task complete. The reviewed Instant v0 runtime is persistently active on exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b with repaired frontend c3b8213a83e36da760ec8bec839081af4246f384. The real ordinary ChatGPT Instant worker cycle published candidate 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00, was independently packet-echo validated, reached durable terminal state, and survived process/systemd restart recovery. Do not replay any consumed activation authorization. Optional Codex adapter work is non-gating and must begin as a separate reviewed task.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "Created from persisted front-door intake a05b676b-cfb5-4144-92c2-d898e01d77c4 after PR #753 merge. Because FRONTDOOR_MCP_CONSUMER_V1 intentionally holds SUBMIT_TASK candidates, this branch/PR is a reviewable task-materialization proposal rather than an assertion that the intake created authority.\n2026-12-01 REBASE: PR #754 rebased onto current main@93c1eebea4bf1ffdbe35fc15ee9f570e25bba555 after unrelated MTH602/Workspace Shell task-state reconciliation. This changes task-materialization provenance only; live activation source remains pinned to a8d0a5488d74668bb0f88ff00c655bdb6d242574.\n2026-12-01 LIVE AUTHORIZATION + SOURCE AUDIT: User explicitly authorized AUTHORIZE_DEC1_INSTANT_V0_LIVE_ACTIVATION. Before host mutation, source inspection found that the promotion baseline had the production scheduler and GitHub candidate primitives but did not wire either into a persistent end-to-end service. Live mutation was withheld. A bounded implementation branch now adds persistent scheduler cycles, immutable result polling/intake, packet-echo validation, and a dedicated dec1-instant-v0 acceptance bootstrap. Because these are source changes, the earlier authorization is not transferable to the future exact merge SHA.\n2026-12-01 REBASE: PR #756 rebased onto current main@11eb6df06a733c1601863c0f2a12517cc0843946. The two intervening main commits changed only MTH602 and Workspace Shell task/handoff files; persistent-runtime implementation bytes were replayed unchanged except activation task base/checkpoint provenance.\n2026-12-02 FRONTEND LINEAGE CORRECTION: A full post-acceptance audit established that merged PR #679, not frozen A7, is the authoritative latest physically accepted Operator frontend. PR #679 binds successor 33ef885354ada6522e7f2e482dd164c78e01c2ff and records Ctrl+Space foreground -> manual Enter -> immediate minimize -> pending-ACK no-refocus PASS. PR #753 later promoted stale A7 under an incorrect freeze invariant. The Dec-2 bounded activation attempt rolled back PASS after frontend startup/submission failed. Repair restores the accepted successor semantics and retains current persistent backend/wop-live provenance, with a narrow direct Node -> pinned web-ext.js launcher adaptation for the exact-SHA long-path production environment.\n2026-12-02 PR #758 REVIEW CORRECTION: Independent review comment 7360237445 confirmed the implementation and physical UX evidence but found two stale mandatory A7 dependencies in the authoritative activation capsule. The windows_operator_activation input now binds the PR #679 accepted successor plus production harness blob ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a. Historical A7 evidence is retained only as non-required provenance.\n2026-12-03/04 LIVE ACTIVATION HANDOFF: PR #758 accepted-successor repair is merged as 4ff562913b5fbfccf6a2c61db43a94440ce70367 (tree 233530446761a81dfb072c541ae9d0607c3a9a86); frontend regression is closed. Workspace Shell current-main authority autosync is independently live/proven and manual static-authority refresh must not be reinstated. Dec-3 artifact 9f149840ec4d404a6b45bc092419751ce1d824769e6456972533f1499359d229 passed exact source/tree/frontend/candidate/Tailscale/Psycopg/initdb preflights, then crossed ATTEMPT_STARTED at 2026-12-04T00:15:20Z and failed because pg_ctl could not start the pinned PostgreSQL server. Rollback PASS at 00:15:21Z. Evidence root /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f; inspect /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log first. Dec-3 authorization is consumed. Before a fresh authorization, correct the observed pg_ctl cause and prove disposable exact-binary initdb/start/readiness/stop before ATTEMPT_STARTED.\n2026-12-03/04 POSTGRESQL DIAGNOSIS + PREFLIGHT CLOSED: preserved postgres.log proved the Dec-3 pg_ctl failure was a Unix-domain socket pathname longer than the 107-byte maximum. Corrected activation artifact dc4aab3a9757464dd4b004f72ef057ba131504fa/e2c42d31c3bb0cb7f3c6cce7b5d778fad2c66010/9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc moved the production socket to a short per-user path and added an exact pre-ATTEMPT_STARTED initdb -> pg_ctl start -> pg_isready -> pg_ctl stop proof. Operator preflight-only execution verified the artifact hash and printed DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS. No new authorization was consumed. Fresh exact-source ONE_BOUNDED_ATTEMPT authorization is now the sole activation gate.\n2026-12-03/04 FRESH CORRECTED-ARTIFACT AUTHORIZATION: operator supplied AUTHORIZE_DEC3_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 4ff562913b5fbfccf6a2c61db43a94440ce70367, tree 233530446761a81dfb072c541ae9d0607c3a9a86, harness ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a, artifact SHA-256 9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc, ONE_BOUNDED_ATTEMPT. This is the only currently valid activation authorization and becomes consumed at ATTEMPT_STARTED. HUMAN_TERMINAL remains the live activation boundary.\n2026-12-04 ACTIVE CORRECTED ATTEMPT: artifact 9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc was reverified and launched through HUMAN_TERMINAL. DEC2_POSTGRES_SERVER_PREFLIGHT=PASS preceded DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:06:36Z; authorization is consumed. PostgreSQL ready, smoke initialized, backend local ready, private Tailscale route ready, and DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS reached. Current live attempt is waiting for exactly one accepted Windows wop-live submission on source 4ff562913b5fbfccf6a2c61db43a94440ce70367.\n2026-12-04 WINDOWS BACKEND-ROUTE DIAGNOSIS: active attempt reached REMOTE_READY but wop-live failed before frontend start with WOP_LIVE_BACKEND_UNAVAILABLE:WebException. Exact diagnosis: Tailscale Serve --set-path strips the mount prefix, while the backend requires /operator-bridge/v1/*; the artifact proxied to bare http://127.0.0.1:8765 so /operator-bridge/v1/status became backend /status and returned 404. No worker submission occurred. Candidate correction 906b2cf98b7b3547b17f244506a42c884b5eef9f/c512e37c3ab13d9a732b8edecc416e66ca4b5bdf/e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5 repeats the path in the proxy target and requires an exact HTTPS status proof before REMOTE_READY. Current consumed attempt must rollback before any new authorization.\n2026-12-04 ROLLBACK VERIFICATION FAILED: after Ctrl+C returned, read-only checks showed the consumed attempt remained live: Tailscale Serve /operator-bridge/v1 still proxied to 127.0.0.1:8765, persistent_service PID 68960 still listened on 8765, PostgreSQL PID 68876 still listened on 55437, and pg_ctl reported the activation cluster running. Exact manual rollback of those attempt-owned effects is required before further progress.\n2026-12-04 MANUAL ROLLBACK VERIFIED: attempt-owned Tailscale /operator-bridge/v1 route removed, Jupyter root route preserved, ports 8765/55437 clear, activation backend/PostgreSQL processes absent, and pg_ctl reports no server running. Safe to proceed to corrected artifact e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5 preflight-only verification; no authorization exists for another live attempt yet.\n2026-12-04 CORRECTED ROUTE ARTIFACT PREFLIGHT PASS: operator verified e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5; exact source/tree/frontend/candidate/Tailscale/Psycopg checks passed; DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS observed. No ATTEMPT_STARTED and no live authorization consumed. Fresh exact-source ONE_BOUNDED_ATTEMPT authorization is now the sole activation gate.\n2026-12-04 FRESH CORRECTED-ROUTE AUTHORIZATION: operator supplied AUTHORIZE_DEC4_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 4ff562913b5fbfccf6a2c61db43a94440ce70367, tree 233530446761a81dfb072c541ae9d0607c3a9a86, harness ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a, artifact SHA-256 e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5, ONE_BOUNDED_ATTEMPT. This is the only currently valid activation authorization and becomes consumed at ATTEMPT_STARTED. HUMAN_TERMINAL remains the live activation boundary.\n2026-12-04 ACTIVE CORRECTED-ROUTE ATTEMPT: source/tree/frontend preflights passed; DEC2_POSTGRES_SERVER_PREFLIGHT=PASS preceded DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:15:23Z; authorization is consumed. PostgreSQL ready, smoke initialized, backend local ready, Tailscale private route ready, exact HTTPS status preflight PASS, and DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS reached. Current live attempt is waiting for exactly one accepted Windows wop-live submission on source 4ff562913b5fbfccf6a2c61db43a94440ce70367.\n2026-12-04 WINDOWS WOP-LIVE START PENDING: exact source materialized and frontend remains accepted-successor blob ebaeec..., not A7. Output stopped after WORKSPACE_OPERATOR_BUILD_CACHE=HIT; no adapter-connected/hotkey/online marker was observed. Ctrl+Space pressed before online had no effect and does not count as a worker submission. Next action is read-only Windows runtime/process diagnosis while preserving the current live Lambda attempt.\n2026-12-04 WINDOWS WEB-EXT RETURN BUG: exact accepted-successor source 4ff562... remained in use; A7 was not restored. wop-live failed before hotkey registration because Ensure-WebExt allowed native npm stdout to escape onto the PowerShell success-output stream, contaminating the function return captured in $webExt. Split-Path then failed at workspace-operator-dev.ps1 line 462 and wop-live returned WOP_LIVE_FRONTEND_START_FAILED:1. No worker submission occurred. PR #775 head deca8b9e4e28555338b669c0f9c09bf5d07264f5 narrows the fix to npm-output capture/replay plus an executable noisy-npm regression; new frontend blob 64edc1e446d185a969c3dc055cadbd77acc79613 requires fresh review/source binding before any new activation.\n2026-12-04 POST-WEBEXT-FAILURE ROLLBACK VERIFIED: the consumed attempt is fully clean. Activation PostgreSQL was already stopped, /operator-bridge/v1 is absent, Jupyter root route remains, and ports 55437/8765 are clear (ACTIVATION_CLEAN). Runtime can now remain idle while PR #775 validation/review proceeds.\n2026-12-04 PR #775 TEST-HARNESS DIAGNOSIS: local regression failures were in the regression fixture, not the repaired frontend. RUNNER_TEMP-null and local-origin exact-fetch issues were corrected. Current exact PR head is 677e2cc90b7acc0d42bd9aad3f41636da620b40d, tree b219f7a1132416e2708d0e0fbb676934ebb2402c, frontend blob 64edc1e446d185a969c3dc055cadbd77acc79613, wrapper blob 37d5a1ad0b5f89c6d3db68ead278514b8f7a164e, installer blob 3534aa06512350bdeb935ce9630490b10bfb58f3, regression blob baf306d2f6ab4c4ff7d64da7d1ad4b07aadc3501. Four changed paths total. Lambda validation run 47244086115 queued.\n2026-12-04 PR #775 ACCEPTED AND MERGED: independent disposition 7422918626 returned NO_BLOCKING_FINDING and was consumed by 7422922683. PR #775 merged as 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8; repaired frontend blob c3b8213a83e36da760ec8bec839081af4246f384. New activation artifact 4f96113b6b5a5ba0ffc44efc6b7408192f3a44e2/ed5e962a06c9539e06b324cad12e2469f63baa81, SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, rebinds only immutable source/tree/frontend pins. No live authorization exists for this artifact yet; preflight-only is next.\n2026-12-04 REPAIRED-SOURCE PREFLIGHT PASS: artifact 4f96113b6b5a5ba0ffc44efc6b7408192f3a44e2/ed5e962a06c9539e06b324cad12e2469f63baa81, SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, verified exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, candidate baseline/path, Tailscale baseline, Psycopg 3.3.9, and PostgreSQL lifecycle. DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS observed; no ATTEMPT_STARTED marker, no live authorization consumed.\n2026-12-04 FRESH REPAIRED-SUCCESSOR LIVE AUTHORIZATION: AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, scope ONE_BOUNDED_ATTEMPT. Not consumed at checkpoint time; consumption begins exactly at DEC2_ONE_BOUNDED_ATTEMPT_STARTED.\n2026-12-04 REPAIRED SUCCESSOR REMOTE READY: authorization consumed at 2026-12-04T21:46:27Z. Exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, PostgreSQL, backend, private route, and HTTPS status all passed before DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS. Lambda terminal must remain running; next step is exact Windows wop-live and one human submission only.\n2026-12-04 WINDOWS INSTALLED DRIVER VERSION SKEW: exact source 43b52a79 materialized, but the pre-existing installed current-user wop-driver rejected repaired frontend c3b8213a before frontend startup. Reviewed installer blob b4ae2668fda4202f4876165966785d72dcb8bdc1 at the exact source embeds the repaired c3b8213a gate. Current Lambda attempt remains REMOTE_READY; no worker submission occurred. Reinstall/verify owned driver only; do not start a second wop-live until retry admissibility is checked.\n2026-12-04 CLIENT-RETRY AUTHORITY GATE: server ONE_BOUNDED_ATTEMPT remains active and must not be restarted. However, artifact text designated the Windows wop-live action exactly once; that invocation failed before frontend startup because the installed driver was stale. Reinstalling the exact reviewed driver is already within the handoff, but a second wop-live invocation is treated fail-closed and requires explicit one-client-retry authorization. No new Lambda authorization is needed.\n2026-12-04 REVIEWED WINDOWS DRIVER REINSTALL PASS: exact checkout HEAD 43b52a79 and exact installer blob b4ae2668 verified; installer printed WORKSPACE_OPERATOR_COMMANDS_INSTALLED=PASS. Final gate check remains pending only because Select-String syntax parsed the path as a regex pattern.\n2026-12-04 WINDOWS CLIENT RETRY AUTHORIZED: installed driver gate c3b8213a verified. AUTHORIZE_DEC4_WINDOWS_CLIENT_RETRY_WITHIN_ACTIVE_ATTEMPT grants exactly ONE_WOP_LIVE_RETRY within the existing active Lambda attempt, explicitly NO_NEW_SERVER_ATTEMPT and ONE_HUMAN_SUBMISSION.\n2026-12-04 REPAIRED ATTEMPT TIMED OUT AND ROLLED BACK: server reached REMOTE_READY but the stale-driver repair consumed the 20-minute wait window before a frontend came online. DEC2_ACCEPTED_SUCCESSOR_ERROR=DURABLE_COMPLETION_TIMEOUT; rollback began 22:08:20Z and DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS. Candidate branch remained exactly dfe79d8e..., so no worker submission occurred. Prior one-client-retry authorization is moot because its server attempt ended. Next safe action is reviewed Windows VerifySourceOnly proof before any new server authorization.\n2026-12-04 SECOND REPAIRED LIVE ATTEMPT AUTHORIZED: AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_SECOND_LIVE_ATTEMPT bound to source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, ONE_BOUNDED_ATTEMPT, WINDOWS_PREVERIFIED. Prior offline Windows source-only proof passed exact SHA/wrapper/frontend and isolated-source verification."
+  "notes": "Created from persisted front-door intake a05b676b-cfb5-4144-92c2-d898e01d77c4 after PR #753 merge. Because FRONTDOOR_MCP_CONSUMER_V1 intentionally holds SUBMIT_TASK candidates, this branch/PR is a reviewable task-materialization proposal rather than an assertion that the intake created authority.\n2026-12-01 REBASE: PR #754 rebased onto current main@93c1eebea4bf1ffdbe35fc15ee9f570e25bba555 after unrelated MTH602/Workspace Shell task-state reconciliation. This changes task-materialization provenance only; live activation source remains pinned to a8d0a5488d74668bb0f88ff00c655bdb6d242574.\n2026-12-01 LIVE AUTHORIZATION + SOURCE AUDIT: User explicitly authorized AUTHORIZE_DEC1_INSTANT_V0_LIVE_ACTIVATION. Before host mutation, source inspection found that the promotion baseline had the production scheduler and GitHub candidate primitives but did not wire either into a persistent end-to-end service. Live mutation was withheld. A bounded implementation branch now adds persistent scheduler cycles, immutable result polling/intake, packet-echo validation, and a dedicated dec1-instant-v0 acceptance bootstrap. Because these are source changes, the earlier authorization is not transferable to the future exact merge SHA.\n2026-12-01 REBASE: PR #756 rebased onto current main@11eb6df06a733c1601863c0f2a12517cc0843946. The two intervening main commits changed only MTH602 and Workspace Shell task/handoff files; persistent-runtime implementation bytes were replayed unchanged except activation task base/checkpoint provenance.\n2026-12-02 FRONTEND LINEAGE CORRECTION: A full post-acceptance audit established that merged PR #679, not frozen A7, is the authoritative latest physically accepted Operator frontend. PR #679 binds successor 33ef885354ada6522e7f2e482dd164c78e01c2ff and records Ctrl+Space foreground -> manual Enter -> immediate minimize -> pending-ACK no-refocus PASS. PR #753 later promoted stale A7 under an incorrect freeze invariant. The Dec-2 bounded activation attempt rolled back PASS after frontend startup/submission failed. Repair restores the accepted successor semantics and retains current persistent backend/wop-live provenance, with a narrow direct Node -> pinned web-ext.js launcher adaptation for the exact-SHA long-path production environment.\n2026-12-02 PR #758 REVIEW CORRECTION: Independent review comment 7360237445 confirmed the implementation and physical UX evidence but found two stale mandatory A7 dependencies in the authoritative activation capsule. The windows_operator_activation input now binds the PR #679 accepted successor plus production harness blob ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a. Historical A7 evidence is retained only as non-required provenance.\n2026-12-03/04 LIVE ACTIVATION HANDOFF: PR #758 accepted-successor repair is merged as 4ff562913b5fbfccf6a2c61db43a94440ce70367 (tree 233530446761a81dfb072c541ae9d0607c3a9a86); frontend regression is closed. Workspace Shell current-main authority autosync is independently live/proven and manual static-authority refresh must not be reinstated. Dec-3 artifact 9f149840ec4d404a6b45bc092419751ce1d824769e6456972533f1499359d229 passed exact source/tree/frontend/candidate/Tailscale/Psycopg/initdb preflights, then crossed ATTEMPT_STARTED at 2026-12-04T00:15:20Z and failed because pg_ctl could not start the pinned PostgreSQL server. Rollback PASS at 00:15:21Z. Evidence root /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f; inspect /home/atrott/.local/state/workspace-semantic-execution/dec2-accepted-successor-4ff562913b5f/evidence/postgres.log first. Dec-3 authorization is consumed. Before a fresh authorization, correct the observed pg_ctl cause and prove disposable exact-binary initdb/start/readiness/stop before ATTEMPT_STARTED.\n2026-12-03/04 POSTGRESQL DIAGNOSIS + PREFLIGHT CLOSED: preserved postgres.log proved the Dec-3 pg_ctl failure was a Unix-domain socket pathname longer than the 107-byte maximum. Corrected activation artifact dc4aab3a9757464dd4b004f72ef057ba131504fa/e2c42d31c3bb0cb7f3c6cce7b5d778fad2c66010/9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc moved the production socket to a short per-user path and added an exact pre-ATTEMPT_STARTED initdb -> pg_ctl start -> pg_isready -> pg_ctl stop proof. Operator preflight-only execution verified the artifact hash and printed DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS. No new authorization was consumed. Fresh exact-source ONE_BOUNDED_ATTEMPT authorization is now the sole activation gate.\n2026-12-03/04 FRESH CORRECTED-ARTIFACT AUTHORIZATION: operator supplied AUTHORIZE_DEC3_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 4ff562913b5fbfccf6a2c61db43a94440ce70367, tree 233530446761a81dfb072c541ae9d0607c3a9a86, harness ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a, artifact SHA-256 9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc, ONE_BOUNDED_ATTEMPT. This is the only currently valid activation authorization and becomes consumed at ATTEMPT_STARTED. HUMAN_TERMINAL remains the live activation boundary.\n2026-12-04 ACTIVE CORRECTED ATTEMPT: artifact 9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc was reverified and launched through HUMAN_TERMINAL. DEC2_POSTGRES_SERVER_PREFLIGHT=PASS preceded DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:06:36Z; authorization is consumed. PostgreSQL ready, smoke initialized, backend local ready, private Tailscale route ready, and DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS reached. Current live attempt is waiting for exactly one accepted Windows wop-live submission on source 4ff562913b5fbfccf6a2c61db43a94440ce70367.\n2026-12-04 WINDOWS BACKEND-ROUTE DIAGNOSIS: active attempt reached REMOTE_READY but wop-live failed before frontend start with WOP_LIVE_BACKEND_UNAVAILABLE:WebException. Exact diagnosis: Tailscale Serve --set-path strips the mount prefix, while the backend requires /operator-bridge/v1/*; the artifact proxied to bare http://127.0.0.1:8765 so /operator-bridge/v1/status became backend /status and returned 404. No worker submission occurred. Candidate correction 906b2cf98b7b3547b17f244506a42c884b5eef9f/c512e37c3ab13d9a732b8edecc416e66ca4b5bdf/e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5 repeats the path in the proxy target and requires an exact HTTPS status proof before REMOTE_READY. Current consumed attempt must rollback before any new authorization.\n2026-12-04 ROLLBACK VERIFICATION FAILED: after Ctrl+C returned, read-only checks showed the consumed attempt remained live: Tailscale Serve /operator-bridge/v1 still proxied to 127.0.0.1:8765, persistent_service PID 68960 still listened on 8765, PostgreSQL PID 68876 still listened on 55437, and pg_ctl reported the activation cluster running. Exact manual rollback of those attempt-owned effects is required before further progress.\n2026-12-04 MANUAL ROLLBACK VERIFIED: attempt-owned Tailscale /operator-bridge/v1 route removed, Jupyter root route preserved, ports 8765/55437 clear, activation backend/PostgreSQL processes absent, and pg_ctl reports no server running. Safe to proceed to corrected artifact e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5 preflight-only verification; no authorization exists for another live attempt yet.\n2026-12-04 CORRECTED ROUTE ARTIFACT PREFLIGHT PASS: operator verified e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5; exact source/tree/frontend/candidate/Tailscale/Psycopg checks passed; DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS observed. No ATTEMPT_STARTED and no live authorization consumed. Fresh exact-source ONE_BOUNDED_ATTEMPT authorization is now the sole activation gate.\n2026-12-04 FRESH CORRECTED-ROUTE AUTHORIZATION: operator supplied AUTHORIZE_DEC4_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 4ff562913b5fbfccf6a2c61db43a94440ce70367, tree 233530446761a81dfb072c541ae9d0607c3a9a86, harness ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a, artifact SHA-256 e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5, ONE_BOUNDED_ATTEMPT. This is the only currently valid activation authorization and becomes consumed at ATTEMPT_STARTED. HUMAN_TERMINAL remains the live activation boundary.\n2026-12-04 ACTIVE CORRECTED-ROUTE ATTEMPT: source/tree/frontend preflights passed; DEC2_POSTGRES_SERVER_PREFLIGHT=PASS preceded DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:15:23Z; authorization is consumed. PostgreSQL ready, smoke initialized, backend local ready, Tailscale private route ready, exact HTTPS status preflight PASS, and DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS reached. Current live attempt is waiting for exactly one accepted Windows wop-live submission on source 4ff562913b5fbfccf6a2c61db43a94440ce70367.\n2026-12-04 WINDOWS WOP-LIVE START PENDING: exact source materialized and frontend remains accepted-successor blob ebaeec..., not A7. Output stopped after WORKSPACE_OPERATOR_BUILD_CACHE=HIT; no adapter-connected/hotkey/online marker was observed. Ctrl+Space pressed before online had no effect and does not count as a worker submission. Next action is read-only Windows runtime/process diagnosis while preserving the current live Lambda attempt.\n2026-12-04 WINDOWS WEB-EXT RETURN BUG: exact accepted-successor source 4ff562... remained in use; A7 was not restored. wop-live failed before hotkey registration because Ensure-WebExt allowed native npm stdout to escape onto the PowerShell success-output stream, contaminating the function return captured in $webExt. Split-Path then failed at workspace-operator-dev.ps1 line 462 and wop-live returned WOP_LIVE_FRONTEND_START_FAILED:1. No worker submission occurred. PR #775 head deca8b9e4e28555338b669c0f9c09bf5d07264f5 narrows the fix to npm-output capture/replay plus an executable noisy-npm regression; new frontend blob 64edc1e446d185a969c3dc055cadbd77acc79613 requires fresh review/source binding before any new activation.\n2026-12-04 POST-WEBEXT-FAILURE ROLLBACK VERIFIED: the consumed attempt is fully clean. Activation PostgreSQL was already stopped, /operator-bridge/v1 is absent, Jupyter root route remains, and ports 55437/8765 are clear (ACTIVATION_CLEAN). Runtime can now remain idle while PR #775 validation/review proceeds.\n2026-12-04 PR #775 TEST-HARNESS DIAGNOSIS: local regression failures were in the regression fixture, not the repaired frontend. RUNNER_TEMP-null and local-origin exact-fetch issues were corrected. Current exact PR head is 677e2cc90b7acc0d42bd9aad3f41636da620b40d, tree b219f7a1132416e2708d0e0fbb676934ebb2402c, frontend blob 64edc1e446d185a969c3dc055cadbd77acc79613, wrapper blob 37d5a1ad0b5f89c6d3db68ead278514b8f7a164e, installer blob 3534aa06512350bdeb935ce9630490b10bfb58f3, regression blob baf306d2f6ab4c4ff7d64da7d1ad4b07aadc3501. Four changed paths total. Lambda validation run 47244086115 queued.\n2026-12-04 PR #775 ACCEPTED AND MERGED: independent disposition 7422918626 returned NO_BLOCKING_FINDING and was consumed by 7422922683. PR #775 merged as 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8; repaired frontend blob c3b8213a83e36da760ec8bec839081af4246f384. New activation artifact 4f96113b6b5a5ba0ffc44efc6b7408192f3a44e2/ed5e962a06c9539e06b324cad12e2469f63baa81, SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, rebinds only immutable source/tree/frontend pins. No live authorization exists for this artifact yet; preflight-only is next.\n2026-12-04 REPAIRED-SOURCE PREFLIGHT PASS: artifact 4f96113b6b5a5ba0ffc44efc6b7408192f3a44e2/ed5e962a06c9539e06b324cad12e2469f63baa81, SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, verified exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, candidate baseline/path, Tailscale baseline, Psycopg 3.3.9, and PostgreSQL lifecycle. DEC2_POSTGRES_SERVER_PREFLIGHT=PASS and DEC2_PREFLIGHT_ONLY=PASS observed; no ATTEMPT_STARTED marker, no live authorization consumed.\n2026-12-04 FRESH REPAIRED-SUCCESSOR LIVE AUTHORIZATION: AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION bound to source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, scope ONE_BOUNDED_ATTEMPT. Not consumed at checkpoint time; consumption begins exactly at DEC2_ONE_BOUNDED_ATTEMPT_STARTED.\n2026-12-04 REPAIRED SUCCESSOR REMOTE READY: authorization consumed at 2026-12-04T21:46:27Z. Exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, PostgreSQL, backend, private route, and HTTPS status all passed before DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS. Lambda terminal must remain running; next step is exact Windows wop-live and one human submission only.\n2026-12-04 WINDOWS INSTALLED DRIVER VERSION SKEW: exact source 43b52a79 materialized, but the pre-existing installed current-user wop-driver rejected repaired frontend c3b8213a before frontend startup. Reviewed installer blob b4ae2668fda4202f4876165966785d72dcb8bdc1 at the exact source embeds the repaired c3b8213a gate. Current Lambda attempt remains REMOTE_READY; no worker submission occurred. Reinstall/verify owned driver only; do not start a second wop-live until retry admissibility is checked.\n2026-12-04 CLIENT-RETRY AUTHORITY GATE: server ONE_BOUNDED_ATTEMPT remains active and must not be restarted. However, artifact text designated the Windows wop-live action exactly once; that invocation failed before frontend startup because the installed driver was stale. Reinstalling the exact reviewed driver is already within the handoff, but a second wop-live invocation is treated fail-closed and requires explicit one-client-retry authorization. No new Lambda authorization is needed.\n2026-12-04 REVIEWED WINDOWS DRIVER REINSTALL PASS: exact checkout HEAD 43b52a79 and exact installer blob b4ae2668 verified; installer printed WORKSPACE_OPERATOR_COMMANDS_INSTALLED=PASS. Final gate check remains pending only because Select-String syntax parsed the path as a regex pattern.\n2026-12-04 WINDOWS CLIENT RETRY AUTHORIZED: installed driver gate c3b8213a verified. AUTHORIZE_DEC4_WINDOWS_CLIENT_RETRY_WITHIN_ACTIVE_ATTEMPT grants exactly ONE_WOP_LIVE_RETRY within the existing active Lambda attempt, explicitly NO_NEW_SERVER_ATTEMPT and ONE_HUMAN_SUBMISSION.\n2026-12-04 REPAIRED ATTEMPT TIMED OUT AND ROLLED BACK: server reached REMOTE_READY but the stale-driver repair consumed the 20-minute wait window before a frontend came online. DEC2_ACCEPTED_SUCCESSOR_ERROR=DURABLE_COMPLETION_TIMEOUT; rollback began 22:08:20Z and DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS. Candidate branch remained exactly dfe79d8e..., so no worker submission occurred. Prior one-client-retry authorization is moot because its server attempt ended. Next safe action is reviewed Windows VerifySourceOnly proof before any new server authorization.\n2026-12-04 SECOND REPAIRED LIVE ATTEMPT AUTHORIZED: AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_SECOND_LIVE_ATTEMPT bound to source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, tree 573396479e017dc142d3d4bb22f8debfe88df0b8, frontend c3b8213a83e36da760ec8bec839081af4246f384, artifact SHA-256 6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f, ONE_BOUNDED_ATTEMPT, WINDOWS_PREVERIFIED. Prior offline Windows source-only proof passed exact SHA/wrapper/frontend and isolated-source verification.\n2026-12-04 FINAL COMPLETE: second repaired live attempt started at 23:11:20Z and completed at 23:14:36Z. Windows reached WOP_LIVE_ONLINE=PASS on exact source 43b52a791dd0cf1c6d64cf0ae55306d070ad374b, wrapper 6050e8a942711886c2fce7fc19a8d462bb2f86ad, frontend c3b8213a83e36da760ec8bec839081af4246f384; one human submission preserved Enter-minimize behavior. Ordinary ChatGPT Instant published worker-result candidate 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00; Lambda independently validated packet echo d891500603a0aff4edcb0698364dbd17878e9d1f20de71dc1c004a17c9ddd77a, action/process COMPLETED, immutable capture PASS, process restart recovery PASS, durable systemd restart recovery PASS, persistent services PASS, and DEC2_ACCEPTED_SUCCESSOR_ACTIVATION=PASS. Candidate branch independently verified at 3470dc77f4df71b25bae89f4bd33e2dd28a7fa00. Task archived COMPLETE. Optional Codex adapter remains non-gating future work."
 }
