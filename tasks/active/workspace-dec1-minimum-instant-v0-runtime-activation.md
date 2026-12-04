@@ -326,3 +326,15 @@ No `WOP_LIVE_ONLINE=PASS`, hotkey registration, clipboard delivery, Enter, or wo
 - executable regression added for noisy npm output
 
 Because frontend bytes changed, PR #775 requires validation + fresh authority-sensitive review and a new exact source/harness binding before another live activation.
+
+
+## 2026-12-04 post-web-ext-failure rollback — VERIFIED
+
+The consumed Dec-4 attempt is fully clean:
+
+- activation PostgreSQL already stopped
+- `/operator-bridge/v1` absent
+- Jupyter `/ -> http://127.0.0.1:8888` preserved
+- ports `55437` and `8765` clear (`ACTIVATION_CLEAN`)
+
+No live activation state remains. PR #775 validation/review is now the only path forward before any new source/harness binding.
