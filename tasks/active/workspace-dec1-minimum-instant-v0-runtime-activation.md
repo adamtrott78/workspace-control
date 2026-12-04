@@ -263,3 +263,27 @@ Run exactly one HUMAN_TERMINAL live attempt with the already preflighted correct
 4. `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
 
 Only then run `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367` on Windows.
+
+
+## 2026-12-04 corrected-route active attempt — REMOTE READY
+
+Observed in order:
+
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_ONE_BOUNDED_ATTEMPT_STARTED=2026-12-04T01:15:23Z`
+- `DEC2_POSTGRES_READY=PASS`
+- `INSTANT_V0_SMOKE_INITIALIZED=PASS`
+- `DEC2_PERSISTENT_BACKEND_LOCAL_READY=PASS`
+- `DEC2_TAILSCALE_PRIVATE_ROUTE_READY=PASS`
+- `DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS`
+- `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
+
+The Dec-4 one-bounded authorization is consumed.
+
+### Next safe action
+
+Keep the Lambda terminal running. On Windows run:
+
+`wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`
+
+Require `WOP_LIVE_ONLINE=PASS`, then perform exactly one `Ctrl+Space -> Ctrl+V -> human Enter` submission. Firefox must minimize immediately after Enter. Do not submit twice.
