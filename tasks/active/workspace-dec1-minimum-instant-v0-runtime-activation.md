@@ -237,3 +237,29 @@ No `ATTEMPT_STARTED` occurred and no authorization was consumed.
 ### Next safe action
 
 Obtain a fresh explicit `ONE_BOUNDED_ATTEMPT` authorization bound exactly to source `4ff562913b5fbfccf6a2c61db43a94440ce70367`, tree `233530446761a81dfb072c541ae9d0607c3a9a86`, harness `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`, and artifact SHA-256 `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`.
+
+
+## 2026-12-04 corrected-route live authorization — PRESENT
+
+Fresh single-use authorization:
+
+`AUTHORIZE_DEC4_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION`
+
+Bound exactly to:
+
+- source: `workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367`
+- tree: `233530446761a81dfb072c541ae9d0607c3a9a86`
+- harness: `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`
+- artifact SHA-256: `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`
+- scope: `ONE_BOUNDED_ATTEMPT`
+
+### Next safe action
+
+Run exactly one HUMAN_TERMINAL live attempt with the already preflighted corrected artifact. Require:
+
+1. `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+2. `DEC2_ONE_BOUNDED_ATTEMPT_STARTED=...`
+3. `DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS`
+4. `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
+
+Only then run `wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367` on Windows.
