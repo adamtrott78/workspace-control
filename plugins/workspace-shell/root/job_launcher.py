@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from runtime_common import (
     ShellRuntimeError,
@@ -653,6 +653,56 @@ def unit_killer(cfg, unit):
     return kill
 
 
+SUPPORTED_SYSTEMD_ACTIVE_STATES = {
+    "active",
+    "reloading",
+    "inactive",
+    "failed",
+    "activating",
+    "deactivating",
+    "maintenance",
+    "refreshing",
+}
+
+
+def _validate_loaded_control_group(unit, control_group):
+    """Validate one systemd ControlGroup value before cleanup trusts it."""
+    if not control_group:
+        return
+    if not control_group.startswith("/"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"relative ControlGroup={control_group} for transient unit {unit}",
+        )
+    if control_group == "/":
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"root ControlGroup is invalid for transient unit {unit}",
+        )
+
+    pure = PurePosixPath(control_group)
+    if str(pure) != control_group or any(part in {".", ".."} for part in pure.parts):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"non-normalized ControlGroup={control_group} for transient unit {unit}",
+        )
+
+    base = Path("/sys/fs/cgroup").resolve()
+    candidate = (base / control_group.lstrip("/")).resolve()
+    try:
+        relative = candidate.relative_to(base)
+    except ValueError:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"ControlGroup escapes cgroup root for transient unit {unit}: {control_group}",
+        )
+    if not relative.parts:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"ControlGroup resolves to cgroup root for transient unit {unit}",
+        )
+
+
 def _unit_state(cfg, unit):
     """Return verified transient-unit state, or None only for verified collection.
 
@@ -750,6 +800,13 @@ def _unit_state(cfg, unit):
             f"unsupported LoadState={load_state} for transient unit {unit}",
         )
 
+    if active_state not in SUPPORTED_SYSTEMD_ACTIVE_STATES:
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"unsupported ActiveState={active_state} for transient unit {unit}",
+        )
+
+    _validate_loaded_control_group(unit, control_group)
     return values
 
 

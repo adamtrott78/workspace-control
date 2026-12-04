@@ -1308,6 +1308,104 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             self.assertIn("omitted ActiveState,ControlGroup", str(raised.exception))
             self.assertTrue(job_root.exists())
 
+    def test_cleanup_state_loaded_relative_control_group_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                "LoadState=loaded\n"
+                "ActiveState=inactive\n"
+                "ControlGroup=invalid-relative-cgroup\n"
+            ),
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("relative ControlGroup", str(raised.exception))
+
+    def test_cleanup_state_loaded_malformed_control_group_fails_closed(self):
+        malformed_values = (
+            "/",
+            "/system.slice//workspace-shell.scope",
+            "/system.slice/../workspace-shell.scope",
+        )
+        for control_group in malformed_values:
+            with self.subTest(control_group=control_group):
+                malformed = subprocess.CompletedProcess(
+                    args=["/usr/bin/systemctl", "show"],
+                    returncode=0,
+                    stdout=(
+                        "LoadState=loaded\n"
+                        "ActiveState=inactive\n"
+                        f"ControlGroup={control_group}\n"
+                    ),
+                    stderr="",
+                )
+                with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                    with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                        job_launcher.cleanup_state(
+                            {"systemctl_path": "/usr/bin/systemctl"},
+                            "workspace-shell-job-test",
+                        )
+                self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+
+    def test_cleanup_state_loaded_unsupported_active_state_fails_closed(self):
+        malformed = subprocess.CompletedProcess(
+            args=["/usr/bin/systemctl", "show"],
+            returncode=0,
+            stdout=(
+                "LoadState=loaded\n"
+                "ActiveState=teleporting\n"
+                "ControlGroup=/system.slice/workspace-shell-job-test.scope\n"
+            ),
+            stderr="",
+        )
+        with patch.object(job_launcher.subprocess, "run", return_value=malformed):
+            with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                job_launcher.cleanup_state(
+                    {"systemctl_path": "/usr/bin/systemctl"},
+                    "workspace-shell-job-test",
+                )
+        self.assertEqual(raised.exception.code, "CGROUP_STATE_DISCOVERY_FAILED")
+        self.assertIn("unsupported ActiveState=teleporting", str(raised.exception))
+
+    def test_launch_failure_loaded_relative_control_group_retains_workspace_and_original_code(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_root = root / "job"
+            job_root.mkdir()
+            (job_root / "workspace").mkdir()
+            original = job_launcher.ShellRuntimeError("LAUNCH_PROBE", "boom")
+            malformed = subprocess.CompletedProcess(
+                args=["/usr/bin/systemctl", "show"],
+                returncode=0,
+                stdout=(
+                    "LoadState=loaded\n"
+                    "ActiveState=inactive\n"
+                    "ControlGroup=invalid-relative-cgroup\n"
+                ),
+                stderr="",
+            )
+            with patch.object(job_launcher, "bounded_run", side_effect=original), \
+                 patch.object(job_launcher.subprocess, "run", return_value=malformed):
+                with self.assertRaises(job_launcher.ShellRuntimeError) as raised:
+                    job_launcher.run_worker_command(
+                        {"systemctl_path": "/usr/bin/systemctl"},
+                        "workspace-shell-job-test",
+                        ["/usr/bin/false"],
+                        job_root,
+                        1000,
+                    )
+            self.assertEqual(raised.exception.code, "LAUNCH_PROBE")
+            self.assertIn("cgroup_cleanup_failed=CGROUP_STATE_DISCOVERY_FAILED", str(raised.exception))
+            self.assertIn("relative ControlGroup", str(raised.exception))
+            self.assertTrue(job_root.exists())
+
     def test_cleanup_state_verified_collection_returns_collected(self):
         collected = subprocess.CompletedProcess(
             args=["/usr/bin/systemctl", "show"],
@@ -1489,6 +1587,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('if key in values:', source)
         self.assertIn('load_state == "not-found"', source)
         self.assertIn('active_state != "inactive" or control_group', source)
+        self.assertIn('SUPPORTED_SYSTEMD_ACTIVE_STATES', source)
+        self.assertIn('def _validate_loaded_control_group(unit, control_group):', source)
+        self.assertIn('if not control_group.startswith("/"):', source)
+        self.assertIn('_validate_loaded_control_group(unit, control_group)', source)
         self.assertIn('read_only_workspace_path=None', source)
         self.assertIn('ReadOnlyPaths=', source)
         self.assertIn('ReadWritePaths=', source)
