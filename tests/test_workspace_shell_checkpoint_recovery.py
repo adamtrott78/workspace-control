@@ -31,8 +31,24 @@ def test_checkpoint_mismatch_recovery_contract_is_fail_closed_and_self_describin
 def test_checkpoint_recovery_task_is_valid_and_handoff_is_exactly_derived():
     data = json.loads(TASK.read_text(encoding="utf-8"))
     assert data["task_id"] == "workspace-shell-task-checkpoint-recovery-v1"
-    assert data["status"] == "IN_PROGRESS"
+    assert data["status"] == "COMPLETE"
+    assert data["current_stage"] == "merge_deploy_and_accept"
     assert data["repositories"][0]["name"] == "workspace-control"
+    assert data["repositories"][0]["remote"]["checkpoint_sha"] == (
+        "2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003"
+    )
+    assert data["remaining_work"] == []
+    assert data["blockers"] == []
+    assert any(
+        item["check"] == "All task acceptance criteria"
+        and item["result"] == "PASS"
+        for item in data["validation"]
+    )
+    assert any(
+        cp["id"] == "live-recovery-acceptance"
+        and cp["identity"] == "job-0f0d48c3-3ea6-4520-8da5-0dbfd54ee066"
+        for cp in data["checkpoints"]
+    )
 
     validate = subprocess.run(
         [
