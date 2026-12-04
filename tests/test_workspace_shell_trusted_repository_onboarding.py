@@ -58,10 +58,12 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
     def test_root_launcher_and_materializer_share_the_root_owned_registry(self):
         launcher = (PLUGIN / "root" / "job_launcher.py").read_text(encoding="utf-8")
         materializer = (PLUGIN / "root" / "candidate_materializer.py").read_text(encoding="utf-8")
-        for source in (launcher, materializer):
-            self.assertIn("trusted_repository_registry", source)
-            self.assertIn("read_json_protected", source)
-            self.assertIn("workspace-shell-trusted-repositories.v1", source)
+        self.assertIn("trusted_repository_registry", launcher)
+        self.assertIn("read_json_protected", launcher)
+        self.assertIn("workspace-shell-trusted-repositories.v1", launcher)
+        self.assertIn("trusted_repository_registry", materializer)
+        self.assertIn("registry = load_json(registry_path)", materializer)
+        self.assertIn("workspace-shell-trusted-repositories.v1", materializer)
         self.assertIn("SOURCE_REPOSITORY_MISMATCH", launcher)
         self.assertIn("def trusted_repository(cfg, target):", materializer)
         self.assertNotIn(
