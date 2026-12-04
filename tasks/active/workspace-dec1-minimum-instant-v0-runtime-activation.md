@@ -192,3 +192,24 @@ After Ctrl+C, runtime verification showed the consumed attempt was still live:
 ### Immediate next action
 
 Reverse only those attempt-owned effects and preserve the existing Jupyter root route. Then verify all activation route/process/port state is clear before preflighting the corrected route artifact.
+
+
+## 2026-12-04 manual rollback — VERIFIED
+
+Runtime is clean again:
+
+- Jupyter root route preserved: `/ -> http://127.0.0.1:8888`
+- `/operator-bridge/v1` absent
+- activation ports `8765` and `55437` clear
+- activation backend/PostgreSQL processes absent
+- activation PostgreSQL cluster stopped
+
+Corrected route artifact remains:
+
+- commit: `906b2cf98b7b3547b17f244506a42c884b5eef9f`
+- blob: `c512e37c3ab13d9a732b8edecc416e66ca4b5bdf`
+- SHA-256: `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`
+
+### Next safe action
+
+Verify/download that exact artifact, run `bash -n`, then run it with `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY=1`. Do not obtain a fresh live authorization until preflight-only PASS is observed.
