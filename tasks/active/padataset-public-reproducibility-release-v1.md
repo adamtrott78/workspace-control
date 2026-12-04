@@ -24,7 +24,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 - Intent: mutate
 - Remote branch: padataset-public-reproducibility-release-v1
-- Remote checkpoint: 2aeab1d637f1c362dc45535e58799c1732e692b4
+- Remote checkpoint: 21ca629c3b484955ecf670eed3b9282ee3149b84
 - Remote verified: true
 
 ### workspace-control
@@ -36,7 +36,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Run scripts/public_release/validate_release_candidate.py through Workspace Shell research-bounded at exact PADataset checkpoint 2aeab1d637f1c362dc45535e58799c1732e692b4. Require curated package build/validation PASS, frozen binding verification PASS, full paper reproduction PASS, feature-cache summary PASS, publication metadata gate CLOSED_AS_EXPECTED, and Kaggle template gate CLOSED_AS_EXPECTED. If all pass, the task is technically staged to the user/rightsholder decision boundary: approve code license, dataset/content license, final citation authorship, and Kaggle owner/slug; explicit release/tag/Kaggle publication remains separately gated.
+Run scripts/public_release/validate_release_candidate.py through Workspace Shell research-bounded at exact PADataset checkpoint 21ca629c3b484955ecf670eed3b9282ee3149b84. Require curated package build/validation PASS, frozen binding verification PASS, full paper reproduction PASS, feature-cache summary PASS, publication metadata gate CLOSED_AS_EXPECTED, Kaggle unresolved-template gate CLOSED_AS_EXPECTED, and synthetic CC-BY-4.0 metadata PASS. If all pass, the task is technically staged to the user/rightsholder decision boundary: approve code license, dataset/content license, final citation authorship, and Kaggle owner/slug; explicit release/tag/Kaggle publication remains separately gated.
 
 ## Remaining work
 
