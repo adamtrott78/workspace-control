@@ -1,72 +1,71 @@
 <!-- workspace-control:derived-task-handoff -->
 # Workspace Control Task Handoff
 
-Authoritative capsule: `tasks/active/padataset-public-reproducibility-release-v1.json`.
+Derived human-readable view.
 
-If this view disagrees with the JSON capsule or exact verified Git/runtime evidence, trust the capsule plus verified evidence.
+Authoritative capsule: tasks/active/padataset-public-reproducibility-release-v1.json
 
-## Current state
+If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
 
-- Task: `padataset-public-reproducibility-release-v1`
-- Status: `IN_PROGRESS`
-- Stage: `dataset_release_and_kaggle_staging`
-- PADataset release branch: `padataset-public-reproducibility-release-v1`
-- Current PADataset release checkpoint: `3c0f3b857acc7fe74c96e73705c0335d67158e07`
-- Frozen scientific baseline: `ff8446b43bfa8a550845a9e3be24f9d2287a1a82`
+## Task
 
-This is the actual journal-publication repository/reproducibility task. Infrastructure repair is only a temporary prerequisite.
+- ID: padataset-public-reproducibility-release-v1
+- Title: PADataset public reproducibility release / DQNGuard research package
+- Status: IN_PROGRESS
+- Capsule schema: v2
 
-## Infrastructure state to check first
+## Goal
 
-Workspace Shell read-only evidence repair PR #776 has already passed independent authority-sensitive review and was merged.
+Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dataset-release surface without damaging the authoritative research history. Separate publication/reproducibility material from internal orchestration, local-machine paths, stale experimental scratch work, and task-control artifacts; stage a reader-facing code/data release suitable for linking from the archival paper and for later Kaggle publication.
 
-- reviewed head: `c5876707c6dbc396b8a8df5b5f0f3d488f7de406`
-- disposition: `NO_BLOCKING_FINDING`, comment `7425267456`
-- merged source: `951f7ff4490c626916107cfa2f72dae9590d0550`
-- infrastructure task: `workspace-shell-readonly-evidence-mount-v1`
+## Repositories
 
-Do **not** re-review or recreate #776.
+### PADataset
 
-Read the infrastructure task first. If live deployment/acceptance is still incomplete, finish that exact post-merge step and then return here immediately.
+- Intent: mutate
+- Remote branch: padataset-public-reproducibility-release-v1
+- Remote checkpoint: 3c0f3b857acc7fe74c96e73705c0335d67158e07
+- Remote verified: true
 
-## Fresh-chat recovery contract
+### workspace-control
 
-Do not assume Workspace Shell or the Workspace Control front door will behave correctly merely because you changed chats.
+- Intent: mutate
+- Remote branch: main
+- Remote checkpoint: 4ff562913b5fbfccf6a2c61db43a94440ce70367
+- Remote verified: true
 
-Always start from GitHub:
+## Next safe action
 
-1. read the current `workspace-control/main`;
-2. read this JSON capsule;
-3. read `workspace-shell-readonly-evidence-mount-v1.json`;
-4. verify the current PADataset release branch/checkpoint before mutation.
+Fresh-chat recovery: read this capsule and workspace-shell-readonly-evidence-mount-v1 directly from current workspace-control/main via GitHub before relying on Workspace Shell or the Workspace Control front door. PR #776 has already been independently reviewed (NO_BLOCKING_FINDING 7425267456) and merged as 951f7ff4490c626916107cfa2f72dae9590d0550; if the evidence-mount task is not yet live-accepted, finish its exact reviewed deployment/acceptance first. If Workspace Shell returns TASK_SHA_MISMATCH, use the returned authorized_checkpoint_sha and retry the task-authorized exact checkpoint rather than chasing current main. If Workspace Control/front-door returns TASK_NOT_FOUND, do not conclude this task is gone: GitHub task state is the recovery source of truth. Once live bounded evidence list/read/hash is accepted, resume this task at dataset_release_and_kaggle_staging on PADataset branch padataset-public-reproducibility-release-v1 checkpoint 3c0f3b857acc7fe74c96e73705c0335d67158e07. Continue preparing the reader-facing journal GitHub/reproducibility/data release: obtain exact byte sizes, resolve raw-bank backing versus feature-cache-first publication, complete licensing/CITATION/Kaggle metadata, rerun clean-clone/link/path/secret/full-hash validation, and stop before final GitHub release/tag or Kaggle publication unless explicitly authorized.
 
-If Workspace Shell returns `TASK_SHA_MISMATCH`, use the returned `authorized_checkpoint_sha` and retry that exact checkpoint. Do not update a checkpoint just to follow current `main`.
+## Remaining work
 
-If Workspace Control/front-door returns `TASK_NOT_FOUND`, do not assume the durable task vanished. Recover from the GitHub capsule and continue through the available GitHub/Workspace Shell surfaces with exact task/checkpoint bindings.
+- First, check workspace-shell-readonly-evidence-mount-v1. If its live acceptance is not COMPLETE, finish only that post-merge deployment/acceptance work from merged source 951f7ff4490c626916107cfa2f72dae9590d0550; do not re-review PR #776.
+- Add exact byte sizes for the 360 frozen L=16384 feature-cache files once an authorized size-reporting path is available; SHA-256 identities and exact file geometry are already complete.
+- Resolve whether the first public dataset unit is the fully identified L=16384 feature-cache derivative, the raw/model-ready OTA banks, or both; do not label the derivative as raw RF.
+- Locate/expose the authoritative raw OTA bank storage if raw publication is required, then generate exact file inventories/SHA-256/byte sizes.
+- Resolve code/data licensing, software attribution/citation metadata, and third-party redistribution rights; add approved LICENSE and CITATION.cff.
+- Populate representation-specific Kaggle dataset-metadata.json with the final owner/slug, approved license, description, and resource metadata; validate it against actual staged files.
+- Re-run curated package, current-head paper reproduction, payload full-hash validation, link/path/secret scan, and publication-metadata validation on the exact final candidate.
+- Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable release/tag/data URLs and checksums.
+- Return the final repository/release/data URLs plus concise Data and Code Availability wording to the manuscript task.
 
-Do not widen authority or attempt arbitrary reads from `$HOME`.
+## Blockers / gates
 
-## Work to resume after live evidence acceptance
+- RAW_OTA_BANK_ACCESS: the raw/model-ready OTA bank payload is not presently enumerable as ordinary files through the mounted historical evidence path; the feature-cache derivative is fully enumerated and SHA-256 bound. Smallest next action: identify the authoritative raw-bank storage target/symlink backing and expose it read-only through an existing authorized evidence surface, or decide to publish the validated feature-cache derivative first.
+- PUBLICATION_RIGHTS: final code/data license selection and third-party redistribution rights are unresolved. The curated package deliberately fails --require-publication-metadata until approved LICENSE and CITATION.cff exist.
+- EXTERNAL_PUBLICATION_AUTHORITY: final GitHub release/tag and Kaggle upload remain explicitly user-authorized actions; no external publication has occurred.
 
-Continue preparing the clean public-facing DQNGuard/PADataset surface that will be linked from the journal article.
+## Fresh-chat initialization
 
-Already complete:
+@GitHub
 
-- public-surface inventory/release architecture;
-- public-first README/navigation;
-- reproducibility wrapper and frozen paper-asset reproduction;
-- curated release package staging;
-- 360-file normal `L=16384` feature-cache identity with SHA-256 manifests.
+https://github.com/adamtrott78/workspace-control
 
-Next work:
+Continue the durable workspace-control task defined by:
+Task capsule: tasks/active/padataset-public-reproducibility-release-v1.json
 
-1. obtain exact byte sizes for the 360 frozen feature-cache files;
-2. determine whether first publication should contain the feature-cache derivative, raw/model-ready OTA banks, or both;
-3. if raw publication is required, locate/expose the authoritative raw-bank backing read-only and generate exact inventory/hash/size metadata;
-4. resolve code/data licensing, redistribution rights, and `CITATION.cff`;
-5. finish representation-specific Kaggle metadata/package staging;
-6. rerun curated-package, clean-clone/reproduction, full-hash payload, link/path/secret, and publication-metadata validation on the exact final candidate;
-7. stop before final GitHub release/tag or Kaggle upload unless the user explicitly authorizes publication;
-8. after publication, return immutable repo/release/data URLs and concise Data and Code Availability wording to the manuscript task.
-
-Never describe the feature-cache derivative as raw RF data.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
+Do not rely on previous conversation state.
+Follow the capsule's next_safe_action.
