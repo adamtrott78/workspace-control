@@ -4,7 +4,7 @@
   "title": "Instant capability, reliability, and receiver-contract acceptance v1",
   "status": "IN_PROGRESS",
   "goal": "Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step Workspace work through durable semantic execution, Workspace Control, Workspace Shell, GitHub/Lambda runner lanes, and independent validation; convert recurrent integration failures into cheap deterministic regressions before Codex production integration.",
-  "execution_topology": "composed",
+  "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-dec1-minimum-instant-v0-runtime-activation",
   "current_stage": "receiver_contract_hardening",
@@ -278,5 +278,5 @@
   "next_safe_action": "Run exact-head deterministic tests for the worker-result parser and packet compiler hardening, then expand the receiver regression catalog before any live capability canary.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "The user specifically identified premature Instant returns that simply stop with INCOMPLETE and potential quality degradation in long conversations as high-risk failure modes. Both are explicit acceptance targets."
+  "notes": "The user specifically identified premature Instant returns that simply stop with INCOMPLETE and potential quality degradation in long conversations as high-risk failure modes. Both are explicit acceptance targets. Initial CI caught and corrected a capsule contract error: execution_topology was composed despite no durable local checkout state; campaign topology is remote_only."
 }
