@@ -523,6 +523,20 @@ class WorkerResultJsonTests(unittest.TestCase):
             hashlib.sha256(raw).hexdigest(),
         )
 
+    def test_incomplete_is_not_a_worker_result_kind(self):
+        payload = json.loads(self._raw().decode("utf-8"))
+        payload["kind"] = "INCOMPLETE"
+        raw = json.dumps(payload).encode("utf-8")
+
+        with self.assertRaisesRegex(
+            WorkerResultJsonError,
+            "worker_result_kind_unknown:INCOMPLETE",
+        ):
+            parse_worker_result_json(
+                raw,
+                source_ref="github://worker-result@blob",
+            )
+
     def test_unknown_authority_field_is_rejected(self):
         payload = json.loads(self._raw().decode("utf-8"))
         payload["authority_decision"] = "ALLOW"
