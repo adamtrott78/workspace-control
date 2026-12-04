@@ -157,7 +157,20 @@
       "resume_condition": null
     }
   ],
-  "checkpoints": [],
+  "checkpoints": [
+    {
+      "id": "workspace-shell-readonly-evidence-mount-live-accepted-v1",
+      "kind": "accepted_live_runtime",
+      "identity": "951f7ff4490c626916107cfa2f72dae9590d0550",
+      "required_for_resume": true,
+      "evidence": [
+        "Exact reviewed launcher source: workspace-control@951f7ff4490c626916107cfa2f72dae9590d0550; job_launcher.py Git blob 16de5969cc623971fe022ffef7680f141ee71015, mode 100755.",
+        "Installed launcher SHA-256 d3cd9833a18004b007765955f82e59b5358ac21b4409afe1155d7594799cd030; workspace-shell-job-launcher.service loaded/active/running after restart.",
+        "Live acceptance receipts: job-e9e26b03-a1d4-44ed-a1c4-5a1626780547, job-eeea7ce0-0ab1-4778-b37e-5272cbc31a99, job-9335837d-febf-44af-aead-21ee7f4dba27, job-a07536b4-c848-4c62-94d0-8231973fe247, job-5adeae4e-152f-4745-9a84-6ee9e8d11431, job-82ff1033-8dea-4a4e-b789-acd72e1aea53.",
+        "VeriFi rendered subtree exposes exactly 17 PNG pages; bounded read/hash succeeded; source remained clean; PATH_ESCAPE and TASK_TARGET_DENIED negative checks remained fail-closed."
+      ]
+    }
+  ],
   "artifacts": [],
   "validation": [
     {
