@@ -227,6 +227,59 @@ test("task authority is read from the trusted authority root and target-bound", 
   );
 });
 
+test("registry-aware task authorization admits research-engine without widening defaults", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "workspace-shell-registry-target-"));
+  mkdirSync(path.join(root, "tasks", "active"), { recursive: true });
+  const taskPath = path.join(root, "tasks", "active", "task-registry.json");
+  writeFileSync(
+    taskPath,
+    JSON.stringify({
+      schema_version: 2,
+      task_id: "task-registry",
+      status: "IN_PROGRESS",
+      repositories: [{
+        name: "research-engine",
+        intent: "read",
+        remote: { checkpoint_sha: "c".repeat(40) },
+      }],
+    }),
+    { mode: 0o644 },
+  );
+  const trustedTargets = ["workspace-control", "PADataset", "research-engine"];
+  const accepted = authorizeTaskExecution({
+    authorityRoot: root,
+    taskId: "task-registry",
+    target: "research-engine",
+    expectedSha: "c".repeat(40),
+    trustedTargets,
+    authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+  });
+  assert.equal(accepted.repository.name, "research-engine");
+  assert.doesNotThrow(() => assertTargetProfile(
+    "research-engine",
+    "file-read",
+    ["git-read", "pytest-bounded", "candidate-pytest", "file-list", "file-read", "file-hash"],
+  ));
+  assert.throws(
+    () => assertTargetProfile(
+      "research-engine",
+      "research-bounded",
+      ["git-read", "pytest-bounded", "candidate-pytest", "file-list", "file-read", "file-hash"],
+    ),
+    /TARGET_PROFILE_DENIED/,
+  );
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "research-engine",
+      expectedSha: "c".repeat(40),
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
+    /TARGET_NOT_AUTHORIZED/,
+  );
+});
+
 test("receipt reader refuses symlink traversal", () => {
   const root = mkdtempSync(path.join(os.tmpdir(), "workspace-shell-receipt-"));
   const outside = path.join(root, "..", path.basename(root) + "-outside.json");
