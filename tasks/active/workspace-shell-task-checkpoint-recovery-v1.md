@@ -11,7 +11,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 - ID: workspace-shell-task-checkpoint-recovery-v1
 - Title: Workspace Shell task checkpoint mismatch recovery v1
-- Status: IN_PROGRESS
+- Status: COMPLETE
 - Capsule schema: v2
 
 ## Goal
@@ -24,19 +24,16 @@ Make TASK_SHA_MISMATCH self-describing so fresh ChatGPT sessions can recover by 
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: dd49595d5b5afc24e952dbe435bfd8a38b39083a
+- Remote checkpoint: 2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003
 - Remote verified: true
 
 ## Next safe action
 
-Validate the corrected minimal implementation PR head. If successful, request fresh independent authority-sensitive review. Do not merge or deploy yet.
+Task complete. Return to the owning DQNGuard archival/PADataset workflow; do not modify scientific task state or durable repository checkpoints as part of this completed recovery task.
 
 ## Remaining work
 
-- Run exact-head Workspace Control validation.
-- Request fresh independent authority-sensitive review.
-- Merge only after NO_BLOCKING_FINDING is consumed.
-- Deploy the exact reviewed Workspace Shell runtime and prove mismatch-retry behavior live.
+- None.
 
 ## Blockers / gates
 

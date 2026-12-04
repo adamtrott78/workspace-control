@@ -2,12 +2,12 @@
   "schema_version": 2,
   "task_id": "workspace-shell-task-checkpoint-recovery-v1",
   "title": "Workspace Shell task checkpoint mismatch recovery v1",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETE",
   "goal": "Make TASK_SHA_MISMATCH self-describing so fresh ChatGPT sessions can recover by retrying the exact durable task-authorized checkpoint instead of treating current workspace-control/main as execution authority or requiring manual SHA relay.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "explicit operator instruction in current ChatGPT conversation",
-  "current_stage": "exact_head_validation_and_independent_review",
+  "current_stage": "merge_deploy_and_accept",
   "acceptance_criteria": [
     "Normal Workspace Shell execution remains exact-checkpoint fail-closed.",
     "TASK_SHA_MISMATCH exposes the exact durable authorized checkpoint SHA in the error message.",
@@ -25,10 +25,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "dd49595d5b5afc24e952dbe435bfd8a38b39083a",
+      "base_sha": "2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "dd49595d5b5afc24e952dbe435bfd8a38b39083a",
+        "checkpoint_sha": "2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003",
         "verified": true
       },
       "local": null,
@@ -63,7 +63,7 @@
     },
     {
       "id": "exact_head_validation_and_independent_review",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt+independent-reviewer",
       "selected_executor": "github-actions+independent-reviewer",
       "selected_surface": "github",
@@ -74,14 +74,25 @@
         "exact-head validation",
         "NO_BLOCKING_FINDING or actionable blockers"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Exact-head CI and independent authority-sensitive review",
+          "result": "PASS",
+          "evidence": [
+            "Reviewed head 19a9f4c92ba46940f45934eb8675d2d86e14bd85, tree 2c79600697a00c00fb600e665ecfd0caf4171db2.",
+            "Workspace Control Validation run 47238970349 SUCCESS; 1188 tests, 2 unrelated live-host skips.",
+            "Independent review disposition comment 7397493671 = NO_BLOCKING_FINDING.",
+            "All six reviewed path/blob bindings independently verified; checkpoint enforcement and candidate/helper authority isolation unchanged."
+          ]
+        }
+      ],
       "resume_condition": "Implementation committed."
     },
     {
       "id": "merge_deploy_and_accept",
-      "status": "PLANNED",
+      "status": "VALIDATED",
       "execution_owner": "operator+chatgpt",
-      "selected_executor": null,
+      "selected_executor": "operator+chatgpt",
       "selected_surface": "github+human-terminal+chatgpt-connectors",
       "inputs": [
         "validated and independently accepted exact PR head"
@@ -92,7 +103,37 @@
         "live mismatch emits authorized_checkpoint_sha",
         "retry with emitted SHA succeeds"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Reviewed merge",
+          "result": "PASS",
+          "evidence": [
+            "PR #773 merged with expected-head lease on exact reviewed head 19a9f4c92ba46940f45934eb8675d2d86e14bd85.",
+            "Merge commit 2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003.",
+            "No unrelated reviewed-path conflict was present in current-main drift before merge."
+          ]
+        },
+        {
+          "check": "Live reviewed runtime deployment",
+          "result": "PASS",
+          "evidence": [
+            "Operator deployment materialized exact reviewed head 19a9f4c92ba46940f45934eb8675d2d86e14bd85 and exact tree 2c79600697a00c00fb600e665ecfd0caf4171db2.",
+            "Only reviewed runtime file plugins/workspace-shell/src/core.js was mutated; installed reviewed blob 71ea219617d356fdec023cd5b9e3c4c5bac92472.",
+            "Execution source remained 12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a and static authority snapshot remained 5a877b06db034fae6263fe88f5552e03b8a77850.",
+            "Reviewed runtime tests passed 18/18; local mTLS health check passed; rollback backup created at /var/lib/workspace-shell/upgrades/checkpoint-recovery-20261204T011446Z."
+          ]
+        },
+        {
+          "check": "Live mismatch recovery acceptance",
+          "result": "PASS",
+          "evidence": [
+            "Connector independently observed TASK_SHA_MISMATCH for dqnguard-archival-recomposition-v1 with authorized_checkpoint_sha=4ff562913b5fbfccf6a2c61db43a94440ce70367.",
+            "Retry with exact durable authorized checkpoint 4ff562913b5fbfccf6a2c61db43a94440ce70367 succeeded with receipt job-0f0d48c3-3ea6-4520-8da5-0dbfd54ee066 and source_dirty=false.",
+            "workspace-shell-mcp.service and workspace-shell-tunnel.service are active/running.",
+            "Runtime inventory remains HTTPS_MTLS_REQUIRED with expected fixed identities and root-owned sockets."
+          ]
+        }
+      ],
       "resume_condition": "Fresh independent NO_BLOCKING_FINDING is consumed."
     }
   ],
@@ -107,19 +148,45 @@
         "The same task rejected a newer workspace-control SHA with TASK_SHA_MISMATCH.",
         "PADataset at the task-authorized checkpoint 7642337476dfb33ed5eae4e3b1200689cd64abd8 passed the SHA gate and then failed separately at EVIDENCE_MOUNTPOINT_MISSING."
       ]
+    },
+    {
+      "id": "independent-review-no-blocking",
+      "kind": "github_review_disposition",
+      "identity": "7397493671",
+      "required_for_resume": false,
+      "evidence": [
+        "PR #773 independent authority-sensitive review returned NO_BLOCKING_FINDING for exact head 19a9f4c92ba46940f45934eb8675d2d86e14bd85."
+      ]
+    },
+    {
+      "id": "live-recovery-acceptance",
+      "kind": "runtime_receipt",
+      "identity": "job-0f0d48c3-3ea6-4520-8da5-0dbfd54ee066",
+      "required_for_resume": false,
+      "evidence": [
+        "Live mismatch disclosed the exact durable authorized checkpoint.",
+        "Retrying that checkpoint succeeded with source_dirty=false.",
+        "Frontend and tunnel services remained active."
+      ]
     }
   ],
   "artifacts": [],
-  "validation": [],
-  "blockers": [],
-  "remaining_work": [
-    "Run exact-head Workspace Control validation.",
-    "Request fresh independent authority-sensitive review.",
-    "Merge only after NO_BLOCKING_FINDING is consumed.",
-    "Deploy the exact reviewed Workspace Shell runtime and prove mismatch-retry behavior live."
+  "validation": [
+    {
+      "check": "All task acceptance criteria",
+      "result": "PASS",
+      "evidence": [
+        "Exact-checkpoint execution remains fail-closed.",
+        "TASK_SHA_MISMATCH now emits only the already-durable authorized checkpoint SHA.",
+        "Fresh-session retry path was proven live through the ChatGPT Workspace Shell connector.",
+        "No moving-main authority, helper/trusted-issuer widening, target expansion, or privileged authority was introduced."
+      ]
+    }
   ],
-  "next_safe_action": "Validate the corrected minimal implementation PR head. If successful, request fresh independent authority-sensitive review. Do not merge or deploy yet.",
-  "last_executor": "chatgpt",
-  "last_surface": "github",
-  "notes": "This repair intentionally codifies the existing safe workaround rather than changing authority semantics. Durable task checkpoints remain authoritative; current branch heads remain non-authoritative unless separately recorded into the task.\n\nFresh-branch rebuild from current main dd49595d5b5afc24e952dbe435bfd8a38b39083a; unrelated concurrent task-state progress is preserved."
+  "blockers": [],
+  "remaining_work": [],
+  "next_safe_action": "Task complete. Return to the owning DQNGuard archival/PADataset workflow; do not modify scientific task state or durable repository checkpoints as part of this completed recovery task.",
+  "last_executor": "operator+chatgpt",
+  "last_surface": "human-terminal+chatgpt-connectors+github",
+  "notes": "This repair intentionally codifies the existing safe workaround rather than changing authority semantics. Durable task checkpoints remain authoritative; current branch heads remain non-authoritative unless separately recorded into the task.\n\nFresh-branch rebuild from current main dd49595d5b5afc24e952dbe435bfd8a38b39083a; unrelated concurrent task-state progress is preserved.\n\n2026-12-04 completion: PR #773 received independent NO_BLOCKING_FINDING disposition 7397493671 and merged as 2eeeeb97b1fb6c8fab2b962feef5d4c41a4c5003. The operator deployed only the reviewed core.js blob 71ea219617d356fdec023cd5b9e3c4c5bac92472 from exact reviewed head 19a9f4c92ba46940f45934eb8675d2d86e14bd85, preserving execution source 12bcaab17d0a87f0c5832d1e56da5b5a04aaae8a and static authority snapshot 5a877b06db034fae6263fe88f5552e03b8a77850. Live connector acceptance proved mismatch disclosure authorized_checkpoint_sha=4ff562913b5fbfccf6a2c61db43a94440ce70367 and successful retry receipt job-0f0d48c3-3ea6-4520-8da5-0dbfd54ee066 with source_dirty=false. The DQNGuard archival task was not mutated."
 }
