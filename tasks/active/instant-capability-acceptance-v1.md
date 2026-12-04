@@ -1,63 +1,63 @@
-# Instant capability, reliability, and receiver-contract acceptance v1
+<!-- workspace-control:derived-task-handoff -->
+# Workspace Control Task Handoff
 
-**Status:** IN_PROGRESS
+Derived human-readable view.
+
+Authoritative capsule: tasks/active/instant-capability-acceptance-v1.json
+
+If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
+
+## Task
+
+- ID: instant-capability-acceptance-v1
+- Title: Instant capability, reliability, and receiver-contract acceptance v1
+- Status: IN_PROGRESS
+- Capsule schema: v2
 
 ## Goal
 
-Prove that ordinary ChatGPT Instant workers can repeatedly accomplish realistic multi-step Workspace work through durable semantic execution and the important tool surfaces before any Codex production integration.
+Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step Workspace work through durable semantic execution, Workspace Control, Workspace Shell, GitHub/Lambda runner lanes, and independent validation; convert recurrent integration failures into cheap deterministic regressions before Codex production integration.
 
-This campaign is intentionally about **reliability under composition**, not another one-off smoke.
+## Repositories
 
-## First-class failure modes
+### workspace-control
 
-### Premature worker return
+- Intent: mutate
+- Remote branch: instant-capability-acceptance-v1
+- Remote checkpoint: be243f6b383ac573a6ae9448d3334b8b06489123
+- Remote verified: true
 
-A worker response is not completion.
+### PADataset
 
-The only durable worker-result kinds are `RESULT`, `TOO_LARGE`, `INTRINSICALLY_DIFFICULT`, and `WAIT_EXTERNAL`.
+- Intent: read
 
-`INCOMPLETE` is not terminal. If a worker cannot finish in the current reasoning quantum, it must either continue or publish one of the typed non-result dispositions. A plain Chat response without an immutable candidate must not advance durable process state. A `RESULT` reaches `COMPLETED` only after its declared independent validator passes.
+## Next safe action
 
-### Persistent-chat aging
+Run exact-head deterministic tests for the worker-result parser and packet compiler hardening, then expand the receiver regression catalog before any live capability canary.
 
-Conversation history is cache, never correctness state.
+## Remaining work
 
-The system already supports durable packets, session generations, fencing, and replacement. The campaign measures fresh sessions against aged sessions at increasing acknowledged-packet counts and forced replacements. If quality, latency, or premature-return rate degrades, an explicit rotation threshold becomes production policy.
+- Validate and review receiver-contract hardening.
+- Detect and repair stale front-door status projection.
+- Build and run realistic multi-worker DAG canaries including worker replacement.
+- Build Workspace Shell and trusted-runner capability canaries.
+- Run fault injection and session-aging experiments.
+- Run soak acceptance; later run research-engine realistic stress work after separate WS compatibility acceptance.
 
-## Acceptance ladder
+## Blockers / gates
 
-1. Receiver-contract hardening.
-2. Front-door persistence vs task-status projection freshness.
-3. Real multi-worker Instant DAG with fan-in.
-4. Worker/session replacement and stale-result fencing.
-5. Workspace Shell capability on currently authorized targets only: `workspace-control` and `PADataset`.
-6. Trusted Git/Lambda runner canaries with cleanup receipts.
-7. Fault-injection matrix.
-8. Session-aging experiment.
-9. Soak: 20 consecutive cheap canaries and 5/5 realistic DAG runs with zero unexplained manual-diagnosis failures.
-10. Research-engine realistic production-cycle stress test after its separate WS/WC compatibility work is accepted.
+- None.
 
-## Current known defect
+## Fresh-chat initialization
 
-Front-door intake persistence works, but the status projection is stale.
+@GitHub
 
-Event:
+https://github.com/adamtrott78/workspace-control
 
-`92e1d514-2d66-44c4-a698-5e4d9cedf49f`
+Continue the durable workspace-control task defined by:
+Task capsule: tasks/active/instant-capability-acceptance-v1.json
 
-persisted as `UNDECIDED`, while status reads still report an old task snapshot and stale PR #749 work although PR #749 is merged. Persistence and projection freshness are separate acceptance gates.
-
-## Current first-wave hardening
-
-The review branch now makes two changes:
-
-- unknown worker result kinds produce a stable `worker_result_kind_unknown:<kind>` diagnostic rather than a generic parse failure;
-- compiled Instant packets explicitly state that `INCOMPLETE` is not terminal and enumerate the only durable outcomes.
-
-## Codex gate
-
-Do not begin Codex production integration until this campaign passes its reliability thresholds.
-
-## Research-engine gate
-
-Research-engine is the preferred realistic stress target because it is large, incomplete, and requires substantial reasoning/research. It enters this campaign only after the separate Workspace Shell repository-compatibility work accepts it.
+Start from the normal workspace-control root route.
+Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
+Do not rely on previous conversation state.
+Follow the capsule's next_safe_action.
