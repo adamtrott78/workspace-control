@@ -24,7 +24,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 - Intent: mutate
 - Remote branch: padataset-public-reproducibility-release-v1
-- Remote checkpoint: 3c0f3b857acc7fe74c96e73705c0335d67158e07
+- Remote checkpoint: 5f8a62807af6341339207df17e563ef9cbf5b2d0
 - Remote verified: true
 
 ### workspace-control
@@ -36,7 +36,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Fresh-chat recovery: read this capsule and workspace-shell-readonly-evidence-mount-v1 directly from current workspace-control/main via GitHub before relying on Workspace Shell or the Workspace Control front door. PR #776 has already been independently reviewed (NO_BLOCKING_FINDING 7425267456) and merged as 951f7ff4490c626916107cfa2f72dae9590d0550; if the evidence-mount task is not yet live-accepted, finish its exact reviewed deployment/acceptance first. If Workspace Shell returns TASK_SHA_MISMATCH, use the returned authorized_checkpoint_sha and retry the task-authorized exact checkpoint rather than chasing current main. If Workspace Control/front-door returns TASK_NOT_FOUND, do not conclude this task is gone: GitHub task state is the recovery source of truth. Once live bounded evidence list/read/hash is accepted, resume this task at dataset_release_and_kaggle_staging on PADataset branch padataset-public-reproducibility-release-v1 checkpoint 3c0f3b857acc7fe74c96e73705c0335d67158e07. Continue preparing the reader-facing journal GitHub/reproducibility/data release: obtain exact byte sizes, resolve raw-bank backing versus feature-cache-first publication, complete licensing/CITATION/Kaggle metadata, rerun clean-clone/link/path/secret/full-hash validation, and stop before final GitHub release/tag or Kaggle publication unless explicitly authorized.
+Run scripts/public_release/report_feature_cache_sizes.py through Workspace Shell research-bounded at exact PADataset checkpoint 5f8a62807af6341339207df17e563ef9cbf5b2d0 for wifi, bluetooth, and zigbee. Verify 120 rows/protocol, exact SHA-256 agreement with the committed manifests, and capture exact byte sizes/totals. Then promote deterministic size manifests into dataset_release, decide feature-cache-first versus raw+derivative publication from exact evidence, and continue licensing/CITATION/Kaggle staging without final external publication.
 
 ## Remaining work
 
