@@ -37,7 +37,8 @@
         "plugins/workspace-shell/test/core.test.js",
         "plugins/workspace-shell/README.md",
         "tasks/active/workspace-shell-task-checkpoint-recovery-v1.json",
-        "tasks/active/workspace-shell-task-checkpoint-recovery-v1.md"
+        "tasks/active/workspace-shell-task-checkpoint-recovery-v1.md",
+        "tests/test_workspace_shell_checkpoint_recovery.py"
       ]
     }
   ],
