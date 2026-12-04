@@ -216,6 +216,15 @@ PY
 )" == "3.3.9" ]] || fail "PREFLIGHT_PSYCOPG_VERSION_MISMATCH"
 echo "DEC2_PSYCO_PG_VERSION=3.3.9"
 
+# Prove the pinned PostgreSQL 14 initdb and exact option set before consuming
+# the bounded live-mutation attempt. This disposable cluster never starts.
+PG_PREFLIGHT="${STATE_ROOT}/postgres-preflight"
+rm -rf "$PG_PREFLIGHT"
+mkdir -p "$PG_PREFLIGHT"
+"$PG_BINDIR/initdb" -D "$PG_PREFLIGHT" --no-locale --encoding=UTF8 --auth-local=trust --auth-host=trust --no-instructions >/dev/null
+rm -rf "$PG_PREFLIGHT"
+echo "DEC2_POSTGRES_INITDB_PREFLIGHT=PASS"
+
 # Acquire sudo before starting the one bounded mutation attempt.
 sudo -v
 ATTEMPT_STARTED=1
@@ -224,7 +233,7 @@ echo "DEC2_ONE_BOUNDED_ATTEMPT_STARTED=$(stamp)"
 # ---------- dedicated PostgreSQL runtime ----------
 rm -rf "$PGDATA" "$PGSOCK"
 mkdir -p "$PGDATA" "$PGSOCK"
-"$PG_BINDIR/initdb" -q -D "$PGDATA" --no-locale --encoding=UTF8 --auth-local=trust --auth-host=trust
+"$PG_BINDIR/initdb" -D "$PGDATA" --no-locale --encoding=UTF8 --auth-local=trust --auth-host=trust --no-instructions >/dev/null
 "$PG_BINDIR/pg_ctl" -D "$PGDATA" -l "$PGLOG" -o "-h 127.0.0.1 -p $PG_PORT -k $PGSOCK" start >/dev/null
 TEMP_PG_STARTED=1
 for _ in $(seq 1 60); do
