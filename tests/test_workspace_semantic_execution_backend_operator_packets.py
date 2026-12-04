@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import sys
 import unittest
 
@@ -152,6 +153,34 @@ class DurableOperatorPacketTests(unittest.TestCase):
         self.assertNotIn("BEGIN_PAYLOAD", durable_json)
         self.assertNotIn(planned.packet.text, durable_json)
         self.assertIn(planned.packet.packet_sha256, durable_json)
+
+    def test_packet_forbids_incomplete_terminal_return(self):
+        coordinator = runtime()
+        planned = planner(coordinator).plan_service_existing(
+            task_id="task:research-iterate",
+            action_id="action:instant-leaf",
+            action_generation=0,
+            process_id=PROCESS_ID,
+            process_generation=0,
+            worker_slot_id=SLOT_ID,
+            session_generation=0,
+            executor_id=PROFILE.executor_id,
+            packet_input=packet_input(),
+            priority_rank=10,
+            queue_sequence=1,
+            created_at="T0",
+        )
+
+        self.assertIn("INCOMPLETE_IS_NOT_TERMINAL=TRUE", planned.packet.text)
+        self.assertIn(
+            "TERMINAL_OUTCOMES=RESULT|TOO_LARGE|"
+            "INTRINSICALLY_DIFFICULT|WAIT_EXTERNAL",
+            planned.packet.text,
+        )
+        payload = json.loads(planned.packet.canonical_payload_json)
+        completion_rule = payload["execution_contract"]["completion_rule"]
+        self.assertIn("INCOMPLETE is not a terminal outcome", completion_rule)
+        self.assertIn("RESULT is terminal only", completion_rule)
 
     def test_exact_retry_is_idempotent(self):
         coordinator = runtime()
