@@ -36,22 +36,22 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Run scripts/public_release/validate_release_candidate.py through Workspace Shell research-bounded at exact PADataset checkpoint 21ca629c3b484955ecf670eed3b9282ee3149b84. Require curated package build/validation PASS, frozen binding verification PASS, full paper reproduction PASS, feature-cache summary PASS, publication metadata gate CLOSED_AS_EXPECTED, Kaggle unresolved-template gate CLOSED_AS_EXPECTED, and synthetic CC-BY-4.0 metadata PASS. If all pass, the task is technically staged to the user/rightsholder decision boundary: approve code license, dataset/content license, final citation authorship, and Kaggle owner/slug; explicit release/tag/Kaggle publication remains separately gated.
+REAL USER/RIGHTSHOLDER DECISION GATE. Technical pre-publication staging is validated at exact PADataset 21ca629c3b484955ecf670eed3b9282ee3149b84. Obtain four decisions without publishing anything: (1) code license — staged recommendation MIT; (2) feature-cache dataset/content license — staged recommendation CC BY 4.0 / Kaggle token CC-BY-4.0; (3) final CITATION.cff authorship — staged candidate uses the five DQNGuard paper authors Adam Trott, Cameron Popillo, Nathaniel D. Bastian, Roulin Zhou, Gokhan Kul; (4) Kaggle owner/organization slug — proposed dataset slug padataset-dqnguard-feature-cache-16384. After those decisions, continue final payload staging/full-hash validation autonomously. Final GitHub release/tag and Kaggle upload still require a separate explicit publication authorization.
 
 ## Remaining work
 
-- Prepare a final CITATION.cff candidate from the DQNGuard/PADataset authorship and citation provenance, but do not mark it approved if authorship/title/version ownership remains a user decision.
-- Obtain/record approved code license and approved dataset/content license plus any NOTICE/attribution requirements; add exact LICENSE files only after approval.
-- Resolve final Kaggle owner/slug and substitute the approved dataset license into the representation-specific feature-cache metadata.
-- Stage the actual 360 feature-cache files under protocol directories and generate the final FILES.csv / FILES.summary.json from staged bytes.
-- Run full-hash payload validation, curated package validation, clean-clone/reproduction, link/path audit, secret scan, and publication-metadata validation on the exact final candidate.
-- Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable URLs/checksums and return concise Data and Code Availability wording.
+- After user/rightsholder decisions, add the approved repository LICENSE, approved dataset/content license/NOTICE material as required, and final root CITATION.cff; resolve the representation-specific Kaggle owner/slug/license metadata.
+- Stage the actual 360 feature-cache HDF5 files under wifi/, bluetooth/, and zigbee/ directories and generate final FILES.csv / FILES.summary.json from the staged bytes.
+- Run full-hash payload validation against all staged bytes plus curated package, clean-clone/reproduction, link/path/secret, and publication-metadata validation on the exact final candidate.
+- Obtain explicit user authorization for final GitHub release/tag and Kaggle upload; then publish only the approved artifacts and record immutable URLs/version/checksum evidence.
+- Return final repository/release/data URLs and concise Data and Code Availability wording to the manuscript task.
 
 ## Blockers / gates
 
-- PUBLICATION_RIGHTS: final rights-holder approval is still required for the repository/code license and dataset/content license. The curated package excludes third-party reference PDFs/OCR by allowlist, so those historical materials are not currently an identified blocker to the curated distributable package. Do not publish until approved license terms and any NOTICE requirements are recorded.
-- PUBLICATION_METADATA_DECISION: final CITATION.cff content and Kaggle owner/slug remain publication decisions. Representation-specific Kaggle title/subtitle/description/layout are staged; owner/slug and approved license remain fail-closed placeholders.
-- EXTERNAL_PUBLICATION_AUTHORITY: final GitHub release/tag and Kaggle upload remain explicitly user-authorized actions; no external publication has occurred.
+- USER_RIGHTSHOLDER_LICENSE_DECISION: approve the code license and dataset/content license, including any institutional/contributor NOTICE requirements. Staged proposed defaults are MIT for code and CC BY 4.0 (Kaggle token CC-BY-4.0) for the feature-cache dataset; these proposals are not authority.
+- USER_CITATION_IDENTITY_DECISION: confirm final release authorship. The staged candidate mirrors the five DQNGuard archival-paper authors (Adam Trott, Cameron Popillo, Nathaniel D. Bastian, Roulin Zhou, Gokhan Kul) but is not yet a root CITATION.cff and is not asserted as final software/data authorship.
+- USER_KAGGLE_IDENTITY_DECISION: provide or confirm the Kaggle owner/organization slug. Proposed dataset slug is padataset-dqnguard-feature-cache-16384.
+- EXTERNAL_PUBLICATION_AUTHORITY: even after the above metadata is resolved, final GitHub release/tag and Kaggle upload remain separate explicit user-authorized actions.
 
 ## Fresh-chat initialization
 
