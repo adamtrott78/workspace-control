@@ -67,7 +67,7 @@
       "selected_executor": "github-actions+independent-reviewer",
       "selected_surface": "github",
       "inputs": [
-        "PR #771 corrected minimal head"
+        "corrected minimal implementation PR"
       ],
       "outputs": [
         "exact-head validation",
@@ -117,7 +117,7 @@
     "Merge only after NO_BLOCKING_FINDING is consumed.",
     "Deploy the exact reviewed Workspace Shell runtime and prove mismatch-retry behavior live."
   ],
-  "next_safe_action": "Validate the corrected minimal PR #771 head. If successful, request fresh independent authority-sensitive review. Do not merge or deploy yet.",
+  "next_safe_action": "Validate the corrected minimal implementation PR head. If successful, request fresh independent authority-sensitive review. Do not merge or deploy yet.",
   "last_executor": "chatgpt",
   "last_surface": "github",
   "notes": "This repair intentionally codifies the existing safe workaround rather than changing authority semantics. Durable task checkpoints remain authoritative; current branch heads remain non-authoritative unless separately recorded into the task.\n\nRebased onto current main 761fd2d6660e1c3e74b2ed9b4cc2756e19170c84 after concurrent Exemplar 04 completion; no DQNGuard task state is modified by this PR."
