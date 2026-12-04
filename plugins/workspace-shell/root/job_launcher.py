@@ -517,7 +517,7 @@ def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):
                 ensure_evidence_mountpoint(workspace_path)
             disposable_root = job_root
         except Exception as exc:
-            cleanup_disposable_workspace(disposable_root, original_error=exc)
+            cleanup_disposable_workspace(job_root, original_error=exc)
 
     return workspace_path, disposable_root
 
