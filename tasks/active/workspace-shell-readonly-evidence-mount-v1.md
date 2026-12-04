@@ -1,58 +1,58 @@
 <!-- workspace-control:derived-task-handoff -->
 # Workspace Control Task Handoff
 
-Derived human-readable view.
+Authoritative capsule: `tasks/active/workspace-shell-readonly-evidence-mount-v1.json`.
 
-Authoritative capsule: tasks/active/workspace-shell-readonly-evidence-mount-v1.json
-
-If this view disagrees with the JSON capsule or verified Git/runtime evidence, trust the capsule plus verified evidence.
+If this view disagrees with the JSON capsule or exact verified Git/runtime evidence, trust the capsule plus verified evidence.
 
 ## Task
 
-- ID: workspace-shell-readonly-evidence-mount-v1
-- Title: Workspace Shell read-only evidence mount workspace repair v1
-- Status: IN_PROGRESS
-- Capsule schema: v2
+- ID: `workspace-shell-readonly-evidence-mount-v1`
+- Status: `IN_PROGRESS`
+- Current stage: `independent_review_and_live_acceptance`
+- PR #776 reviewed head: `c5876707c6dbc396b8a8df5b5f0f3d488f7de406`
+- Independent disposition: `NO_BLOCKING_FINDING`, comment `7425267456`
+- Merged repair source: `951f7ff4490c626916107cfa2f72dae9590d0550`
+- Hosted validation: run `47432206523`, job `145388114771` — SUCCESS
 
-## Goal
+## What is already finished
 
-Allow read-only Workspace Shell profiles to access already-authorized evidence roots without mutating exact candidate materializations or widening filesystem authority.
+The implementation and independent-review gate are complete. Do **not** re-review, redesign, or recreate PR #776.
 
-## Repositories
+The merged repair preserves the reviewed head as the merge commit's second parent and retains the reviewed authority boundaries.
 
-### workspace-control
+## Immediate next safe action
 
-- Intent: mutate
-- Remote branch: main
-- Remote checkpoint: 66688ac33cba22a31189d8c9e8ce45471160c79f
-- Remote verified: true
+Deploy the reviewed Workspace Shell launcher behavior from merged source `951f7ff4490c626916107cfa2f72dae9590d0550` to the live Lambda through the legitimate operator/runtime update path.
 
-## Next safe action
+Then prove all of the following live:
 
-Validate the implementation and request fresh independent authority-sensitive review. Do not deploy before NO_BLOCKING_FINDING.
+1. read-only `file-list` can enumerate `PADataset/local_artifacts/publication_exemplars`;
+2. a known rendered-page subtree can be enumerated without `EVIDENCE_MOUNTPOINT_MISSING`;
+3. read-only `file-read` works on bounded exemplar evidence;
+4. read-only `file-hash` works on bounded exemplar evidence;
+5. exact candidate/source and read-only isolation remain intact.
 
-## Remaining work
+After those pass, record the live receipts/evidence, mark this task COMPLETE, and immediately resume `padataset-public-reproducibility-release-v1`.
 
-- Validate exact implementation head.
-- Obtain fresh independent authority-sensitive review.
-- Deploy only the reviewed job_launcher.py runtime blob.
-- Prove live file-list can enumerate publication_exemplars and VeriFi page PNGs.
-- Prove file-read/file-hash can inspect bounded exemplar evidence.
+## Fresh-chat recovery contract
 
-## Blockers / gates
+A new chat must **not** assume that Workspace Shell or the Workspace Control front door is healthy just because the code is merged.
 
-- None.
+Start by reading the current GitHub capsule.
 
-## Fresh-chat initialization
+If Workspace Shell returns `TASK_SHA_MISMATCH`, do not weaken the gate and do not manually chase current `main`. Retry using the returned `authorized_checkpoint_sha`. For this handoff, the task's exact merged repair checkpoint is:
 
-@GitHub
+`951f7ff4490c626916107cfa2f72dae9590d0550`
 
-https://github.com/adamtrott78/workspace-control
+If Workspace Control/front-door returns `TASK_NOT_FOUND`, do not infer that the durable task disappeared. GitHub is the recovery source of truth: read the capsule directly and continue with the exact task ID/checkpoint through the available connector surfaces.
 
-Continue the durable workspace-control task defined by:
-Task capsule: tasks/active/workspace-shell-readonly-evidence-mount-v1.json
+A chat transition never creates authority to update a SHA, widen a path, or expose arbitrary host files.
 
-Start from the normal workspace-control root route.
-Treat the task capsule, exact durable Git/runtime state, and referenced owning context/evidence as the handoff.
-Do not rely on previous conversation state.
-Follow the capsule's next_safe_action.
+## Publication-task continuation
+
+This infrastructure work exists only to unblock the actual research-release task. Once live evidence access is accepted, switch immediately to:
+
+`tasks/active/padataset-public-reproducibility-release-v1.json`
+
+That task owns the cleaned public-facing DQNGuard/PADataset GitHub/reproducibility/dataset-release surface for the journal article.
