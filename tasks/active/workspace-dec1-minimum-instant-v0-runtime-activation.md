@@ -150,3 +150,30 @@ The PostgreSQL diagnosis and deterministic server lifecycle preflight are comple
 Corrected artifact SHA-256: `9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`.
 
 The Dec-3 authorization is consumed. The next action is to obtain a fresh exact-source `ONE_BOUNDED_ATTEMPT` authorization bound to the unchanged source/tree/harness plus that corrected artifact hash. Do not reintroduce manual Workspace Shell authority refresh and do not reopen the accepted Operator frontend unless its implementation bytes change.
+
+
+## 2026-12-04 Windows backend-route diagnosis
+
+The active attempt reached remote-ready, but Windows `wop-live` failed **before frontend startup or worker submission** with:
+
+`WOP_LIVE_BACKEND_UNAVAILABLE:WebException`
+
+Exact cause: Tailscale Serve strips a `--set-path` mount prefix before proxying. The backend requires `/operator-bridge/v1/*`, but the active artifact proxied the mount to bare `http://127.0.0.1:8765`, so the Windows status request arrived at the backend as `/status` and returned 404.
+
+Corrected candidate artifact:
+
+- commit: `906b2cf98b7b3547b17f244506a42c884b5eef9f`
+- blob: `c512e37c3ab13d9a732b8edecc416e66ca4b5bdf`
+- SHA-256: `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`
+
+The proxy target now repeats `${TAILSCALE_PATH}` and the artifact verifies the exact HTTPS status URL before printing `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`.
+
+### Immediate next action
+
+The current authorization is already consumed. Do not mutate the live route manually and do not retry `wop-live`.
+
+Terminate the current Lambda activation with `Ctrl+C` and require:
+
+`DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS`
+
+Only after rollback should the corrected artifact be preflighted and freshly authorized.
