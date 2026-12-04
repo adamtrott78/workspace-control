@@ -69,7 +69,7 @@
   "stages": [
     {
       "id": "public_surface_inventory_and_release_design",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -93,7 +93,7 @@
     },
     {
       "id": "repository_hygiene_and_public_docs",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github",
       "selected_surface": "github",
@@ -119,7 +119,7 @@
     },
     {
       "id": "reproducibility_package",
-      "status": "COMPLETE",
+      "status": "VALIDATED",
       "execution_owner": "chatgpt",
       "selected_executor": "chatgpt+github-actions",
       "selected_surface": "github+github-actions",
@@ -457,7 +457,7 @@
     },
     {
       "check": "Public release package",
-      "result": "PASS_STAGING",
+      "result": "PASS",
       "evidence": [
         "PADataset 5769a1fa1c821813814d04421230f46d11e04ef3",
         "GitHub Actions run 47015905496 SUCCESS",
@@ -499,7 +499,7 @@
     },
     {
       "check": "Dataset release staging tooling",
-      "result": "PASS_FEATURE_CACHE_BOUND_RAW_PENDING",
+      "result": "PASS",
       "evidence": [
         "PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07",
         "Dataset staging tools previously passed synthetic exact-inventory/full-hash/Kaggle guards.",
