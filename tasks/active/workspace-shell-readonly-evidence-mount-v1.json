@@ -1,0 +1,94 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-readonly-evidence-mount-v1",
+  "title": "Workspace Shell read-only evidence mount workspace repair v1",
+  "status": "IN_PROGRESS",
+  "goal": "Allow read-only Workspace Shell profiles to access already-authorized evidence roots without mutating exact candidate materializations or widening filesystem authority.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "explicit operator request in current ChatGPT conversation",
+  "current_stage": "implementation_and_validation",
+  "acceptance_criteria": [
+    "file-list, file-read, and file-hash can access PADataset evidence through the existing read-only evidence root.",
+    "Exact candidate materializations remain unmodified and read-only.",
+    "Read-only evidence jobs use only disposable per-job workspace copies and remain write_scratch=false inside Bubblewrap.",
+    "No new host evidence root, home-directory exception, helper authority, credential authority, network authority, or target expansion is introduced.",
+    "Fresh independent authority-sensitive review is required before live deployment."
+  ],
+  "constraints": [
+    "Do not modify dqnguard-archival-recomposition-v1 scientific state or repository checkpoints.",
+    "Do not expose arbitrary $HOME paths.",
+    "Preserve /srv/workspace-shell/PADataset-evidence as the only PADataset evidence root.",
+    "Do not merge or deploy before exact-head validation and independent review."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "fbfb0a046cf9b76569e23b102f8cb0bc89dab96b",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "fbfb0a046cf9b76569e23b102f8cb0bc89dab96b",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "plugins/workspace-shell/root/job_launcher.py",
+        "tests/test_workspace_shell_multirepo_research.py",
+        "tasks/active/workspace-shell-readonly-evidence-mount-v1.json",
+        "tasks/active/workspace-shell-readonly-evidence-mount-v1.md"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "id": "implementation_and_validation",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github-actions",
+      "selected_surface": "github",
+      "inputs": [
+        "Live reproduction: read-only PADataset file-list/file-read/file-hash fail EVIDENCE_MOUNTPOINT_MISSING.",
+        "Exemplar corpus moved under PADataset/local_artifacts/publication_exemplars, already covered by existing read-only PADataset evidence bind."
+      ],
+      "outputs": [
+        "Disposable per-job workspace for read-only evidence profiles.",
+        "Regression coverage for mountpoint creation without mutating exact candidate source."
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "independent_review_and_live_acceptance",
+      "status": "PENDING",
+      "execution_owner": "independent-reviewer+operator",
+      "selected_executor": null,
+      "selected_surface": "github+human-terminal+chatgpt-connectors",
+      "inputs": [
+        "exact-head validated implementation"
+      ],
+      "outputs": [
+        "NO_BLOCKING_FINDING or actionable blockers",
+        "reviewed launcher deployment",
+        "live exemplar list/read/hash acceptance"
+      ],
+      "validation": [],
+      "resume_condition": "Exact-head validation passes."
+    }
+  ],
+  "checkpoints": [],
+  "artifacts": [],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Validate exact implementation head.",
+    "Obtain fresh independent authority-sensitive review.",
+    "Deploy only the reviewed job_launcher.py runtime blob.",
+    "Prove live file-list can enumerate publication_exemplars and VeriFi page PNGs.",
+    "Prove file-read/file-hash can inspect bounded exemplar evidence."
+  ],
+  "next_safe_action": "Validate the implementation and request fresh independent authority-sensitive review. Do not deploy before NO_BLOCKING_FINDING.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "The exemplar corpus was moved from ~/publication-exemplars-incoming into ~/adamArchives/Adam/varMax/PADataset/local_artifacts/publication_exemplars, which is Git-ignored and lies inside the existing PADataset evidence source. The remaining failure is launcher mechanics: read-only profiles currently use the immutable candidate tree directly, which lacks local_artifacts/evidence, causing EVIDENCE_MOUNTPOINT_MISSING before Bubblewrap can bind the authorized evidence root."
+}

@@ -1037,6 +1037,74 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('/etc/workspace-shell/candidate-materializer.json', activate)
         self.assertIn('root/candidate_materializer.py', activate)
 
+    def test_read_only_evidence_job_uses_disposable_mount_workspace(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            (source / "tracked.txt").write_text("tracked\n")
+            evidence_root = root / "evidence-root"
+            evidence_root.mkdir()
+            job_root = root / "job"
+
+            resolved = {"write_scratch": False}
+            workspace, scratch = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                resolved,
+                evidence_root=evidence_root,
+            )
+
+            self.assertEqual(workspace, job_root / "workspace")
+            self.assertEqual(scratch, job_root)
+            self.assertTrue((workspace / "tracked.txt").is_file())
+            self.assertTrue((workspace / "local_artifacts" / "evidence").is_dir())
+            self.assertFalse((source / "local_artifacts").exists())
+
+            command = job_launcher.build_bwrap_command(
+                {"bwrap_path": "/usr/bin/bwrap"},
+                workspace,
+                ".",
+                {
+                    "write_scratch": False,
+                    "env": {},
+                    "executable": "/usr/bin/find",
+                    "argv": [
+                        "local_artifacts/evidence",
+                        "-maxdepth", "1",
+                        "-type", "f",
+                        "-print",
+                    ],
+                },
+                evidence_root=evidence_root,
+            )
+            workspace_bind = command.index(str(workspace))
+            self.assertEqual(command[workspace_bind - 1], "--ro-bind")
+            evidence_bind = command.index(str(evidence_root))
+            self.assertEqual(command[evidence_bind - 1], "--ro-bind")
+            self.assertEqual(
+                command[evidence_bind + 1],
+                "/workspace/local_artifacts/evidence",
+            )
+
+    def test_read_only_job_without_evidence_keeps_exact_candidate_workspace(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            source = root / "candidate"
+            source.mkdir()
+            job_root = root / "job"
+
+            workspace, scratch = job_launcher.prepare_job_workspace(
+                source,
+                job_root,
+                {"write_scratch": False},
+                evidence_root=None,
+            )
+
+            self.assertEqual(workspace, source)
+            self.assertIsNone(scratch)
+            self.assertFalse(job_root.exists())
+
     def test_candidate_job_scratch_creates_safe_evidence_mountpoint(self):
         with tempfile.TemporaryDirectory() as td:
             workspace = Path(td) / "workspace"
@@ -1070,6 +1138,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
 
     def test_launcher_binds_evidence_inside_workspace_without_schema_change(self):
         source = (PLUGIN / "root" / "job_launcher.py").read_text()
+        self.assertIn('def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):', source)
+        self.assertIn('needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None', source)
         self.assertIn('def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):', source)
         self.assertIn('"/workspace/local_artifacts/evidence"', source)
         self.assertIn('"EVIDENCE_NOT_READ_ONLY_MOUNT"', source)

@@ -437,6 +437,31 @@ def ensure_evidence_mountpoint(workspace_path):
 
     return evidence
 
+
+def prepare_job_workspace(source_root, job_root, resolved, evidence_root=None):
+    """Prepare a disposable workspace only when policy/runtime mechanics require it.
+
+    Read-only evidence profiles must not mutate the exact candidate materialization,
+    but Bubblewrap still needs a real local_artifacts/evidence bind destination.
+    In that case create a disposable copy, create only the empty mountpoint there,
+    and continue to mount the copy read-only because resolved["write_scratch"]
+    remains false.
+    """
+    workspace_path = Path(source_root)
+    scratch_path = None
+    needs_copy = bool(resolved["write_scratch"]) or evidence_root is not None
+
+    if needs_copy:
+        job_root = Path(job_root)
+        job_root.mkdir(mode=0o700)
+        workspace_path = job_root / "workspace"
+        shutil.copytree(source_root, workspace_path, symlinks=True)
+        if evidence_root is not None:
+            ensure_evidence_mountpoint(workspace_path)
+        scratch_path = job_root
+
+    return workspace_path, scratch_path
+
 def chown_tree(root, uid, gid):
     for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
         for name in files + dirs:
@@ -783,17 +808,14 @@ def run_request(cfg, manifest, request, cancel_check=None):
     receipt_id = f"job-{uuid.uuid4()}"
     scratch_root = require_secure_directory(cfg["scratch_root"], owner_uid=0)
     job_root = scratch_root / receipt_id
-    workspace_path = source_root
-    scratch_path = None
-
-    if resolved["write_scratch"]:
-        job_root.mkdir(mode=0o700)
-        workspace_path = job_root / "workspace"
-        shutil.copytree(source_root, workspace_path, symlinks=True)
-        if evidence_root is not None:
-            ensure_evidence_mountpoint(workspace_path)
-        chown_tree(job_root, worker_uid, worker_gid)
-        scratch_path = job_root
+    workspace_path, scratch_path = prepare_job_workspace(
+        source_root,
+        job_root,
+        resolved,
+        evidence_root=evidence_root,
+    )
+    if scratch_path is not None:
+        chown_tree(scratch_path, worker_uid, worker_gid)
 
     unit = f"workspace-shell-job-{receipt_id[4:20]}"
     bwrap_cmd = build_bwrap_command(
