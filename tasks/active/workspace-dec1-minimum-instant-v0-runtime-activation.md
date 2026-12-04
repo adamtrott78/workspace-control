@@ -454,3 +454,8 @@ Next: reinstall only the owned Windows command driver from the exact materialize
 The current Lambda `ONE_BOUNDED_ATTEMPT` remains active at REMOTE_READY and must not be restarted. The first Windows `wop-live` invocation failed before frontend startup because the installed command driver was stale.
 
 Because the artifact's Windows handoff labeled the `wop-live` action "exactly once," a second client launch is treated fail-closed: reinstall/verify the exact reviewed driver first, then obtain explicit authorization for one Windows client retry within the existing server attempt. This does not authorize or require another Lambda activation attempt.
+
+
+## 2026-12-04 reviewed Windows driver reinstall — PASS
+
+Verified exact checkout `43b52a79...`, installer blob `b4ae2668...`, and `WORKSPACE_OPERATOR_COMMANDS_INSTALLED=PASS`. The subsequent `Select-String` failure was only command syntax: the file path was interpreted as the regex pattern. Re-run with explicit `-Path` and `-Pattern`; do not invoke `wop-live` yet.
