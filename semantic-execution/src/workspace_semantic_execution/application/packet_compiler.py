@@ -186,6 +186,19 @@ class SemanticPacketCompiler:
             "COMPLETION=VALIDATOR_REQUIRED",
             "RETRY=NEW_EVIDENCE_REQUIRED",
             "DURABLE_STATE=AUTHORITATIVE",
+            "INCOMPLETE_IS_NOT_TERMINAL=TRUE",
+            (
+                "TERMINAL_OUTCOMES=RESULT|TOO_LARGE|"
+                "INTRINSICALLY_DIFFICULT|WAIT_EXTERNAL"
+            ),
+            (
+                "Continue the assigned work until the objective and next safe "
+                "boundary are satisfied. Do not return or publish an INCOMPLETE "
+                "terminal result. If completion is not possible in the current "
+                "quantum, publish only a typed non-result disposition: TOO_LARGE "
+                "with decomposition, INTRINSICALLY_DIFFICULT with a reason, or "
+                "WAIT_EXTERNAL with a wait_key."
+            ),
             (
                 "Do not modify task capsules, authority/policy state, runtime "
                 "control state, or any path other than the exact candidate target."
@@ -303,6 +316,14 @@ class SemanticPacketCompiler:
                 "validation_rule": (
                     "Do not claim completion from tool success alone; report "
                     "durable evidence for the declared validator."
+                ),
+                "completion_rule": (
+                    "INCOMPLETE is not a terminal outcome. Continue until the "
+                    "objective and next safe boundary are satisfied, or publish "
+                    "exactly one typed non-result disposition: TOO_LARGE with "
+                    "decomposition, INTRINSICALLY_DIFFICULT with a reason, or "
+                    "WAIT_EXTERNAL with a wait_key. RESULT is terminal only "
+                    "after independent validator acceptance."
                 ),
                 "continuity_rule": self._continuity_contract(
                     executor.session_mode
