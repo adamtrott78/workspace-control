@@ -1,0 +1,175 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-trusted-repository-onboarding-v1",
+  "title": "Workspace Shell generic trusted repository onboarding v1",
+  "status": "IN_PROGRESS",
+  "goal": "Replace hard-coded Workspace Shell repository admission/materialization with a root-owned reviewed trusted-repository registry, onboarding research-engine as the first new production repository while preserving exact task-SHA authority and least-privilege profile isolation.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
+  "current_stage": "design_and_implementation",
+  "acceptance_criteria": [
+    "Workspace Shell unprivileged target admission is driven by a root-owned reviewed repository registry rather than a two-repository code allowlist.",
+    "The trusted registry fixes target name, exact GitHub repository identity, transport, URL, and allowed profile set; task capsules cannot invent repository URLs or profiles.",
+    "research-engine is admitted as a production target with only git-read, bounded pytest/candidate-pytest, and bounded file list/read/hash profiles; no generic shell, PTY, network, credentials, or privileged helper authority is added.",
+    "workspace-control and PADataset retain their currently accepted target/profile behavior without regression.",
+    "Normal execution still requires an IN_PROGRESS durable task capsule containing the target repository and exact expected SHA; TASK_SHA_MISMATCH remains fail-closed and self-describing.",
+    "The root exact-SHA materializer resolves only registry-pinned repositories and rejects unregistered targets or repository/URL mismatch.",
+    "MCP target schemas no longer require a source-code edit for each newly reviewed registry target; runtime policy still rejects targets absent from the installed registry.",
+    "Cold-start acceptance proves research-engine exact-SHA execution, wrong-SHA recovery, cross-target denial, and source_dirty=false after reviewed deployment.",
+    "A canonical Workspace Shell repository onboarding procedure documents the durable registration and cold-start acceptance workflow.",
+    "Exact-head validation and fresh independent authority-sensitive review pass before merge/deployment."
+  ],
+  "constraints": [
+    "Do not permit arbitrary Git URLs, caller-supplied repository identities, or task-capsule-defined transport.",
+    "Do not widen helper/trusted-issuer registries or privileged execution.",
+    "Do not add unrestricted shell/interpreter execution, PTY, background processes, credential mounts, Docker socket, SSH agent, or worker network access.",
+    "Do not mutate research-engine scientific/project content as part of this infrastructure task.",
+    "Do not silently auto-onboard the legacy course repositories; research-engine is the only new production target in v1.",
+    "Do not merge or deploy authority-sensitive implementation before exact-head validation and fresh independent review."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-shell-trusted-repository-onboarding-v1.json",
+        "tasks/active/workspace-shell-trusted-repository-onboarding-v1.md",
+        "plugins/workspace-shell/**",
+        "procedures/workspace_shell_repository_onboarding_v1.md",
+        "tests/test_workspace_shell*.py"
+      ]
+    },
+    {
+      "name": "research-engine",
+      "intent": "read",
+      "base_sha": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": []
+    }
+  ],
+  "stages": [
+    {
+      "id": "design_and_implementation",
+      "status": "IN_PROGRESS",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "live-accepted dynamic current-main task authority and exact-SHA materialization",
+        "existing Workspace Shell hard-coded workspace-control/PADataset target contract",
+        "research-engine exact main checkpoint 1031861c03b2af8cff5cf72939bbbc83a95e65a4"
+      ],
+      "outputs": [
+        "root-owned trusted repository registry",
+        "registry-driven frontend/launcher/materializer target policy",
+        "research-engine least-privilege profile contract",
+        "repository onboarding procedure",
+        "regression coverage"
+      ],
+      "validation": [],
+      "resume_condition": null
+    },
+    {
+      "id": "exact_head_validation_and_independent_review",
+      "status": "PLANNED",
+      "execution_owner": "github-actions+independent-reviewer",
+      "selected_executor": null,
+      "selected_surface": "github",
+      "inputs": [
+        "completed implementation candidate"
+      ],
+      "outputs": [
+        "Workspace Control Validation SUCCESS",
+        "fresh NO_BLOCKING_FINDING or actionable blockers"
+      ],
+      "validation": [],
+      "resume_condition": "Implementation candidate committed."
+    },
+    {
+      "id": "live_deployment_and_cold_start_acceptance",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "operator-ssh+workspace-shell+github",
+      "inputs": [
+        "exact independently reviewed merge source"
+      ],
+      "outputs": [
+        "installed trusted registry/runtime",
+        "refreshed MCP tool schema if required",
+        "fresh-chat research-engine acceptance receipts"
+      ],
+      "validation": [],
+      "resume_condition": "Exact reviewed implementation is merged and deployment authority is available."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "workspace-control-baseline",
+      "kind": "git_commit",
+      "identity": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "required_for_resume": true,
+      "evidence": [
+        "Current workspace-control/main at task branch creation."
+      ]
+    },
+    {
+      "id": "research-engine-onboarding-checkpoint",
+      "kind": "git_commit",
+      "identity": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+      "required_for_resume": true,
+      "evidence": [
+        "Current research-engine/main at task creation; read-only acceptance target."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "plugins/workspace-shell/config/trusted-repositories.v1.json",
+      "state": "IMPLEMENTING",
+      "role": "root-owned reviewed repository identity/profile registry",
+      "origin": "this task",
+      "persistence": "workspace-control Git",
+      "regeneration": null,
+      "review_requirement": "Exact-head validation and fresh independent authority-sensitive review before install.",
+      "evidence": []
+    },
+    {
+      "path": "procedures/workspace_shell_repository_onboarding_v1.md",
+      "state": "PLANNED",
+      "role": "canonical onboarding procedure for future WC-managed repositories",
+      "origin": "this task",
+      "persistence": "workspace-control Git",
+      "regeneration": null,
+      "review_requirement": "Keep aligned with installed registry/runtime semantics.",
+      "evidence": []
+    }
+  ],
+  "validation": [],
+  "blockers": [],
+  "remaining_work": [
+    "Implement registry-driven target/profile/materializer policy and research-engine registration.",
+    "Add regression tests and repository onboarding procedure.",
+    "Run exact-head Workspace Control Validation.",
+    "Obtain fresh independent authority-sensitive review.",
+    "Merge/deploy exact reviewed implementation and refresh ChatGPT tool schema if required.",
+    "Run fresh-chat research-engine exact-SHA and fail-closed acceptance tests."
+  ],
+  "next_safe_action": "Implement the trusted repository registry and registry-driven Workspace Shell policy on this task branch. Do not merge or deploy before exact-head validation and fresh independent authority-sensitive review.",
+  "last_executor": "chatgpt",
+  "last_surface": "github",
+  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later."
+}
