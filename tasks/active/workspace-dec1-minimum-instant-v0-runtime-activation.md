@@ -401,3 +401,20 @@ No `DEC2_ONE_BOUNDED_ATTEMPT_STARTED` marker appeared. No live authorization was
 ### Next safe action
 
 Obtain a fresh exact one-bounded authorization bound to the source/tree/frontend/artifact identities above. Do not begin live activation before it is present.
+
+
+## 2026-12-04 fresh repaired-successor live authorization
+
+Fresh explicit authorization received:
+
+`AUTHORIZE_DEC4_REPAIRED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION source=workspace-control@43b52a791dd0cf1c6d64cf0ae55306d070ad374b tree=573396479e017dc142d3d4bb22f8debfe88df0b8 harness=c3b8213a83e36da760ec8bec839081af4246f384 artifact_sha256=6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f ONE_BOUNDED_ATTEMPT`
+
+This authorization is single-use and becomes consumed exactly when `DEC2_ONE_BOUNDED_ATTEMPT_STARTED` appears.
+
+### Next safe action
+
+Run exactly once from the Lambda HUMAN_TERMINAL:
+
+`bash ~/dec4_accepted_successor_activation.sh`
+
+Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` before `DEC2_ONE_BOUNDED_ATTEMPT_STARTED`. If `DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS` and `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS` appear, leave the terminal running and continue with the reviewed Windows `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b` path.
