@@ -203,33 +203,46 @@ def _materialize_validated_source(cfg, target, sha, source, env):
         raise
 
 
+def trusted_repository(cfg, target):
+    registry_path = cfg.get("trusted_repository_registry")
+    if not isinstance(registry_path, str) or not registry_path.startswith("/etc/workspace-shell/"):
+        fail("CONFIG_INVALID", "trusted_repository_registry path is not pinned under /etc/workspace-shell")
+    registry = read_json_protected(registry_path)
+    if registry.get("schema_version") != 1 or registry.get("registry_version") != "workspace-shell-trusted-repositories.v1":
+        fail("SOURCE_CONFIG_INVALID", "trusted repository registry schema mismatch")
+    repositories = registry.get("repositories")
+    if not isinstance(repositories, dict):
+        fail("SOURCE_CONFIG_INVALID", "trusted repository registry is missing repositories")
+    source = repositories.get(target)
+    if not isinstance(source, dict):
+        fail("SOURCE_UNCONFIGURED", f"no trusted repository configured for {target}")
+    repository = source.get("repository")
+    if not isinstance(repository, str) or "/" not in repository:
+        fail("SOURCE_CONFIG_INVALID", "repository identity is invalid")
+    transport = source.get("transport")
+    expected_urls = {
+        "public_https": f"https://github.com/{repository}.git",
+        "ssh_deploy_key": f"git@github.com:{repository}.git",
+    }
+    if source.get("url") != expected_urls.get(transport):
+        fail("SOURCE_CONFIG_INVALID", "trusted repository URL does not exactly match repository identity")
+    profiles = source.get("profiles")
+    if not isinstance(profiles, list) or not profiles or any(not isinstance(item, str) for item in profiles):
+        fail("SOURCE_CONFIG_INVALID", "trusted repository profile set is invalid")
+    return source
+
+
 def materialize(cfg, target, sha):
     if not exact_sha(sha):
         fail("INVALID_SHA", "candidate_sha must be an exact lowercase Git SHA")
-    source = (cfg.get("sources") or {}).get(target)
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", f"no candidate source configured for {target}")
-    expected_repo = {
-        "workspace-control": "adamtrott78/workspace-control",
-        "PADataset": "adamtrott78/PADataset",
-    }.get(target)
-    if source.get("repository") != expected_repo:
-        fail("SOURCE_CONFIG_INVALID", "repository identity mismatch")
-    expected_urls = {
-        "public_https": f"https://github.com/{expected_repo}.git",
-        "ssh_deploy_key": f"git@github.com:{expected_repo}.git",
-    }
-    if source.get("url") != expected_urls.get(source.get("transport")):
-        fail("SOURCE_CONFIG_INVALID", "candidate source URL does not exactly match task-scoped repository")
+    source = trusted_repository(cfg, target)
     return _materialize_validated_source(cfg, target, sha, source, git_env(source))
 
 
 def resolve_authority_task(cfg, task_id):
     if not isinstance(task_id, str) or not __import__("re").fullmatch(r"[a-z0-9][a-z0-9._-]{2,100}", task_id):
         fail("INVALID_TASK_ID", "task_id does not match durable task grammar")
-    source = (cfg.get("sources") or {}).get("workspace-control")
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", "workspace-control authority source is not configured")
+    source = trusted_repository(cfg, "workspace-control")
     branch = cfg.get("authority_branch", "main")
     if not isinstance(branch, str) or not __import__("re").fullmatch(r"[A-Za-z0-9._/-]{1,120}", branch):
         fail("AUTHORITY_BRANCH_INVALID", "configured authority branch is invalid")
