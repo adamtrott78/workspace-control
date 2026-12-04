@@ -24,7 +24,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 - Intent: mutate
 - Remote branch: padataset-public-reproducibility-release-v1
-- Remote checkpoint: d1012d438ab829e61e1c3634835a10aae39974aa
+- Remote checkpoint: 2aeab1d637f1c362dc45535e58799c1732e692b4
 - Remote verified: true
 
 ### workspace-control
@@ -36,7 +36,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Continue feature-cache-first release preparation from exact PADataset checkpoint d1012d438ab829e61e1c3634835a10aae39974aa. Raw/model-ready OTA banks no longer block the first public unit; keep them as a separately labeled future tier until authoritative storage is exposed. Prepare final citation metadata and all non-license-specific Kaggle/package material, then stop at the real user/rightsholder gates: approved code license, approved dataset/content license, final CITATION.cff authorship/title/version if needed, Kaggle owner/slug, and explicit external publication authorization. Do not publish a release/tag or upload to Kaggle without explicit authorization.
+Run scripts/public_release/validate_release_candidate.py through Workspace Shell research-bounded at exact PADataset checkpoint 2aeab1d637f1c362dc45535e58799c1732e692b4. Require curated package build/validation PASS, frozen binding verification PASS, full paper reproduction PASS, feature-cache summary PASS, publication metadata gate CLOSED_AS_EXPECTED, and Kaggle template gate CLOSED_AS_EXPECTED. If all pass, the task is technically staged to the user/rightsholder decision boundary: approve code license, dataset/content license, final citation authorship, and Kaggle owner/slug; explicit release/tag/Kaggle publication remains separately gated.
 
 ## Remaining work
 
