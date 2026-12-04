@@ -177,3 +177,18 @@ Terminate the current Lambda activation with `Ctrl+C` and require:
 `DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS`
 
 Only after rollback should the corrected artifact be preflighted and freshly authorized.
+
+
+## 2026-12-04 rollback verification — FAILED
+
+After Ctrl+C, runtime verification showed the consumed attempt was still live:
+
+- Tailscale Serve: `/operator-bridge/v1 -> http://127.0.0.1:8765`
+- backend PID: `68960`
+- PostgreSQL PID: `68876`
+- ports `8765` and `55437` still listening
+- `pg_ctl status` reports the activation PostgreSQL cluster running
+
+### Immediate next action
+
+Reverse only those attempt-owned effects and preserve the existing Jupyter root route. Then verify all activation route/process/port state is clear before preflighting the corrected route artifact.
