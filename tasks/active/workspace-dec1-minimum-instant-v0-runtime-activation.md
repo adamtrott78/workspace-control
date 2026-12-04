@@ -470,3 +470,23 @@ Fresh explicit authorization:
 `AUTHORIZE_DEC4_WINDOWS_CLIENT_RETRY_WITHIN_ACTIVE_ATTEMPT source=workspace-control@43b52a791dd0cf1c6d64cf0ae55306d070ad374b frontend=c3b8213a83e36da760ec8bec839081af4246f384 ONE_WOP_LIVE_RETRY NO_NEW_SERVER_ATTEMPT ONE_HUMAN_SUBMISSION`
 
 Run `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b` exactly once while the existing Lambda attempt remains at REMOTE_READY. Do not press Ctrl+Space until `WOP_LIVE_ONLINE=PASS`.
+
+
+## 2026-12-04 repaired attempt timeout / rollback — PASS
+
+The active server attempt expired before Windows came online:
+
+- `DEC2_ACCEPTED_SUCCESSOR_ERROR=DURABLE_COMPLETION_TIMEOUT`
+- rollback began `2026-12-04T22:08:20Z`
+- `DEC2_ACCEPTED_SUCCESSOR_ROLLBACK=PASS`
+- candidate branch remained `dfe79d8e2189a2936a3eb630a3e8dd554a0055f4`; no worker result was submitted
+
+The prior Windows client-retry authorization is moot because it was scoped to this now-ended server attempt.
+
+### Next safe action
+
+Run only the reviewed source-only Windows path:
+
+`wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b -VerifySourceOnly`
+
+Require exact source and frontend blob plus `WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS`. This exits before backend contact/frontend startup. Do not run ordinary `wop-live` and do not start a new Lambda attempt yet.
