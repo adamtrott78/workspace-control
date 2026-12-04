@@ -36,7 +36,7 @@
       "base_sha": "ff8446b43bfa8a550845a9e3be24f9d2287a1a82",
       "remote": {
         "branch": "padataset-public-reproducibility-release-v1",
-        "checkpoint_sha": "d1012d438ab829e61e1c3634835a10aae39974aa",
+        "checkpoint_sha": "2aeab1d637f1c362dc45535e58799c1732e692b4",
         "verified": true
       },
       "local": null,
@@ -431,6 +431,19 @@
         "First public dataset unit is therefore the fully identified feature-cache derivative; raw/model-ready banks remain a separately labeled future tier.",
         "Representation-specific Kaggle staging docs and metadata template are prepared without external publication."
       ]
+    },
+    {
+      "id": "final-prepublication-staging-boundary-2026-12-04",
+      "kind": "git_commit",
+      "identity": "2aeab1d637f1c362dc45535e58799c1732e692b4",
+      "required_for_resume": true,
+      "evidence": [
+        "Curated public package allowlist now includes frozen feature-cache SHA-256/size metadata and the representation-specific Kaggle metadata template.",
+        "Non-authoritative citation candidate staged at docs/public_release/CITATION_CANDIDATE.cff; final root CITATION.cff remains absent.",
+        "Publication decision record proposes, but does not authorize, MIT for code and CC-BY-4.0 for the dataset/content plus Kaggle slug padataset-dqnguard-feature-cache-16384.",
+        "Kaggle metadata validator now checks current official dataset license tokens, source checked 2026-12-04.",
+        "Bounded scripts/public_release/validate_release_candidate.py orchestrates package, frozen-source, reproduction, closed publication-metadata gate, closed Kaggle-placeholder gate, and exact feature-cache summary checks."
+      ]
     }
   ],
   "artifacts": [
@@ -716,6 +729,14 @@
         "Release docs at PADataset d1012d438ab829e61e1c3634835a10aae39974aa explicitly select feature-cache-first and label raw OTA as a future separate tier.",
         "Kaggle official docs re-checked 2026-12-04: current 200 GB per-dataset and 50 top-level-file limits are compatible with the measured 78.58 GB unit when staged under protocol directories."
       ]
+    },
+    {
+      "check": "Final pre-publication staging candidate",
+      "result": "NOT_RUN",
+      "evidence": [
+        "PADataset checkpoint 2aeab1d637f1c362dc45535e58799c1732e692b4 prepared for exact Workspace Shell validation.",
+        "Publication metadata intentionally remains unresolved and must fail closed."
+      ]
     }
   ],
   "blockers": [
@@ -731,7 +752,7 @@
     "Run full-hash payload validation, curated package validation, clean-clone/reproduction, link/path audit, secret scan, and publication-metadata validation on the exact final candidate.",
     "Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable URLs/checksums and return concise Data and Code Availability wording."
   ],
-  "next_safe_action": "Continue feature-cache-first release preparation from exact PADataset checkpoint d1012d438ab829e61e1c3634835a10aae39974aa. Raw/model-ready OTA banks no longer block the first public unit; keep them as a separately labeled future tier until authoritative storage is exposed. Prepare final citation metadata and all non-license-specific Kaggle/package material, then stop at the real user/rightsholder gates: approved code license, approved dataset/content license, final CITATION.cff authorship/title/version if needed, Kaggle owner/slug, and explicit external publication authorization. Do not publish a release/tag or upload to Kaggle without explicit authorization.",
+  "next_safe_action": "Run scripts/public_release/validate_release_candidate.py through Workspace Shell research-bounded at exact PADataset checkpoint 2aeab1d637f1c362dc45535e58799c1732e692b4. Require curated package build/validation PASS, frozen binding verification PASS, full paper reproduction PASS, feature-cache summary PASS, publication metadata gate CLOSED_AS_EXPECTED, and Kaggle template gate CLOSED_AS_EXPECTED. If all pass, the task is technically staged to the user/rightsholder decision boundary: approve code license, dataset/content license, final citation authorship, and Kaggle owner/slug; explicit release/tag/Kaggle publication remains separately gated.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell+web",
   "notes": "This task is intentionally separable into its own chat. It owns repository/public-release infrastructure, not manuscript composition. The user may be mostly offline; continue through objectively verifiable non-destructive work until a publication/naming/licensing decision genuinely requires them.\n2026-12-02 stage-1 takeover: GitHub authority verified at workspace-control/main@5352e9972e4d14adedb4580baf9d148a58eb711d and PADataset release baseline ff8446b43bfa8a550845a9e3be24f9d2287a1a82/tree 33e3a229c21a13c8ff8f7a133d5bed25646e7883. Stage-1 artifacts committed at PADataset ac3983ed82d83de5689826120d968fd8548947d0. Workspace Shell failed closed with TASK_NOT_FOUND because this durable task was absent from its trusted authority root; no bypass was attempted. GitHub remains the selected authorized surface for current non-destructive work.\n2026-12-02 public docs/repro update: public-first docs committed at cbe1b3d0475e594486efe63b28499d01243c3633. Isolated paper reproduction wrapper committed at 5835e7e01c10b3bbe60aadfae842d068f497e9a3 and validated by GitHub Actions run 47014712174 SUCCESS: 16 frozen bindings, 42 reproduced outputs, artifact 15675939552. Dataset/Kaggle staging is now the active stage.\n2026-12-02 validated staging candidate: PADataset 5769a1fa1c821813814d04421230f46d11e04ef3. Public package run 47015905496 SUCCESS (50 allowlisted files, package validation PASS, publication metadata gate closed, reproduction PASS, artifact 15677715336). Standalone reproduction run 47015905516 SUCCESS. Dataset staging run 47015905659 SUCCESS. Workspace Shell still fails TASK_NOT_FOUND, so actual large-data payload enumeration remains externally blocked. No final release/tag/Kaggle upload performed.\n2026-12-02 Workspace Shell repair decision: direct public-task projection is not safe because Workspace Shell exposes one global PADataset execution snapshot and the active MTH602 task is bound to ff8446b43bfa8a550845a9e3be24f9d2287a1a82. Instead, the public task used its declared parent mth602-final-multisurrogate-dqnguard-v1 as an existing read-only evidence bridge. Exact normal L=16384 cache geometry was verified at 360 files (120/protocol), and all 360 files were SHA-256 bound into protocol manifests committed at PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07. This resolves feature-cache payload access without widening authority or regressing another active task.\n\n2026-12-04 infrastructure handoff: Workspace Shell read-only evidence repair PR #776 completed independent authority-sensitive review with NO_BLOCKING_FINDING comment 7425267456 at reviewed head c5876707c6dbc396b8a8df5b5f0f3d488f7de406, then merged into workspace-control/main as 951f7ff4490c626916107cfa2f72dae9590d0550. The repair is merged but must still be deployed/accepted on the live Lambda before assuming bounded publication_exemplars evidence access works in a fresh chat. The publication task remains IN_PROGRESS at dataset_release_and_kaggle_staging and is the work to resume immediately after infrastructure acceptance. Fresh chats must recover from GitHub task capsules first. If Workspace Shell reports TASK_SHA_MISMATCH, use its authorized_checkpoint_sha recovery contract; if Workspace Control/front-door reports TASK_NOT_FOUND, treat that as a connector/runtime-state problem rather than evidence that the durable GitHub task vanished. Do not widen authority, move a task checkpoint merely to follow current main, or require arbitrary host-home access. The scientific/public release checkpoint remains PADataset 3c0f3b857acc7fe74c96e73705c0335d67158e07 and the frozen scientific baseline remains ff8446b43bfa8a550845a9e3be24f9d2287a1a82.\n\n2026-12-04 post-infrastructure continuation: Workspace Shell read-only evidence mount repair is live accepted and complete. The public-release task now directly executes at exact task checkpoints. Added bounded size reporter scripts/public_release/report_feature_cache_sizes.py at PADataset 5f8a62807af6341339207df17e563ef9cbf5b2d0; it targets only the normal L=16384 cache root and uses the existing frozen checksum manifests. Immediate next action is read-only execution for all three protocols and promotion of exact byte-size manifests.\n\n2026-12-04 feature-cache-first decision: live size enumeration at task-authorized PADataset 5f8a62807af6341339207df17e563ef9cbf5b2d0 produced exact totals Wi-Fi 26,141,750,532 bytes, Bluetooth 26,220,936,000 bytes, Zigbee 26,220,411,676 bytes, combined 78,583,098,208 bytes across 360 files; all SHA-256 values matched frozen manifests. Size metadata committed at ce41ac257cb40a0934238747c9e90f3e8d1ab618. Expected raw/model-ready paths data/<protocol>/ota/ota_core_high_run01 were absent through the mounted evidence surface for all three protocols, so raw-bank publication is deferred rather than blocking the first unit. PADataset d1012d438ab829e61e1c3634835a10aae39974aa records feature-cache-first staging, exact sizes, protocol-directory Kaggle layout, representation-specific metadata template, and narrowed licensing audit. No external publication occurred."
