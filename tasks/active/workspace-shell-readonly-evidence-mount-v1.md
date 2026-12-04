@@ -24,7 +24,7 @@ Allow read-only Workspace Shell profiles to access already-authorized evidence r
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: e39e7b3239fa0d35596ebdcb0117e504d798b863
+- Remote checkpoint: 66688ac33cba22a31189d8c9e8ce45471160c79f
 - Remote verified: true
 
 ## Next safe action
