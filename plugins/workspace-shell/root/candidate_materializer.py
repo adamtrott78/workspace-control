@@ -207,7 +207,7 @@ def trusted_repository(cfg, target):
     registry_path = cfg.get("trusted_repository_registry")
     if not isinstance(registry_path, str) or not registry_path.startswith("/etc/workspace-shell/"):
         fail("CONFIG_INVALID", "trusted_repository_registry path is not pinned under /etc/workspace-shell")
-    registry = read_json_protected(registry_path)
+    registry = load_json(registry_path)
     if registry.get("schema_version") != 1 or registry.get("registry_version") != "workspace-shell-trusted-repositories.v1":
         fail("SOURCE_CONFIG_INVALID", "trusted repository registry schema mismatch")
     repositories = registry.get("repositories")
