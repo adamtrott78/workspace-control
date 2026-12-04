@@ -95,7 +95,7 @@ $liveBlob = Assert-ExactWorkingTreeBlob $liveRelative $livePath "WOP_LIVE_WRAPPE
 
 $devRelative = "operator-bridge/tools/workspace-operator-dev.ps1"
 $devBlob = Assert-ExactWorkingTreeBlob $devRelative $dev "WOP_LIVE_FRONTEND_WORKTREE_MISMATCH"
-if ($devBlob -ne "64edc1e446d185a969c3dc055cadbd77acc79613") {
+if ($devBlob -ne "c3b8213a83e36da760ec8bec839081af4246f384") {
   throw "WOP_LIVE_FRONTEND_NOT_ACCEPTED_SUCCESSOR:$devBlob"
 }
 
