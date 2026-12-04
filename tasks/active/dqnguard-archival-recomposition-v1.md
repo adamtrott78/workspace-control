@@ -24,7 +24,7 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 - Intent: mutate
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: 09331e163937079e7adfc128195ef58afcc5ea6a
+- Remote checkpoint: 0c3d6550edf81b8fe3bafa324d431f13c932719e
 - Remote verified: true
 
 ### workspace-control
@@ -36,17 +36,16 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 ## Next safe action
 
-Read PADataset papers/dqnguard_journal_extension/tdsc_methodology/README.md, 00_TDSC_TARGET_PROFILE.md, 01_EXEMPLAR_SELECTION_PROTOCOL.md, 02_EXEMPLAR_CANDIDATES.md, and 03_PRIOR_HEURISTICS_REUSE_MAP.md. Verify full-text access and non-redundancy for the proposed TDSC exemplars, freeze the core set, then analyze the first exemplar only. Do not rewrite manuscript sections or continue visual refinement until TDSC heuristic synthesis is complete.
+Exemplar 04 only: finish the CCS 2022 -> TDSC 2025 Perception-Aware extension audit using the authoritative public conference PDF (no user re-upload required), then durably promote papers/dqnguard_journal_extension/tdsc_methodology/exemplars/04_PERCEPTION_AWARE.md to COMPLETE before opening the next exemplar. Do not rewrite manuscript sections or touch new experiments.
 
 ## Remaining work
 
-- Freeze the six-paper TDSC exemplar set after full-text/access verification and role non-redundancy checks.
-- Create one complete exemplar card at a time using the TDSC exemplar-card schema; do not synthesize early.
-- Derive TDSC-only composition/section/figure/table heuristics from the completed cards without consulting the current manuscript architecture.
-- Classify prior heuristics as KEEP/ADAPT/QUARANTINE/REJECT and then synthesize them with the TDSC-only system.
-- Freeze a new TDSC article architecture and component-generation order.
-- Only then resume section-by-section, figure-by-figure, table-by-table manuscript work with user review between major components.
-- Preserve all earlier manuscript/PDF checkpoints and do not reopen scientific experiments.
+- Finish Exemplar 04 Perception-Aware by independently verifying the public CCS 2022 predecessor PDF, recording its SHA-256, rendering/inspecting all 15 pages, completing the conference-to-TDSC visual/structural delta, and promoting the card to COMPLETE.
+- Continue the TDSC technical exemplar sequence one paper at a time; do not synthesize final heuristics until the selected exemplar set is mature.
+- Analyze the separate composition/writing exemplar stream (vCNN, VeriFi, Invisible Finger, Alert Alchemy, Better Be Computer) for prose, section architecture, visual rhetoric, reviewer navigability, and conclusion/limitations craft.
+- Derive TDSC-only heuristics, then classify and synthesize reusable non-IoT-J-specific heuristics from the prior journal-extension process.
+- Only after heuristic synthesis, freeze the new TDSC article architecture and begin section-by-section / figure-by-figure / table-by-table manuscript reconstruction with user review.
+- Keep the scientific experiment state frozen unless manuscript construction exposes a genuine evidence gap and separate authority is granted.
 
 ## Blockers / gates
 
