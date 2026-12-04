@@ -213,3 +213,27 @@ Corrected route artifact remains:
 ### Next safe action
 
 Verify/download that exact artifact, run `bash -n`, then run it with `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY=1`. Do not obtain a fresh live authorization until preflight-only PASS is observed.
+
+
+## 2026-12-04 corrected route artifact preflight — PASS
+
+Verified artifact:
+
+- commit: `906b2cf98b7b3547b17f244506a42c884b5eef9f`
+- blob: `c512e37c3ab13d9a732b8edecc416e66ca4b5bdf`
+- SHA-256: `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`
+
+Observed:
+
+- exact source/tree/frontend preflight PASS
+- candidate baseline/path PASS
+- Tailscale host/operator/Jupyter/Funnel PASS
+- Psycopg 3.3.9 PASS
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_PREFLIGHT_ONLY=PASS`
+
+No `ATTEMPT_STARTED` occurred and no authorization was consumed.
+
+### Next safe action
+
+Obtain a fresh explicit `ONE_BOUNDED_ATTEMPT` authorization bound exactly to source `4ff562913b5fbfccf6a2c61db43a94440ce70367`, tree `233530446761a81dfb072c541ae9d0607c3a9a86`, harness `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`, and artifact SHA-256 `e15c4f931ba0c4bcefc11b4a76fc3d79b9736e1feef300aff1a4fc04412848e5`.
