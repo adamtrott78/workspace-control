@@ -669,10 +669,20 @@ def _validate_loaded_control_group(unit, control_group):
     """Validate one systemd ControlGroup value before cleanup trusts it."""
     if not control_group:
         return
+    if any(ch in control_group for ch in ("\x00", "\n", "\r")):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"malformed ControlGroup for transient unit {unit}",
+        )
     if not control_group.startswith("/"):
         fail(
             "CGROUP_STATE_DISCOVERY_FAILED",
             f"relative ControlGroup={control_group} for transient unit {unit}",
+        )
+    if control_group.startswith("//"):
+        fail(
+            "CGROUP_STATE_DISCOVERY_FAILED",
+            f"non-normalized ControlGroup={control_group} for transient unit {unit}",
         )
     if control_group == "/":
         fail(
