@@ -338,3 +338,26 @@ The consumed Dec-4 attempt is fully clean:
 - ports `55437` and `8765` clear (`ACTIVATION_CLEAN`)
 
 No live activation state remains. PR #775 validation/review is now the only path forward before any new source/harness binding.
+
+
+## 2026-12-04 PR #775 regression-harness diagnosis
+
+The two local regression failures were test-fixture failures, not repaired-frontend failures:
+
+1. normal PowerShell has no `RUNNER_TEMP`; harness now falls back to `TEMP` / system temp;
+2. the fixture's `DevCheckout` inherited a local temp-repository origin, so isolated `wop-live` could not exact-fetch the PR head. The fixture now rebinds to the actual source repository origin.
+
+The candidate is now internally coherent:
+
+- head: `677e2cc90b7acc0d42bd9aad3f41636da620b40d`
+- base: `83a1f1de79d02f4b6af57c3dfb4c05d13df1c37e`
+- tree: `b219f7a1132416e2708d0e0fbb676934ebb2402c`
+- frontend: `64edc1e446d185a969c3dc055cadbd77acc79613`
+- wrapper: `37d5a1ad0b5f89c6d3db68ead278514b8f7a164e`
+- installer: `3534aa06512350bdeb935ce9630490b10bfb58f3`
+- regression: `baf306d2f6ab4c4ff7d64da7d1ad4b07aadc3501`
+- changed paths: 4
+
+The wrapper and installed driver now bind the repaired frontend blob, so candidate exact-source verification can succeed without reintroducing A7.
+
+Lambda exact-head validation run: `47244086115` (queued at checkpoint time).
