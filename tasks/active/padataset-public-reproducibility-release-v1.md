@@ -24,7 +24,7 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 - Intent: mutate
 - Remote branch: padataset-public-reproducibility-release-v1
-- Remote checkpoint: 5f8a62807af6341339207df17e563ef9cbf5b2d0
+- Remote checkpoint: d1012d438ab829e61e1c3634835a10aae39974aa
 - Remote verified: true
 
 ### workspace-control
@@ -36,24 +36,21 @@ Prepare a clean public-facing DQNGuard/PADataset reproducibility package and dat
 
 ## Next safe action
 
-Run scripts/public_release/report_feature_cache_sizes.py through Workspace Shell research-bounded at exact PADataset checkpoint 5f8a62807af6341339207df17e563ef9cbf5b2d0 for wifi, bluetooth, and zigbee. Verify 120 rows/protocol, exact SHA-256 agreement with the committed manifests, and capture exact byte sizes/totals. Then promote deterministic size manifests into dataset_release, decide feature-cache-first versus raw+derivative publication from exact evidence, and continue licensing/CITATION/Kaggle staging without final external publication.
+Continue feature-cache-first release preparation from exact PADataset checkpoint d1012d438ab829e61e1c3634835a10aae39974aa. Raw/model-ready OTA banks no longer block the first public unit; keep them as a separately labeled future tier until authoritative storage is exposed. Prepare final citation metadata and all non-license-specific Kaggle/package material, then stop at the real user/rightsholder gates: approved code license, approved dataset/content license, final CITATION.cff authorship/title/version if needed, Kaggle owner/slug, and explicit external publication authorization. Do not publish a release/tag or upload to Kaggle without explicit authorization.
 
 ## Remaining work
 
-- First, check workspace-shell-readonly-evidence-mount-v1. If its live acceptance is not COMPLETE, finish only that post-merge deployment/acceptance work from merged source 951f7ff4490c626916107cfa2f72dae9590d0550; do not re-review PR #776.
-- Add exact byte sizes for the 360 frozen L=16384 feature-cache files once an authorized size-reporting path is available; SHA-256 identities and exact file geometry are already complete.
-- Resolve whether the first public dataset unit is the fully identified L=16384 feature-cache derivative, the raw/model-ready OTA banks, or both; do not label the derivative as raw RF.
-- Locate/expose the authoritative raw OTA bank storage if raw publication is required, then generate exact file inventories/SHA-256/byte sizes.
-- Resolve code/data licensing, software attribution/citation metadata, and third-party redistribution rights; add approved LICENSE and CITATION.cff.
-- Populate representation-specific Kaggle dataset-metadata.json with the final owner/slug, approved license, description, and resource metadata; validate it against actual staged files.
-- Re-run curated package, current-head paper reproduction, payload full-hash validation, link/path/secret scan, and publication-metadata validation on the exact final candidate.
-- Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable release/tag/data URLs and checksums.
-- Return the final repository/release/data URLs plus concise Data and Code Availability wording to the manuscript task.
+- Prepare a final CITATION.cff candidate from the DQNGuard/PADataset authorship and citation provenance, but do not mark it approved if authorship/title/version ownership remains a user decision.
+- Obtain/record approved code license and approved dataset/content license plus any NOTICE/attribution requirements; add exact LICENSE files only after approval.
+- Resolve final Kaggle owner/slug and substitute the approved dataset license into the representation-specific feature-cache metadata.
+- Stage the actual 360 feature-cache files under protocol directories and generate the final FILES.csv / FILES.summary.json from staged bytes.
+- Run full-hash payload validation, curated package validation, clean-clone/reproduction, link/path audit, secret scan, and publication-metadata validation on the exact final candidate.
+- Obtain explicit user authorization for final GitHub release/tag and Kaggle upload, then record immutable URLs/checksums and return concise Data and Code Availability wording.
 
 ## Blockers / gates
 
-- RAW_OTA_BANK_ACCESS: the raw/model-ready OTA bank payload is not presently enumerable as ordinary files through the mounted historical evidence path; the feature-cache derivative is fully enumerated and SHA-256 bound. Smallest next action: identify the authoritative raw-bank storage target/symlink backing and expose it read-only through an existing authorized evidence surface, or decide to publish the validated feature-cache derivative first.
-- PUBLICATION_RIGHTS: final code/data license selection and third-party redistribution rights are unresolved. The curated package deliberately fails --require-publication-metadata until approved LICENSE and CITATION.cff exist.
+- PUBLICATION_RIGHTS: final rights-holder approval is still required for the repository/code license and dataset/content license. The curated package excludes third-party reference PDFs/OCR by allowlist, so those historical materials are not currently an identified blocker to the curated distributable package. Do not publish until approved license terms and any NOTICE requirements are recorded.
+- PUBLICATION_METADATA_DECISION: final CITATION.cff content and Kaggle owner/slug remain publication decisions. Representation-specific Kaggle title/subtitle/description/layout are staged; owner/slug and approved license remain fail-closed placeholders.
 - EXTERNAL_PUBLICATION_AUTHORITY: final GitHub release/tag and Kaggle upload remain explicitly user-authorized actions; no external publication has occurred.
 
 ## Fresh-chat initialization
