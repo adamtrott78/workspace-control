@@ -361,3 +361,21 @@ The candidate is now internally coherent:
 The wrapper and installed driver now bind the repaired frontend blob, so candidate exact-source verification can succeed without reintroducing A7.
 
 Lambda exact-head validation run: `47244086115` (queued at checkpoint time).
+
+
+## 2026-12-04 PR #775 accepted, merged, and rebound
+
+- independent review: `NO_BLOCKING_FINDING` comment `7422918626`
+- consumption receipt: `7422922683`
+- merged source: `43b52a791dd0cf1c6d64cf0ae55306d070ad374b`
+- source tree: `573396479e017dc142d3d4bb22f8debfe88df0b8`
+- repaired frontend blob: `c3b8213a83e36da760ec8bec839081af4246f384`
+- new activation artifact commit: `4f96113b6b5a5ba0ffc44efc6b7408192f3a44e2`
+- artifact blob: `ed5e962a06c9539e06b324cad12e2469f63baa81`
+- artifact SHA-256: `6b5326554cbf9ac6eaf8a9eb8bca71f8613e7a07ba097b7101e414e781ed802f`
+
+No live activation authority is carried forward. All prior bounded authorizations are consumed.
+
+### Next safe action
+
+Download the exact new artifact, verify its SHA-256, run `bash -n`, then execute with `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY=1`. Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` and `DEC2_PREFLIGHT_ONLY=PASS` before requesting any fresh live authorization.
