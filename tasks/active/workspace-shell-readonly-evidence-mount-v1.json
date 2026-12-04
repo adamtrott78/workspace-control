@@ -25,10 +25,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "fbfb0a046cf9b76569e23b102f8cb0bc89dab96b",
+      "base_sha": "e39e7b3239fa0d35596ebdcb0117e504d798b863",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "fbfb0a046cf9b76569e23b102f8cb0bc89dab96b",
+        "checkpoint_sha": "e39e7b3239fa0d35596ebdcb0117e504d798b863",
         "verified": true
       },
       "local": null,
@@ -90,5 +90,5 @@
   "next_safe_action": "Validate the implementation and request fresh independent authority-sensitive review. Do not deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "The exemplar corpus was moved from ~/publication-exemplars-incoming into ~/adamArchives/Adam/varMax/PADataset/local_artifacts/publication_exemplars, which is Git-ignored and lies inside the existing PADataset evidence source. The remaining failure is launcher mechanics: read-only profiles currently use the immutable candidate tree directly, which lacks local_artifacts/evidence, causing EVIDENCE_MOUNTPOINT_MISSING before Bubblewrap can bind the authorized evidence root."
+  "notes": "The exemplar corpus was moved from ~/publication-exemplars-incoming into ~/adamArchives/Adam/varMax/PADataset/local_artifacts/publication_exemplars, which is Git-ignored and lies inside the existing PADataset evidence source. The remaining failure is launcher mechanics: read-only profiles currently use the immutable candidate tree directly, which lacks local_artifacts/evidence, causing EVIDENCE_MOUNTPOINT_MISSING before Bubblewrap can bind the authorized evidence root.\n\nRebased integration on current main e39e7b3239fa0d35596ebdcb0117e504d798b863 after review automation exposed concurrent DQNGuard task drift as an unintended PR path. Only the four intended evidence-mount repair files are carried forward; concurrent DQNGuard and Instant-runtime task state is inherited unchanged from current main."
 }
