@@ -459,3 +459,14 @@ Because the artifact's Windows handoff labeled the `wop-live` action "exactly on
 ## 2026-12-04 reviewed Windows driver reinstall — PASS
 
 Verified exact checkout `43b52a79...`, installer blob `b4ae2668...`, and `WORKSPACE_OPERATOR_COMMANDS_INSTALLED=PASS`. The subsequent `Select-String` failure was only command syntax: the file path was interpreted as the regex pattern. Re-run with explicit `-Path` and `-Pattern`; do not invoke `wop-live` yet.
+
+
+## 2026-12-04 Windows client retry authorized
+
+Installed reviewed driver verification passed: `c3b8213a83e36da760ec8bec839081af4246f384` is present in the installed acceptance gate.
+
+Fresh explicit authorization:
+
+`AUTHORIZE_DEC4_WINDOWS_CLIENT_RETRY_WITHIN_ACTIVE_ATTEMPT source=workspace-control@43b52a791dd0cf1c6d64cf0ae55306d070ad374b frontend=c3b8213a83e36da760ec8bec839081af4246f384 ONE_WOP_LIVE_RETRY NO_NEW_SERVER_ATTEMPT ONE_HUMAN_SUBMISSION`
+
+Run `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b` exactly once while the existing Lambda attempt remains at REMOTE_READY. Do not press Ctrl+Space until `WOP_LIVE_ONLINE=PASS`.
