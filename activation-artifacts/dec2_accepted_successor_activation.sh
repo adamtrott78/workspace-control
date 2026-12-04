@@ -25,7 +25,7 @@ SOURCE_ROOT="${STATE_ROOT}/source"
 EVIDENCE_ROOT="${STATE_ROOT}/evidence"
 VENV="${STATE_ROOT}/venv"
 PGDATA="${STATE_ROOT}/postgres-data"
-PGSOCK="${STATE_ROOT}/postgres-sock"
+PGSOCK="${HOME}/.local/state/wse-pg-${PG_PORT}"
 PGLOG="${EVIDENCE_ROOT}/postgres.log"
 BACKEND_LOG="${EVIDENCE_ROOT}/backend.log"
 BACKEND_ENV="${STATE_ROOT}/backend.env"
@@ -216,14 +216,43 @@ PY
 )" == "3.3.9" ]] || fail "PREFLIGHT_PSYCOPG_VERSION_MISMATCH"
 echo "DEC2_PSYCO_PG_VERSION=3.3.9"
 
-# Prove the pinned PostgreSQL 14 initdb and exact option set before consuming
-# the bounded live-mutation attempt. This disposable cluster never starts.
+# Prove the pinned PostgreSQL 14 server can complete the exact production
+# init/start/readiness/stop lifecycle before consuming the bounded attempt.
+# Use the same binary, bind address, port, and Unix-socket directory as production.
 PG_PREFLIGHT="${STATE_ROOT}/postgres-preflight"
-rm -rf "$PG_PREFLIGHT"
-mkdir -p "$PG_PREFLIGHT"
-"$PG_BINDIR/initdb" -D "$PG_PREFLIGHT" --no-locale --encoding=UTF8 --auth-local=trust --auth-host=trust --no-instructions >/dev/null
-rm -rf "$PG_PREFLIGHT"
-echo "DEC2_POSTGRES_INITDB_PREFLIGHT=PASS"
+PG_PREFLIGHT_LOG="${EVIDENCE_ROOT}/postgres-preflight.log"
+(
+  set -Eeuo pipefail
+  PREFLIGHT_PG_STARTED=0
+  preflight_cleanup() {
+    set +e
+    if [[ "$PREFLIGHT_PG_STARTED" == "1" ]]; then
+      "$PG_BINDIR/pg_ctl" -D "$PG_PREFLIGHT" -m fast stop >/dev/null 2>&1 || true
+    fi
+    rm -rf "$PG_PREFLIGHT" "$PGSOCK"
+  }
+  trap preflight_cleanup EXIT
+
+  rm -rf "$PG_PREFLIGHT" "$PGSOCK"
+  : > "$PG_PREFLIGHT_LOG"
+  mkdir -p "$PG_PREFLIGHT" "$PGSOCK"
+  "$PG_BINDIR/initdb" -D "$PG_PREFLIGHT" --no-locale --encoding=UTF8 --auth-local=trust --auth-host=trust --no-instructions >/dev/null
+  "$PG_BINDIR/pg_ctl" -D "$PG_PREFLIGHT" -l "$PG_PREFLIGHT_LOG" -o "-h 127.0.0.1 -p $PG_PORT -k $PGSOCK" start >/dev/null
+  PREFLIGHT_PG_STARTED=1
+  for _ in $(seq 1 60); do
+    if "$PG_BINDIR/pg_isready" -h 127.0.0.1 -p "$PG_PORT" >/dev/null 2>&1; then break; fi
+    sleep 0.25
+  done
+  "$PG_BINDIR/pg_isready" -h 127.0.0.1 -p "$PG_PORT" >/dev/null 2>&1
+  "$PG_BINDIR/pg_ctl" -D "$PG_PREFLIGHT" -m fast stop >/dev/null
+  PREFLIGHT_PG_STARTED=0
+)
+echo "DEC2_POSTGRES_SERVER_PREFLIGHT=PASS"
+
+if [[ "${WORKSPACE_ACTIVATION_PREFLIGHT_ONLY:-0}" == "1" ]]; then
+  echo "DEC2_PREFLIGHT_ONLY=PASS"
+  exit 0
+fi
 
 # Acquire sudo before starting the one bounded mutation attempt.
 sudo -v
