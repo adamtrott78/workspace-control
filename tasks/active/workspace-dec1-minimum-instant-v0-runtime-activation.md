@@ -81,16 +81,41 @@ Current-main authority/source autosync remains LIVE and independently proven.
 - No helper/trusted-issuer authority was widened.
 - HUMAN_TERMINAL remains the activation boundary unless separately reviewed authority exists.
 
-## Next safe action
+## Fresh corrected-artifact authorization — PRESENT
 
-Obtain a **fresh explicit `ONE_BOUNDED_ATTEMPT` authorization** bound exactly to:
+A fresh explicit single-use authorization is now present:
+
+`AUTHORIZE_DEC3_ACCEPTED_SUCCESSOR_INSTANT_V0_LIVE_ACTIVATION`
+
+Bound exactly to:
 
 - source: `workspace-control@4ff562913b5fbfccf6a2c61db43a94440ce70367`
 - tree: `233530446761a81dfb072c541ae9d0607c3a9a86`
 - harness: `ebaeec5366e1f0ba71cfd4e4ad0a526bec834b3a`
 - artifact SHA-256: `9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`
+- scope: `ONE_BOUNDED_ATTEMPT`
 
-Do **not** start another activation attempt before that fresh authorization exists.
+This authorization becomes consumed as soon as `DEC2_ONE_BOUNDED_ATTEMPT_STARTED` prints, regardless of later success or rollback.
+
+## Next safe action
+
+Run exactly one HUMAN_TERMINAL activation attempt with the already preflighted corrected artifact.
+
+Immediately before launch, verify:
+
+`sha256sum ~/dec3_accepted_successor_activation.sh`
+
+It MUST equal:
+
+`9e3f6eb58d7c7cf631817431da3ead68237d3fe14eddb14e7308b049dc3d61bc`
+
+Then run the script without `WORKSPACE_ACTIVATION_PREFLIGHT_ONLY`.
+
+Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` before `DEC2_ONE_BOUNDED_ATTEMPT_STARTED`.
+
+If `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS` appears, proceed to the accepted Windows path:
+
+`wop-live 4ff562913b5fbfccf6a2c61db43a94440ce70367`
 
 ## Remaining work
 
