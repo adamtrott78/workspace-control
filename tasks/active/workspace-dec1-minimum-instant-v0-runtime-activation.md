@@ -418,3 +418,23 @@ Run exactly once from the Lambda HUMAN_TERMINAL:
 `bash ~/dec4_accepted_successor_activation.sh`
 
 Require `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS` before `DEC2_ONE_BOUNDED_ATTEMPT_STARTED`. If `DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS` and `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS` appear, leave the terminal running and continue with the reviewed Windows `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b` path.
+
+
+## 2026-12-04 repaired-successor live attempt — REMOTE READY
+
+Authorization consumed at `2026-12-04T21:46:27Z`.
+
+Verified before remote-ready:
+
+- source `43b52a791dd0cf1c6d64cf0ae55306d070ad374b`
+- tree `573396479e017dc142d3d4bb22f8debfe88df0b8`
+- frontend `c3b8213a83e36da760ec8bec839081af4246f384`
+- `DEC2_POSTGRES_SERVER_PREFLIGHT=PASS`
+- `DEC2_POSTGRES_READY=PASS`
+- `INSTANT_V0_SMOKE_INITIALIZED=PASS`
+- `DEC2_PERSISTENT_BACKEND_LOCAL_READY=PASS`
+- `DEC2_TAILSCALE_PRIVATE_ROUTE_READY=PASS`
+- `DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS`
+- `DEC2_HUMAN_TERMINAL_REMOTE_READY=PASS`
+
+Keep the Lambda terminal running. On Windows run `wop-live 43b52a791dd0cf1c6d64cf0ae55306d070ad374b`; require `WOP_LIVE_ONLINE=PASS` before exactly one Ctrl+Space -> Ctrl+V -> human Enter submission.
