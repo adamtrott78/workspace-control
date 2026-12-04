@@ -84,7 +84,7 @@ if ($execDirty.Count -ne 0) { throw ("PRODUCTION_REGRESSION_EXEC_DIRTY:" + ($exe
 
 $execFrontend = Join-Path $execRoot "operator-bridge\tools\workspace-operator-dev.ps1"
 $execFrontendBlob = (git -C $execRoot hash-object --path=operator-bridge/tools/workspace-operator-dev.ps1 -- $execFrontend).Trim().ToLowerInvariant()
-if ($execFrontendBlob -ne "64edc1e446d185a969c3dc055cadbd77acc79613") { throw ("PRODUCTION_REGRESSION_FRONTEND_BLOB_MISMATCH:" + $execFrontendBlob) }
+if ($execFrontendBlob -ne "c3b8213a83e36da760ec8bec839081af4246f384") { throw ("PRODUCTION_REGRESSION_FRONTEND_BLOB_MISMATCH:" + $execFrontendBlob) }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\FirefoxAdapter\ignored-probe.js")) { throw "PRODUCTION_REGRESSION_DIRTY_FRONTEND_COPIED" }
 if (Test-Path -LiteralPath (Join-Path $execRoot "operator-bridge\src\WorkspaceOperator\bin\Release\net10.0-windows\WorkspaceOperator.exe")) { throw "PRODUCTION_REGRESSION_DIRTY_HELPER_COPIED" }
 if (Test-Path -LiteralPath $cache) { throw "PRODUCTION_REGRESSION_MUTABLE_CACHE_NOT_CLEARED" }
