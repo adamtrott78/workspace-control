@@ -355,12 +355,30 @@ grep -Fq 'WORKSPACE_SEMANTIC_EXECUTION_PERSISTENT_SERVICE=READY' "$BACKEND_LOG" 
 echo "DEC2_PERSISTENT_BACKEND_LOCAL_READY=PASS"
 
 # Preserve the existing root Jupyter Serve route and add only the reviewed Operator path.
-tailscale serve --yes --bg --https=443 --set-path="$TAILSCALE_PATH" "http://127.0.0.1:${BRIDGE_PORT}" >/dev/null
+# Tailscale Serve strips --set-path before proxying. Repeat the application
+# base path in the proxy target so the backend still receives /operator-bridge/v1/*.
+tailscale serve --yes --bg --https=443 --set-path="$TAILSCALE_PATH" "http://127.0.0.1:${BRIDGE_PORT}${TAILSCALE_PATH}" >/dev/null
 ROUTE_ADDED=1
 tailscale serve status > "$EVIDENCE_ROOT/tailscale-serve-active.txt" 2>&1 || true
 grep -Fq "$TAILSCALE_PATH" "$EVIDENCE_ROOT/tailscale-serve-active.txt" || fail "TAILSCALE_OPERATOR_ROUTE_NOT_VISIBLE"
 grep -Fq '127.0.0.1:8888' "$EVIDENCE_ROOT/tailscale-serve-active.txt" || fail "TAILSCALE_JUPYTER_ROUTE_LOST"
+
+# Prove the exact HTTPS URL that wop-live will use before announcing remote ready.
+REMOTE_STATUS_URL="https://${TAILSCALE_HOST}${TAILSCALE_PATH}/status"
+for _ in $(seq 1 40); do
+  if curl -fsS --max-time 3 "$REMOTE_STATUS_URL" > "$EVIDENCE_ROOT/remote-status-ready.json" 2>/dev/null; then
+    break
+  fi
+  sleep 0.25
+done
+curl -fsS --max-time 3 "$REMOTE_STATUS_URL" > "$EVIDENCE_ROOT/remote-status-ready.json" || fail "TAILSCALE_OPERATOR_HTTPS_STATUS_UNAVAILABLE"
+python3 - "$EVIDENCE_ROOT/remote-status-ready.json" <<'PY' || fail "TAILSCALE_OPERATOR_HTTPS_STATUS_INVALID"
+import json,sys
+j=json.load(open(sys.argv[1],encoding='utf-8'))
+raise SystemExit(0 if j.get('readyManualCycles',0)>=1 and j.get('sentUnconfirmed',0)==0 else 1)
+PY
 echo "DEC2_TAILSCALE_PRIVATE_ROUTE_READY=PASS"
+echo "DEC2_TAILSCALE_HTTPS_STATUS_PREFLIGHT=PASS"
 
 echo
 cat <<READY
