@@ -174,10 +174,12 @@ def render(args):
     receipt_root = "/var/lib/workspace-shell/receipts"
     control_root = "/run/workspace-shell-control"
     runtime_root = "/opt/workspace-shell/runtime/plugins/workspace-shell"
+    trusted_repository_registry = "/etc/workspace-shell/trusted-repositories.v1.json"
 
     frontend = {
         "authority_root": source_root,
         "authority_resolver_socket": control_root + "/candidate-materializer.sock",
+        "trusted_repository_registry": trusted_repository_registry,
         "launcher_socket": control_root + "/job-launcher.sock",
         "broker_socket": control_root + "/root-broker.sock",
         "receipt_root": receipt_root,
@@ -202,6 +204,7 @@ def render(args):
         "worker_uid": worker_uid,
         "worker_gid": worker_gid,
         "profile_manifest": "/etc/workspace-shell/profiles.v1.json",
+        "trusted_repository_registry": trusted_repository_registry,
         "source_roots": {"workspace-control": source_root, "PADataset": padataset_root},
         "evidence_roots": {"PADataset": padataset_evidence_root},
         "candidate_materializer_socket": control_root + "/candidate-materializer.sock",
@@ -221,18 +224,7 @@ def render(args):
         "frontend_gid": frontend_gid,
         "worker_gid": worker_gid,
         "authority_branch": "main",
-        "sources": {
-            "workspace-control": {
-                "repository": "adamtrott78/workspace-control",
-                "transport": "public_https",
-                "url": "https://github.com/adamtrott78/workspace-control.git",
-            },
-            "PADataset": {
-                "repository": "adamtrott78/PADataset",
-                "transport": "public_https",
-                "url": "https://github.com/adamtrott78/PADataset.git",
-            },
-        },
+        "trusted_repository_registry": trusted_repository_registry,
     }
 
     verifier = {
@@ -279,6 +271,7 @@ def render(args):
 
     for source_name, target_name in (
         ("profiles.v1.json", "profiles.v1.json"),
+        ("trusted-repositories.v1.json", "trusted-repositories.v1.json"),
         ("helper-registry.v2.json", "helper-registry.v2.json"),
         ("trusted-issuers.empty.json", "trusted-issuers.empty.json"),
         ("revocations.empty.json", "revocations.empty.json"),
