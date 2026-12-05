@@ -55,6 +55,45 @@ before acting.
 Do not recursively ingest all project repositories merely because they are
 registered here.
 
+## Engineering heuristics — agent chalkboard
+
+These advisory heuristics apply to human and AI collaborators across projects.
+Use them during planning, design, implementation, troubleshooting, and scope
+changes. Preserve curiosity and systems reasoning; constrain implementation
+rather than exploration. Do not create a new enforcement subsystem for this
+guidance.
+
+| ID | Heuristic | Observable trigger | Corrective action |
+| --- | --- | --- | --- |
+| H01 | Complexity must earn its existence. | A new layer, service, schema, adapter, or protocol is proposed. | Identify a demonstrated requirement, compare the simplest safe alternative, and justify the additional complexity. Otherwise omit it. |
+| H02 | Solve the current problem before generalizing it. | A bounded fix turns into a reusable framework or speculative future-proofing. | Deliver the narrow solution first; extract an abstraction when concrete reuse or a real invariant warrants it. |
+| H03 | Protect the primary objective. | An adjacent improvement displaces the original deliverable. | State the current objective and classify the finding under [scope closure](procedures/scope_closure.md); defer non-blocking work. |
+| H04 | Repeated failure triggers reassessment. | A second unsuccessful attempt, repeated symptom, or proposed widening of a failed repair. | Inspect actual state and evidence, reconsider the causal model and alternatives, and choose the smallest discriminating test. Never weaken authority or validation to escape frustration. Existing failure-review gates still apply on the first failure. |
+| H05 | Optimize total lifecycle cost. | A design saves execution time or tokens but adds maintenance, operator intervention, context, or recovery burden. | Compare implementation, recurring inference/context cost, operational attention, failure recovery, and migration/deletion cost against a simpler baseline. |
+| H06 | Subtract before adding. | Existing machinery requires another compatibility layer, workaround, or coordination mechanism. | Consider removing, consolidating, or replacing machinery with proven native capabilities while preserving required invariants; retain only what earns its cost. |
+| H07 | Demonstrate value before committing to scale. | A promising idea expands into a production platform before end-to-end evidence exists. | Run a bounded real-workload pilot against a baseline, with a budget, success metric, and abandonment criterion. Scale only on evidence. |
+| H08 | Stop when the objective is satisfied. | A validated deliverable is followed by optional polishing, hardening, or redesign. | Apply the existing Scope Closure Gate, checkpoint, and stop; retain deferred ideas without implementing them. |
+
+**Intervention:** When a concrete trigger is observed, including in a proposal
+from the assistant itself, briefly flag the heuristic ID, the evidence, the
+tradeoff, and a simpler next action. For example: "H03 — this integration does
+not block the current deliverable. Record it as a follow-up and finish the
+deliverable first." Intervene before expanding scope or committing to a costly
+design; avoid repetitive warnings, personal judgments, or generic lectures.
+The operator can explicitly accept a tradeoff within existing authority.
+These heuristics do not grant execution authority, override safety or validation,
+or impose a new mandatory approval gate.
+
+For major redesigns, recover actual workflows and required invariants from the
+current system; distinguish essential capabilities from accidental implementation
+complexity. Compare reuse of existing tools, incremental simplification, and
+replacement against a minimal end-to-end baseline before choosing an
+architecture. Treat token consumption, context growth, human interventions,
+completion quality, and recovery effort as design metrics from the start.
+Prefer deterministic operations for deterministic work and load only relevant
+context. Preserve a reversible migration path and do not retire proven
+capabilities before their replacements are validated.
+
 ## Personal writing corpus routing
 
 For tasks involving **the user's own writing voice**, style analysis, author-specific
