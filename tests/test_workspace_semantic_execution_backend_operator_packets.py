@@ -182,6 +182,18 @@ class DurableOperatorPacketTests(unittest.TestCase):
         self.assertIn("INCOMPLETE is not a terminal outcome", completion_rule)
         self.assertIn("RESULT is terminal only", completion_rule)
 
+        publication_rule = payload["execution_contract"][
+            "result_publication_rule"
+        ]
+        self.assertIn(
+            "inline-worker-result://<publication_id>",
+            publication_rule,
+        )
+        self.assertIn(
+            "SHA-256 of canonical JSON",
+            publication_rule,
+        )
+
     def test_exact_retry_is_idempotent(self):
         coordinator = runtime()
         kwargs = dict(
