@@ -35,10 +35,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "5985ca6277638d04a94aaf9eb097f276f32b6789",
+      "base_sha": "350da20813b3b23c489fb4fa544ec6e82922cb00",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "5985ca6277638d04a94aaf9eb097f276f32b6789",
+        "checkpoint_sha": "350da20813b3b23c489fb4fa544ec6e82922cb00",
         "verified": true
       },
       "local": null,
@@ -49,7 +49,9 @@
         "semantic-execution/**",
         "tests/test_workspace_semantic_execution_*.py",
         "tests/test_workspace_control_frontdoor_*.py",
-        ".github/workflows/**"
+        ".github/workflows/**",
+        "scripts/instant_capability_pilot_live.sh",
+        "operator-bridge/tools/run-live-wop.ps1"
       ]
     },
     {
@@ -208,6 +210,17 @@
         "Backward-compatible inline immutable result_payload transport is available.",
         "Pilot-specific controller uses separate state key instant-capability-pilot-v1 and exact PADataset checkpoint e19d7c535fd825d268f3a43c24ad4ca0d526689e."
       ]
+    },
+    {
+      "id": "pilot-live-bounded-scope",
+      "kind": "operator_decision",
+      "identity": "DO_IT:instant-capability-acceptance-v1:bounded-live-pilot",
+      "required_for_resume": true,
+      "evidence": [
+        "User explicitly directed execution of the narrowed bounded real-workload Instant pilot.",
+        "Live execution requires only scripts/instant_capability_pilot_live.sh and operator-bridge/tools/run-live-wop.ps1 beyond the previously recorded mutation scope.",
+        "No broader Operator, persistent-service, systemd, Workspace Shell-authority, or Codex mutation is authorized."
+      ]
     }
   ],
   "artifacts": [
@@ -259,5 +272,5 @@
   "next_safe_action": "Add a pilot-only foreground live wrapper that reuses the already-active PostgreSQL service/database under state key instant-capability-pilot-v1, binds a distinct Tailscale path to port 8766, starts workspace_semantic_execution.capability_pilot serve, proves remote status, and removes only that pilot path/backend on exit. Validate it before requesting human-terminal execution.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted. Pilot feasibility inspection found two bounded enabling gaps: the accepted service is dedicated to the completed activation state key, and candidate RESULT publications have no substantive durable payload available for downstream synthesis. The pilot will address only these two gaps with a backward-compatible inline payload and isolated ephemeral service; no persistent-service redesign. PR #788 merged as 5985ca6277638d04a94aaf9eb097f276f32b6789. Pilot task is now bound read-only to PADataset branch mth602-final-multisurrogate-dqnguard-v1 at e19d7c535fd825d268f3a43c24ad4ca0d526689e."
+  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted. Pilot feasibility inspection found two bounded enabling gaps: the accepted service is dedicated to the completed activation state key, and candidate RESULT publications have no substantive durable payload available for downstream synthesis. The pilot will address only these two gaps with a backward-compatible inline payload and isolated ephemeral service; no persistent-service redesign. PR #788 merged as 5985ca6277638d04a94aaf9eb097f276f32b6789. Pilot task is now bound read-only to PADataset branch mth602-final-multisurrogate-dqnguard-v1 at e19d7c535fd825d268f3a43c24ad4ca0d526689e. Durable mutation scope extended only to scripts/instant_capability_pilot_live.sh and operator-bridge/tools/run-live-wop.ps1 as bounded enabling changes for the explicitly directed pilot."
 }
