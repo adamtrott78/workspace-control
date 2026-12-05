@@ -46,6 +46,9 @@ class CapabilityPilotLiveWrapperTests(unittest.TestCase):
             source,
         )
         self.assertIn("PILOT_TAILSCALE_ORIGIN_READY=PASS", source)
+        self.assertIn("PILOT_DURABLE_STATE_RESUME=PASS", source)
+        self.assertIn("PILOT_EXISTING_STATE_NOT_RESUMABLE", source)
+        self.assertNotIn('fail "PILOT_STATE_ALREADY_EXISTS"', source)
         self.assertIn("PILOT_STALE_RESULT_FENCED=PASS", source)
         self.assertIn("INSTANT_CAPABILITY_PILOT_LIVE=PASS", source)
         self.assertNotIn("systemctl", source)
