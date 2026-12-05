@@ -217,22 +217,35 @@ def parse_worker_result_json(
             f"worker_result_kind_unknown:{raw_kind}"
         ) from exc
 
+    derived_payload_ref = None
+    derived_payload_sha256 = None
     if inline_payload is not None:
         if kind != WorkerResultKind.RESULT:
             raise WorkerResultJsonError(
                 "worker_result_inline_payload_requires_result"
             )
         publication_id = payload.get("publication_id")
-        expected_ref = (
+        if not isinstance(publication_id, str) or not publication_id:
+            raise WorkerResultJsonError(
+                "worker_result_inline_payload_publication_id_required"
+            )
+        derived_payload_ref = (
             f"inline-worker-result://{publication_id}"
-            if isinstance(publication_id, str) and publication_id
-            else None
         )
-        if payload.get("result_payload_ref") != expected_ref:
+        derived_payload_sha256 = inline_payload_sha256
+        supplied_ref = payload.get("result_payload_ref")
+        if (
+            supplied_ref is not None
+            and supplied_ref != derived_payload_ref
+        ):
             raise WorkerResultJsonError(
                 "worker_result_inline_payload_ref_mismatch"
             )
-        if payload.get("result_payload_sha256") != inline_payload_sha256:
+        supplied_sha256 = payload.get("result_payload_sha256")
+        if (
+            supplied_sha256 is not None
+            and supplied_sha256 != derived_payload_sha256
+        ):
             raise WorkerResultJsonError(
                 "worker_result_inline_payload_sha256_mismatch"
             )
@@ -252,11 +265,15 @@ def parse_worker_result_json(
             packet_sha256=str(payload["packet_sha256"]),
             kind=kind,
             observed_at=str(payload["observed_at"]),
-            result_payload_ref=_optional_string(
-                payload, "result_payload_ref"
+            result_payload_ref=(
+                derived_payload_ref
+                if inline_payload is not None
+                else _optional_string(payload, "result_payload_ref")
             ),
-            result_payload_sha256=_optional_string(
-                payload, "result_payload_sha256"
+            result_payload_sha256=(
+                derived_payload_sha256
+                if inline_payload is not None
+                else _optional_string(payload, "result_payload_sha256")
             ),
             evidence_refs=_string_tuple(
                 payload.get("evidence_refs"),
