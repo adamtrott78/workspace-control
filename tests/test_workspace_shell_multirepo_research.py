@@ -265,8 +265,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 cwd=ROOT,
             )
             module_copy = td / "candidate_materializer.py"
+            policy_copy = td / "registry_policy.py"
             shutil.copy2(PLUGIN / "root" / "candidate_materializer.py", module_copy)
+            shutil.copy2(PLUGIN / "root" / "registry_policy.py", policy_copy)
             module_copy.chmod(0o644)
+            policy_copy.chmod(0o644)
             helper_script = td / "materializer_identity_probe.py"
             helper_script.write_text(textwrap.dedent(
                 f"""
