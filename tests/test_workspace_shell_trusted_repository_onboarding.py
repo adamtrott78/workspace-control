@@ -401,8 +401,8 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                     systemctl_log = td / f"systemctl-{expected_assets}.log"
                     reload_marker = td / f"reload-{expected_assets}.marker"
                     bash_env = td / f"bash-env-{expected_assets}.sh"
-                    bash_env.write_text(textwrap.dedent(f"""
-                        systemctl() {{
+                    bash_env.write_text(textwrap.dedent("""
+                        systemctl() {
                           local cmd="$1"
                           shift || true
                           printf '%s %s\\n' "$cmd" "$*" >>"$WORKSPACE_SHELL_TEST_SYSTEMCTL_LOG"
@@ -440,24 +440,24 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                               return 93
                               ;;
                           esac
-                        }}
+                        }
 
-                        mountpoint() {{
+                        mountpoint() {
                           if [[ "$1" == "-q" && "$2" == "/srv/workspace-shell/PADataset-evidence" ]]; then
                             return 0
                           fi
                           command mountpoint "$@"
-                        }}
+                        }
 
-                        findmnt() {{
+                        findmnt() {
                           if [[ " $* " == *" OPTIONS "* && " $* " == *" /srv/workspace-shell/PADataset-evidence "* ]]; then
                             printf 'ro,nosuid,nodev,noexec\\n'
                             return 0
                           fi
                           command findmnt "$@"
-                        }}
+                        }
 
-                        sudo() {{
+                        sudo() {
                           if [[ "$1" == "-u" ]]; then
                             shift 2
                             "$@"
@@ -483,7 +483,7 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                               ;;
                           esac
                           command /usr/bin/sudo -n "$@"
-                        }}
+                        }
                     """), encoding="utf-8")
 
                     env = os.environ.copy()
