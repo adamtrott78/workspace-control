@@ -274,31 +274,18 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td_raw:
             td = Path(td_raw)
-            pad_source = td / "pad-source"
-            subprocess.run(
-                ["/usr/bin/git", "clone", "--filter=blob:none", "--no-checkout",
-                 "https://github.com/adamtrott78/PADataset.git", str(pad_source)],
-                check=True,
-                timeout=90,
-                stdout=subprocess.DEVNULL,
-            )
-            subprocess.run(
-                ["/usr/bin/git", "-C", str(pad_source), "checkout", "--detach", expected_pad],
-                check=True,
-                timeout=90,
-                stdout=subprocess.DEVNULL,
-            )
             evidence = td / "evidence"
             subprocess.run(
-                ["/usr/bin/git", "clone", "--no-local", str(pad_source), str(evidence)],
+                ["/usr/bin/git", "clone", "--filter=blob:none", "--no-checkout",
+                 "https://github.com/adamtrott78/PADataset.git", str(evidence)],
                 check=True,
-                timeout=60,
+                timeout=90,
                 stdout=subprocess.DEVNULL,
             )
             subprocess.run(
                 ["/usr/bin/git", "-C", str(evidence), "checkout", "--detach", expected_pad],
                 check=True,
-                timeout=60,
+                timeout=90,
                 stdout=subprocess.DEVNULL,
             )
 
@@ -457,7 +444,6 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                     env.update({
                         "BASH_ENV": str(bash_env),
                         "PADATASET_CHECKOUT": str(evidence),
-                        "PADATASET_EXEC_REPO_URL": str(pad_source),
                         "WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL": "1",
                         "WORKSPACE_SHELL_TEST_SYSTEMCTL_LOG": str(systemctl_log),
                         "WORKSPACE_SHELL_TEST_RELOAD_MARKER": str(reload_marker),
