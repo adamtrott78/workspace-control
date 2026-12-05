@@ -24,7 +24,7 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 5985ca6277638d04a94aaf9eb097f276f32b6789
+- Remote checkpoint: 29064e6c475564b9f673fb00d880d6a2adaaffc5
 - Remote verified: true
 
 ### PADataset
@@ -36,19 +36,18 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 ## Next safe action
 
-Add a pilot-only foreground live wrapper that reuses the already-active PostgreSQL service/database under state key instant-capability-pilot-v1, binds a distinct Tailscale path to port 8766, starts workspace_semantic_execution.capability_pilot serve, proves remote status, and removes only that pilot path/backend on exit. Validate it before requesting human-terminal execution.
+HUMAN_TERMINAL: on Lambda, materialize exact workspace-control@29064e6c475564b9f673fb00d880d6a2adaaffc5 and run scripts/instant_capability_pilot_live.sh 29064e6c475564b9f673fb00d880d6a2adaaffc5 in the foreground. After PILOT_HUMAN_TERMINAL_REMOTE_READY=PASS, on Windows materialize the same exact source with wop-live -VerifySourceOnly, then launch that exact run-live-wop.ps1 with OperatorBridgeUrl=https://gokhan-lambda-vector.tailca6171.ts.net/instant-pilot. Require WOP_LIVE_ONLINE=PASS before servicing Ctrl+Space -> Ctrl+V -> human Enter cycles. Do not start a second pilot attempt if this one crosses live startup and then fails; checkpoint evidence first.
 
 ## Remaining work
 
-- Add/validate the bounded live pilot wrapper with exact source, candidate-path, PostgreSQL, route-preservation, and cleanup preflight.
-- Run the live pilot: AR-06 leaf, AR-07 leaf with one forced replacement, then synthesis.
-- Verify actual Workspace Shell receipt IDs emitted by the two leaf workers.
+- Run the live pilot: AR-06 leaf, AR-07 generation-0 leaf with automatic forced replacement, AR-07 generation-1 replacement, then synthesis.
+- Verify actual Workspace Shell receipt IDs emitted by the two leaf workers and immutable candidate/source bindings.
+- Verify the accepted persistent backend and Jupyter route remain intact after pilot cleanup.
 - Apply Scope Closure Gate and stop.
 
 ## Blockers / gates
 
-- LIVE_PILOT_WRAPPER_REQUIRED: add and validate one bounded foreground wrapper for isolated port/path startup and cleanup; do not install persistent services.
-- HUMAN_TERMINAL_LIVE_ROUTE_GATE: after wrapper validation, the actual Tailscale Serve path and foreground pilot process must be started from the Lambda operator terminal; this is not authority granted by the model.
+- HUMAN_TERMINAL_LIVE_ROUTE_GATE: start the exact merged foreground wrapper from the Lambda operator terminal and the exact accepted Windows Operator frontend against the temporary /instant-pilot route. No model-side tool can substitute for these physical terminal/browser actions.
 
 ## Fresh-chat initialization
 
