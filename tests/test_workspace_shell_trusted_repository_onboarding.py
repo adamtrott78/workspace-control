@@ -470,6 +470,17 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                               "$cmd" "$@"
                               return
                               ;;
+                            install)
+                              local args=("$@")
+                              local i
+                              for ((i=0; i<${#args[@]}-1; i++)); do
+                                if [[ "${args[$i]}" == "-g" && "${args[$((i+1))]}" == "workspace-shell-exec" ]]; then
+                                  args[$((i+1))]="$(id -g)"
+                                fi
+                              done
+                              command /usr/bin/sudo -n "${args[@]}"
+                              return
+                              ;;
                           esac
                           command /usr/bin/sudo -n "$@"
                         }}
