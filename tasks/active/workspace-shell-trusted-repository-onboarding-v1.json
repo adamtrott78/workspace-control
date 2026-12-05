@@ -116,7 +116,29 @@
         "Workspace Control Validation SUCCESS",
         "fresh NO_BLOCKING_FINDING or actionable blockers"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "Independent review 7427824179",
+          "result": "FAIL",
+          "evidence": [
+            "Fresh authority-sensitive review of head 991357e708e17880ebb6f860e810b1705459c2c8 returned BLOCKING_FINDINGS.",
+            "Finding 1: deployment source was incorrectly coupled to older workspace-shell execution checkpoint and rollback omitted two reviewed service units.",
+            "Finding 2: frontend, launcher, and materializer registry validation semantics were inconsistent and lacked behavioral malformed-policy coverage."
+          ]
+        },
+        {
+          "check": "Blocking-finding correction",
+          "result": "PASS",
+          "evidence": [
+            "Deployable runtime is now explicitly bound separately as reviewed-runtime-source=bb0687fa310a81ea2427b5869f5cd4c679ad91df; workspace-control/PADataset execution checkpoints were not changed.",
+            "upgrade_multirepo_padataset_v1.sh now materializes an independent exact runtime source, installs runtime/registry/all three reviewed service units from it, and backs up/restores/removes all three units plus registry symmetrically.",
+            "Root launcher and materializer now share plugins/workspace-shell/root/registry_policy.py; frontend uses matching canonical validator from core.js; all enforce canonical path, grammar, public_https-only transport, exact derived URL, nonempty unique known profiles, and registered targets.",
+            "Frontend Git inspect now requires git-read in the target registry profile set.",
+            "Behavioral regressions cover malformed/unregistered registry entries, profile denial before materialization, no materializer dispatch on rejection, separate old execution/new runtime binding, research-engine wrong-SHA/task-target isolation, and runtime asset rollback.",
+            "Corrected runtime exact-head Workspace Control Validation run 47452726113 SUCCESS."
+          ]
+        }
+      ],
       "resume_condition": "Implementation candidate committed."
     },
     {
@@ -155,6 +177,18 @@
       "evidence": [
         "Current research-engine/main at task creation; read-only acceptance target."
       ]
+    },
+    {
+      "id": "reviewed-runtime-source",
+      "kind": "git_commit",
+      "identity": "bb0687fa310a81ea2427b5869f5cd4c679ad91df",
+      "required_for_resume": true,
+      "evidence": [
+        "Corrected Workspace Shell registry/deployment implementation after independent BLOCKING_FINDINGS comment 7427824179.",
+        "Workspace Control Validation run 47452726113 SUCCESS; job 145458359168 completed exact checkout, task contracts, full unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts successfully.",
+        "Hostile-worker onboarding regressions 11/11 PASS at corrected implementation lineage, receipt job-9dd69370-dc76-4d24-a374-773e3796de5e.",
+        "Hostile-worker multirepo regressions 46/46 PASS with only the two intentional passwordless-sudo host tests deselected, receipt job-a3ab1ba2-3ddb-4c78-8897-f93ff49dc714."
+      ]
     }
   ],
   "artifacts": [
@@ -187,21 +221,38 @@
         "Workspace Control Validation run 47449465761 SUCCESS for implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac.",
         "All full-integration validation tiers completed successfully."
       ]
+    },
+    {
+      "check": "Independent authority-sensitive review",
+      "result": "FAIL",
+      "evidence": [
+        "PR #784 comment 7427824179 returned BLOCKING_FINDINGS against head 991357e708e17880ebb6f860e810b1705459c2c8.",
+        "Both findings were corrected in the subsequently validated runtime source; a fresh re-review of the final PR head is still required."
+      ]
+    },
+    {
+      "check": "Corrected runtime exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "Runtime source bb0687fa310a81ea2427b5869f5cd4c679ad91df.",
+        "Workspace Control Validation run 47452726113 / job 145458359168 SUCCESS across all validation tiers.",
+        "No scientific repository checkpoint, helper/trusted-issuer, worker-network, credential, PTY, or generic-shell authority was widened."
+      ]
     }
   ],
   "blockers": [
-    "Fresh independent authority-sensitive review of the final exact PR head is required before merge or live deployment."
+    "Fresh independent authority-sensitive re-review of the corrected final PR head is required before merge or deployment."
   ],
   "remaining_work": [
-    "Run final exact-head validation after this task-state-only evidence update.",
-    "Obtain fresh independent authority-sensitive review of PR #784 and exact final head.",
-    "Merge only after NO_BLOCKING_FINDING on that exact head.",
-    "Deploy the exact reviewed registry-aware runtime and registry transactionally.",
+    "Validate the final metadata/procedure-only PR head exactly; deployable runtime source remains frozen at reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df.",
+    "Obtain fresh independent authority-sensitive re-review of PR #784 with explicit attention to prior BLOCKING_FINDINGS comment 7427824179.",
+    "Merge only after NO_BLOCKING_FINDING, using a history-preserving merge so reviewed-runtime-source remains an exact reachable commit.",
+    "Deploy with separate exact authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA; do not substitute the final metadata/merge SHA as runtime source.",
     "Refresh the existing ChatGPT Workspace Shell app tools because the target MCP schema changed from a fixed enum to a bounded string.",
     "Run fresh-chat research-engine exact-SHA, wrong-SHA recovery, profile isolation, task-target isolation, unregistered-target isolation, and source-identity acceptance."
   ],
-  "next_safe_action": "Validate the final task-state-updated PR #784 head exactly, then obtain a fresh independent authority-sensitive review. Do not merge or deploy until the exact final head has Workspace Control Validation SUCCESS and NO_BLOCKING_FINDING.",
+  "next_safe_action": "Update the canonical onboarding procedure to document the separate reviewed-runtime-source authority and history-preserving merge requirement, then run exact-head Workspace Control Validation and request a fresh independent authority-sensitive re-review. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell",
-  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required."
+  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required.\n\n2026-12-05 correction after independent review 7427824179: both blocking findings were repaired. Deployable runtime authority is now separated from task execution authority and frozen at bb0687fa310a81ea2427b5869f5cd4c679ad91df. Workspace Control Validation run 47452726113 succeeded on that exact runtime source. Subsequent task/procedure commits are metadata only and must not be substituted as the runtime source."
 }
