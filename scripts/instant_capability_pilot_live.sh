@@ -22,9 +22,9 @@ ACCEPTED_STATE="${HOME}/.local/state/workspace-semantic-execution/dec2-accepted-
 BACKEND_ENV="$ACCEPTED_STATE/backend.env"
 PY="$ACCEPTED_STATE/venv/bin/python"
 PILOT_PORT=8766
-PILOT_PATH="/instant-pilot"
+PILOT_HTTPS_PORT=8443
 TAILSCALE_HOST="gokhan-lambda-vector.tailca6171.ts.net"
-PILOT_URL="https://${TAILSCALE_HOST}${PILOT_PATH}"
+PILOT_URL="https://${TAILSCALE_HOST}:${PILOT_HTTPS_PORT}"
 EVIDENCE_ROOT="${HOME}/.local/state/workspace-semantic-execution/instant-capability-pilot-live"
 LOG="${EVIDENCE_ROOT}/backend.log"
 BEFORE="${EVIDENCE_ROOT}/tailscale-before.txt"
@@ -50,7 +50,7 @@ cleanup() {
     wait "$PILOT_PID" >/dev/null 2>&1
   fi
   if [[ "$ROUTE_ADDED" == 1 ]]; then
-    tailscale serve --yes --https=443 --set-path="$PILOT_PATH" off >/dev/null 2>&1
+    tailscale serve --yes --https="$PILOT_HTTPS_PORT" off >/dev/null 2>&1
   fi
   tailscale serve status >"$AFTER" 2>&1 || true
   if [[ -s "$AFTER" ]]; then
@@ -62,8 +62,8 @@ cleanup() {
       echo "PILOT_CLEANUP_ACCEPTED_OPERATOR_ROUTE_MISSING" >&2
       rc=1
     }
-    if grep -Fq "$PILOT_PATH" "$AFTER"; then
-      echo "PILOT_CLEANUP_ROUTE_STILL_PRESENT" >&2
+    if grep -Fq ":${PILOT_HTTPS_PORT}" "$AFTER"; then
+      echo "PILOT_CLEANUP_HTTPS_PORT_STILL_PRESENT" >&2
       rc=1
     fi
   fi
@@ -104,8 +104,8 @@ fi
 tailscale serve status >"$BEFORE" 2>&1 || fail "TAILSCALE_STATUS_UNAVAILABLE"
 grep -Fq '127.0.0.1:8888' "$BEFORE" || fail "JUPYTER_ROOT_ROUTE_MISSING"
 grep -Fq '/operator-bridge/v1' "$BEFORE" || fail "ACCEPTED_OPERATOR_ROUTE_MISSING"
-if grep -Fq "$PILOT_PATH" "$BEFORE"; then
-  fail "PILOT_ROUTE_ALREADY_PRESENT"
+if grep -Fq ":${PILOT_HTTPS_PORT}" "$BEFORE"; then
+  fail "PILOT_HTTPS_PORT_ALREADY_PRESENT"
 fi
 
 CANDIDATE_REPO="https://github.com/adamtrott78/workspace-control.git"
@@ -138,11 +138,11 @@ done
 curl -fsS   -H "Tailscale-User-Login: ${WORKSPACE_OPERATOR_EXPECTED_TAILSCALE_LOGIN}"   "http://127.0.0.1:${PILOT_PORT}/operator-bridge/v1/status"   >"$TMP/pilot-local-status.json" || fail "PILOT_LOCAL_STATUS_FAILED"
 echo "PILOT_LOCAL_READY=PASS"
 
-tailscale serve --yes --bg --https=443 --set-path="$PILOT_PATH"   "http://127.0.0.1:${PILOT_PORT}" >/dev/null
+tailscale serve --yes --bg --https="$PILOT_HTTPS_PORT"   "http://127.0.0.1:${PILOT_PORT}" >/dev/null
 ROUTE_ADDED=1
 
 tailscale serve status >"$TMP/tailscale-active.txt" 2>&1 || fail "TAILSCALE_ACTIVE_STATUS_FAILED"
-grep -Fq "$PILOT_PATH" "$TMP/tailscale-active.txt" || fail "PILOT_ROUTE_NOT_VISIBLE"
+grep -Fq ":${PILOT_HTTPS_PORT}" "$TMP/tailscale-active.txt" || fail "PILOT_HTTPS_PORT_NOT_VISIBLE"
 grep -Fq '/operator-bridge/v1' "$TMP/tailscale-active.txt" || fail "ACCEPTED_OPERATOR_ROUTE_LOST"
 grep -Fq '127.0.0.1:8888' "$TMP/tailscale-active.txt" || fail "JUPYTER_ROUTE_LOST"
 
@@ -154,7 +154,7 @@ for _ in $(seq 1 40); do
 done
 curl -fsS "${PILOT_URL}/operator-bridge/v1/status"   >"$TMP/pilot-remote-status.json" || fail "PILOT_REMOTE_STATUS_FAILED"
 
-echo "PILOT_TAILSCALE_ROUTE_READY=PASS"
+echo "PILOT_TAILSCALE_ORIGIN_READY=PASS"
 echo "PILOT_HUMAN_TERMINAL_REMOTE_READY=PASS"
 echo "PILOT_BACKEND=$PILOT_URL"
 echo "PILOT_SERVICE_ORDER=AR06 -> AR07 generation0 -> automatic replacement -> AR07 generation1 -> synthesis"
