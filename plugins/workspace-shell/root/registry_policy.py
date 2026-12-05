@@ -47,7 +47,7 @@ def validate_trusted_repository_registry(registry, fail, invalid_code):
         fail(invalid_code, "trusted repository registry must be an object")
     schema_version = registry.get("schema_version")
     if (
-        type(schema_version) is not int
+        type(schema_version) not in (int, float)
         or schema_version != 1
         or registry.get("registry_version") != REGISTRY_VERSION
     ):
