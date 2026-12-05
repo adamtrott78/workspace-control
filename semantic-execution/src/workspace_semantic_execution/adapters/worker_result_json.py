@@ -155,6 +155,16 @@ def parse_worker_result_json(
             )
         )
 
+    raw_kind = payload.get("kind")
+    if not isinstance(raw_kind, str) or not raw_kind:
+        raise WorkerResultJsonError("worker_result_kind_required")
+    try:
+        kind = WorkerResultKind(raw_kind)
+    except ValueError as exc:
+        raise WorkerResultJsonError(
+            f"worker_result_kind_unknown:{raw_kind}"
+        ) from exc
+
     try:
         publication = WorkerResultPublication(
             publication_id=str(payload["publication_id"]),
@@ -168,7 +178,7 @@ def parse_worker_result_json(
             worker_slot_id=str(payload["worker_slot_id"]),
             session_generation=int(payload["session_generation"]),
             packet_sha256=str(payload["packet_sha256"]),
-            kind=WorkerResultKind(str(payload["kind"])),
+            kind=kind,
             observed_at=str(payload["observed_at"]),
             result_payload_ref=_optional_string(
                 payload, "result_payload_ref"
