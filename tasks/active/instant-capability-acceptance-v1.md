@@ -24,29 +24,31 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: a1b88cde6b0962daba50d37f9a445724cd6147b7
+- Remote checkpoint: 5985ca6277638d04a94aaf9eb097f276f32b6789
 - Remote verified: true
 
 ### PADataset
 
 - Intent: read
+- Remote branch: mth602-final-multisurrogate-dqnguard-v1
+- Remote checkpoint: e19d7c535fd825d268f3a43c24ad4ca0d526689e
+- Remote verified: true
 
 ## Next safe action
 
-Create a narrow pilot-enabling branch from main. Add only (1) backward-compatible inline result_payload bytes bound by result_payload_sha256 and immutable candidate source, and (2) an isolated pilot-only service/initializer reusing existing semantic components. Validate deterministically before any live route or root mutation.
+Add a pilot-only foreground live wrapper that reuses the already-active PostgreSQL service/database under state key instant-capability-pilot-v1, binds a distinct Tailscale path to port 8766, starts workspace_semantic_execution.capability_pilot serve, proves remote status, and removes only that pilot path/backend on exit. Validate it before requesting human-terminal execution.
 
 ## Remaining work
 
-- Implement and validate the smallest backward-compatible inline immutable worker-result payload needed for leaf-to-synthesis handoff.
-- Implement a bounded isolated pilot service/initializer that reuses existing scheduler, Operator Bridge, PostgreSQL, Git candidate intake, and session-generation machinery without altering the accepted dec1-instant-v0 state.
-- Run one real PADataset read-only multi-worker audit with one forced worker/session replacement and exact evidence/provenance.
+- Add/validate the bounded live pilot wrapper with exact source, candidate-path, PostgreSQL, route-preservation, and cleanup preflight.
+- Run the live pilot: AR-06 leaf, AR-07 leaf with one forced replacement, then synthesis.
+- Verify actual Workspace Shell receipt IDs emitted by the two leaf workers.
 - Apply Scope Closure Gate and stop.
 
 ## Blockers / gates
 
-- BOUNDED_ENABLING_CHANGE: accepted persistent service is intentionally pinned to state key dec1-instant-v0 and the completed activation graph cannot be recovered into new work; the pilot needs an isolated state/service instance rather than mutating accepted state.
-- BOUNDED_ENABLING_CHANGE: WORKER_RESULT_V1 candidate bytes currently carry completion metadata but no substantive immutable result payload that a synthesis worker can consume; add the smallest backward-compatible inline payload transport for the pilot.
-- DO_NOT_GENERALIZE: do not redesign the persistent service, create a generic orchestration platform, or add production-scale session-aging/soak infrastructure before the pilot.
+- LIVE_PILOT_WRAPPER_REQUIRED: add and validate one bounded foreground wrapper for isolated port/path startup and cleanup; do not install persistent services.
+- HUMAN_TERMINAL_LIVE_ROUTE_GATE: after wrapper validation, the actual Tailscale Serve path and foreground pilot process must be started from the Lambda operator terminal; this is not authority granted by the model.
 
 ## Fresh-chat initialization
 

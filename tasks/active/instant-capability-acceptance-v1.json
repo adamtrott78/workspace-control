@@ -35,10 +35,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "a1b88cde6b0962daba50d37f9a445724cd6147b7",
+      "base_sha": "5985ca6277638d04a94aaf9eb097f276f32b6789",
       "remote": {
         "branch": "main",
-        "checkpoint_sha": "a1b88cde6b0962daba50d37f9a445724cd6147b7",
+        "checkpoint_sha": "5985ca6277638d04a94aaf9eb097f276f32b6789",
         "verified": true
       },
       "local": null,
@@ -55,8 +55,12 @@
     {
       "name": "PADataset",
       "intent": "read",
-      "base_sha": null,
-      "remote": null,
+      "base_sha": "e19d7c535fd825d268f3a43c24ad4ca0d526689e",
+      "remote": {
+        "branch": "mth602-final-multisurrogate-dqnguard-v1",
+        "checkpoint_sha": "e19d7c535fd825d268f3a43c24ad4ca0d526689e",
+        "verified": true
+      },
       "local": null,
       "allowed_mutation_scope": []
     }
@@ -193,6 +197,17 @@
         "PR #785 merged after exact-head Workspace Control validation and Dec-1 semantic/Operator validation.",
         "INCOMPLETE is not a terminal candidate kind and compiled packets explicitly require completion or typed non-result disposition."
       ]
+    },
+    {
+      "id": "pilot-enabling-merged",
+      "kind": "git_commit",
+      "identity": "5985ca6277638d04a94aaf9eb097f276f32b6789",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #788 merged after Workspace Control Validation SUCCESS and Dec-1 semantic-core/operator-frontend SUCCESS.",
+        "Backward-compatible inline immutable result_payload transport is available.",
+        "Pilot-specific controller uses separate state key instant-capability-pilot-v1 and exact PADataset checkpoint e19d7c535fd825d268f3a43c24ad4ca0d526689e."
+      ]
     }
   ],
   "artifacts": [
@@ -232,18 +247,17 @@
     }
   ],
   "blockers": [
-    "BOUNDED_ENABLING_CHANGE: accepted persistent service is intentionally pinned to state key dec1-instant-v0 and the completed activation graph cannot be recovered into new work; the pilot needs an isolated state/service instance rather than mutating accepted state.",
-    "BOUNDED_ENABLING_CHANGE: WORKER_RESULT_V1 candidate bytes currently carry completion metadata but no substantive immutable result payload that a synthesis worker can consume; add the smallest backward-compatible inline payload transport for the pilot.",
-    "DO_NOT_GENERALIZE: do not redesign the persistent service, create a generic orchestration platform, or add production-scale session-aging/soak infrastructure before the pilot."
+    "LIVE_PILOT_WRAPPER_REQUIRED: add and validate one bounded foreground wrapper for isolated port/path startup and cleanup; do not install persistent services.",
+    "HUMAN_TERMINAL_LIVE_ROUTE_GATE: after wrapper validation, the actual Tailscale Serve path and foreground pilot process must be started from the Lambda operator terminal; this is not authority granted by the model."
   ],
   "remaining_work": [
-    "Implement and validate the smallest backward-compatible inline immutable worker-result payload needed for leaf-to-synthesis handoff.",
-    "Implement a bounded isolated pilot service/initializer that reuses existing scheduler, Operator Bridge, PostgreSQL, Git candidate intake, and session-generation machinery without altering the accepted dec1-instant-v0 state.",
-    "Run one real PADataset read-only multi-worker audit with one forced worker/session replacement and exact evidence/provenance.",
+    "Add/validate the bounded live pilot wrapper with exact source, candidate-path, PostgreSQL, route-preservation, and cleanup preflight.",
+    "Run the live pilot: AR-06 leaf, AR-07 leaf with one forced replacement, then synthesis.",
+    "Verify actual Workspace Shell receipt IDs emitted by the two leaf workers.",
     "Apply Scope Closure Gate and stop."
   ],
-  "next_safe_action": "Create a narrow pilot-enabling branch from main. Add only (1) backward-compatible inline result_payload bytes bound by result_payload_sha256 and immutable candidate source, and (2) an isolated pilot-only service/initializer reusing existing semantic components. Validate deterministically before any live route or root mutation.",
+  "next_safe_action": "Add a pilot-only foreground live wrapper that reuses the already-active PostgreSQL service/database under state key instant-capability-pilot-v1, binds a distinct Tailscale path to port 8766, starts workspace_semantic_execution.capability_pilot serve, proves remote status, and removes only that pilot path/backend on exit. Validate it before requesting human-terminal execution.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted. Pilot feasibility inspection found two bounded enabling gaps: the accepted service is dedicated to the completed activation state key, and candidate RESULT publications have no substantive durable payload available for downstream synthesis. The pilot will address only these two gaps with a backward-compatible inline payload and isolated ephemeral service; no persistent-service redesign."
+  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted. Pilot feasibility inspection found two bounded enabling gaps: the accepted service is dedicated to the completed activation state key, and candidate RESULT publications have no substantive durable payload available for downstream synthesis. The pilot will address only these two gaps with a backward-compatible inline payload and isolated ephemeral service; no persistent-service redesign. PR #788 merged as 5985ca6277638d04a94aaf9eb097f276f32b6789. Pilot task is now bound read-only to PADataset branch mth602-final-multisurrogate-dqnguard-v1 at e19d7c535fd825d268f3a43c24ad4ca0d526689e."
 }
