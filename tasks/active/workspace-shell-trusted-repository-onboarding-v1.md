@@ -36,12 +36,10 @@ Replace hard-coded Workspace Shell repository admission/materialization with a r
 
 ## Next safe action
 
-Run final exact-head validation on the post-reconciliation head, re-read current main once more, then request fresh independent authority-sensitive re-review resolving prior dispositions 7427824179, 7428699870, and 7429264017. Do not merge or deploy before NO_BLOCKING_FINDING.
+Request fresh independent authority-sensitive re-review of PR #784 against the exact final metadata head, explicitly resolving prior dispositions 7427824179, 7428699870, and 7429264017. Do not merge or deploy before NO_BLOCKING_FINDING.
 
 ## Remaining work
 
-- Run Workspace Control Validation against the final post-reconciliation head; reviewed-runtime-source remains frozen at 1a2cfa55c562225c960ed9a534624207b00ae012.
-- Re-read current main immediately before issuing the review request; reconcile only genuine new drift if necessary.
 - Obtain fresh independent authority-sensitive re-review explicitly resolving prior dispositions 7427824179, 7428699870, and 7429264017.
 - Merge only after NO_BLOCKING_FINDING using a history-preserving merge.
 - Deploy with separate authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA.
