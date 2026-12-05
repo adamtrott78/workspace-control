@@ -289,6 +289,41 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                 stdout=subprocess.DEVNULL,
             )
 
+            authority_repo = td / "authority"
+            subprocess.run(
+                ["/usr/bin/git", "clone", "--no-local", "--no-checkout",
+                 str(ROOT), str(authority_repo)],
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(authority_repo), "fetch",
+                 "--no-tags", str(ROOT), authority_sha],
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(authority_repo), "checkout",
+                 "--detach", authority_sha],
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
+            self.assertEqual(
+                subprocess.check_output(
+                    ["/usr/bin/git", "-C", str(authority_repo),
+                     "status", "--porcelain=v1", "--untracked-files=normal"],
+                    text=True,
+                ),
+                "",
+            )
+            upgrade_fixture = (
+                authority_repo / "plugins" / "workspace-shell" / "install"
+                / "upgrade_multirepo_padataset_v1.sh"
+            )
+
             backup_paths = []
             try:
                 for case_index, expected_assets in enumerate(("present", "absent")):
@@ -451,10 +486,10 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                     })
                     cp = subprocess.run(
                         [
-                            "/usr/bin/bash", str(upgrade),
+                            "/usr/bin/bash", str(upgrade_fixture),
                             authority_sha, expected_exec, expected_pad, expected_runtime,
                         ],
-                        cwd=ROOT,
+                        cwd=authority_repo,
                         env=env,
                         check=False,
                         text=True,
