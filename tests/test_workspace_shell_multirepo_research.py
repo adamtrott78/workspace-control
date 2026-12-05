@@ -33,6 +33,15 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "TARGET_PROFILE_DENIED"):
             job_launcher.assert_target_profile("unknown", "git-read")
 
+        registry = json.loads((PLUGIN / "config" / "trusted-repositories.v1.json").read_text())
+        research_profiles = registry["repositories"]["research-engine"]["profiles"]
+        for profile in ("git-read", "pytest-bounded", "candidate-pytest", "file-list", "file-read", "file-hash"):
+            job_launcher.assert_target_profile("research-engine", profile, research_profiles)
+        with self.assertRaisesRegex(Exception, "TARGET_PROFILE_DENIED"):
+            job_launcher.assert_target_profile("research-engine", "research-bounded", research_profiles)
+        with self.assertRaisesRegex(Exception, "TARGET_PROFILE_DENIED"):
+            job_launcher.assert_target_profile("research-engine", "validation-bounded", research_profiles)
+
     def test_evidence_profiles_are_read_only_and_bounded(self):
         listing = job_launcher.resolve_profile(
             self.manifest,
@@ -256,8 +265,11 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 cwd=ROOT,
             )
             module_copy = td / "candidate_materializer.py"
+            policy_copy = td / "registry_policy.py"
             shutil.copy2(PLUGIN / "root" / "candidate_materializer.py", module_copy)
+            shutil.copy2(PLUGIN / "root" / "registry_policy.py", policy_copy)
             module_copy.chmod(0o644)
+            policy_copy.chmod(0o644)
             helper_script = td / "materializer_identity_probe.py"
             helper_script.write_text(textwrap.dedent(
                 f"""
@@ -685,18 +697,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
                 "frontend_gid": 41010,
                 "worker_gid": 41011,
                 "authority_branch": "main",
-                "sources": {
-                    "workspace-control": {
-                        "repository": "adamtrott78/workspace-control",
-                        "transport": "public_https",
-                        "url": "https://github.com/adamtrott78/workspace-control.git",
-                    },
-                    "PADataset": {
-                        "repository": "adamtrott78/PADataset",
-                        "transport": "public_https",
-                        "url": "https://github.com/adamtrott78/PADataset.git",
-                    },
-                },
+                "trusted_repository_registry": "/etc/workspace-shell/trusted-repositories.v1.json",
             }
             expected_bytes = (json.dumps(expected, indent=2) + "\n").encode()
 
@@ -881,11 +882,16 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('AUTHORITY_ROOT="/etc/workspace-shell/authority"', upgrade)
         self.assertIn('EXPECTED_AUTHORITY_SHA="${1:-}"', upgrade)
         self.assertIn('EXPECTED_EXEC_SHA="${2:-}"', upgrade)
-        self.assertIn('DURABLE_TASK_BINDINGS=PASS', upgrade)
+        self.assertIn('EXPECTED_RUNTIME_SHA="${4:-}"', upgrade)
+        binding_validator = (PLUGIN / "install" / "validate_multirepo_upgrade_bindings.py").read_text()
+        self.assertIn('DURABLE_TASK_BINDINGS=PASS', binding_validator)
+        self.assertIn('REVIEWED_RUNTIME_BINDING=PASS', binding_validator)
         self.assertIn('sudo cp -a --reflink=auto "$ROOT/." "$AUTH_NEXT/"', upgrade)
         self.assertIn('sudo cp -a --reflink=auto "$WC_FETCH/." "$WC_NEXT/"', upgrade)
-        self.assertIn('restore "$AUTHORITY_ROOT"', upgrade)
-        self.assertIn('sudo cp -a "$WC_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"', upgrade)
+        self.assertIn('restore_backup_path "$AUTHORITY_ROOT"', upgrade)
+        self.assertIn('sudo cp -a "$RUNTIME_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"', upgrade)
+        self.assertIn('git -C "$RUNTIME_FETCH" checkout --detach "$EXPECTED_RUNTIME_SHA"', upgrade)
+        self.assertIn('"workspace-shell-trusted-repository-onboarding-v1"', (PLUGIN / "install" / "validate_multirepo_upgrade_bindings.py").read_text())
         self.assertIn("workspace-shell-multirepo-research-v1", upgrade)
         self.assertIn("mth602-final-multisurrogate-dqnguard-v1", upgrade)
         self.assertIn("LOCAL_TASK_AUTHORITY=PASS", upgrade)
@@ -955,15 +961,18 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             task_path.chmod(0o644)
             cfg = {
                 "authority_branch": "main",
-                "sources": {
-                    "workspace-control": {
-                        "repository": "adamtrott78/workspace-control",
-                        "transport": "public_https",
-                        "url": "https://github.com/adamtrott78/workspace-control.git",
-                    }
-                },
+                "trusted_repository_registry": "/etc/workspace-shell/trusted-repositories.v1.json",
             }
             with patch.object(
+                candidate_materializer,
+                "trusted_repository",
+                return_value={
+                    "repository": "adamtrott78/workspace-control",
+                    "transport": "public_https",
+                    "url": "https://github.com/adamtrott78/workspace-control.git",
+                    "profiles": ["git-read"],
+                },
+            ), patch.object(
                 candidate_materializer,
                 "run_git",
                 return_value=f"{authority_sha}\trefs/heads/main",
@@ -1007,7 +1016,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         source = (PLUGIN / "root" / "candidate_materializer.py").read_text()
         self.assertIn('def resolve_authority_task(cfg, task_id):', source)
         self.assertIn('run_git(["ls-remote", "--heads", source["url"], ref]', source)
-        self.assertIn('"workspace-control": "adamtrott78/workspace-control"', source)
+        self.assertIn("def trusted_repository(cfg, target):", source)
+        self.assertIn("from registry_policy import load_trusted_repository_policy", source)
+        self.assertIn("load_trusted_repository_policy(", source)
+        self.assertNotIn('"workspace-control": "adamtrott78/workspace-control"', source)
         self.assertIn('schema == "workspace-shell-authority-resolve.v1"', source)
         self.assertIn('uid != int(cfg.get("frontend_uid", -1))', source)
         self.assertIn('schema == "workspace-shell-candidate-materialize.v1"', source)
@@ -1019,6 +1031,8 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('"authority_branch": "main"', render)
         self.assertIn('"frontend_uid": frontend_uid', render)
         self.assertIn('"frontend_gid": frontend_gid', render)
+        self.assertIn('"trusted_repository_registry": trusted_repository_registry', render)
+        self.assertIn('("trusted-repositories.v1.json", "trusted-repositories.v1.json")', render)
 
     def test_live_upgrade_installs_and_rolls_back_materializer_authority_path(self):
         upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
@@ -1030,12 +1044,17 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             '"authority_branch": "main"',
             "CANDIDATE_CONFIG_PREEXISTING",
             "CANDIDATE_UNIT_PREEXISTING",
+            "JOB_LAUNCHER_UNIT_PREEXISTING",
+            "MCP_UNIT_PREEXISTING",
+            "restore_reviewed_runtime_assets",
+            "WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL",
         ):
             self.assertIn(marker, upgrade)
 
         activate = (PLUGIN / "install" / "activate_live.sh").read_text()
         self.assertIn("workspace-shell-candidate-materializer.service", activate)
         self.assertIn('/etc/workspace-shell/candidate-materializer.json', activate)
+        self.assertIn('/etc/workspace-shell/trusted-repositories.v1.json', activate)
         self.assertIn('root/candidate_materializer.py', activate)
 
     def test_read_only_evidence_job_uses_disposable_mount_workspace(self):
@@ -1737,7 +1756,7 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):', source)
         self.assertIn('"/workspace/local_artifacts/evidence"', source)
         self.assertIn('"EVIDENCE_NOT_READ_ONLY_MOUNT"', source)
-        self.assertIn('cfg.get("evidence_roots", {}).get(request["target"])', source)
+        self.assertIn('cfg.get("evidence_roots", {}).get(target)', source)
 
 
 if __name__ == "__main__":

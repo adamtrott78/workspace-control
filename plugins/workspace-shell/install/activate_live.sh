@@ -295,6 +295,7 @@ echo "=== INSTALL STATIC FAIL-CLOSED CONFIG ==="
 sudo install -o root -g root -m 0644 "$BUNDLE/workspace-shell-mcp-authority-v2.json" \
   /etc/workspace-shell/policy/workspace-shell-mcp-authority-v2.json
 sudo install -o root -g root -m 0644 "$BUNDLE/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
+sudo install -o root -g root -m 0644 "$BUNDLE/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json
 sudo install -o root -g root -m 0644 "$BUNDLE/helper-registry.v2.json" /etc/workspace-shell/helpers/registry.json
 sudo install -o root -g root -m 0644 "$BUNDLE/trusted-issuers.empty.json" /etc/workspace-shell/approval/trusted-issuers.json
 sudo install -o root -g root -m 0644 "$BUNDLE/revocations.empty.json" /etc/workspace-shell/approval/revocations.json

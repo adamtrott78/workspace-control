@@ -1336,7 +1336,8 @@ class WorkspaceShellContractTests(unittest.TestCase):
             "request_id": "request-one",
         }
 
-        with patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
+        with patch.object(job_launcher, "trusted_repository_policy", return_value={"repository": "adamtrott78/workspace-control", "profiles": ["git-read", "pytest-bounded"]}), \
+             patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
              patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
              patch.object(job_launcher, "hardened_git", side_effect=fake_git), \
              patch.object(job_launcher, "require_secure_directory", return_value=Path("/scratch")), \
@@ -1353,7 +1354,8 @@ class WorkspaceShellContractTests(unittest.TestCase):
             "profile": "pytest-bounded",
             "argv": ["tests/test_workspace_shell_contract.py", "-q"],
         })
-        with patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
+        with patch.object(job_launcher, "trusted_repository_policy", return_value={"repository": "adamtrott78/workspace-control", "profiles": ["git-read", "pytest-bounded"]}), \
+             patch.object(job_launcher, "candidate_materializer_rpc", return_value=(Path("/repo"), {"transport": "public_https", "repository": "adamtrott78/workspace-control"})), \
              patch.object(job_launcher, "verify_source_tree", return_value=Path("/repo")), \
              patch.object(job_launcher, "hardened_git", side_effect=fake_git):
             with self.assertRaisesRegex(

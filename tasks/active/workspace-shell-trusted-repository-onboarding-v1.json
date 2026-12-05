@@ -1,0 +1,325 @@
+{
+  "schema_version": 2,
+  "task_id": "workspace-shell-trusted-repository-onboarding-v1",
+  "title": "Workspace Shell generic trusted repository onboarding v1",
+  "status": "IN_PROGRESS",
+  "goal": "Replace hard-coded Workspace Shell repository admission/materialization with a root-owned reviewed trusted-repository registry, onboarding research-engine as the first new production repository while preserving exact task-SHA authority and least-privilege profile isolation.",
+  "execution_topology": "remote_only",
+  "workflow": null,
+  "parent_execution_owner": "explicit user instruction in current ChatGPT conversation",
+  "current_stage": "exact_head_validation_and_independent_review",
+  "acceptance_criteria": [
+    "Workspace Shell unprivileged target admission is driven by a root-owned reviewed repository registry rather than a two-repository code allowlist.",
+    "The trusted registry fixes target name, exact GitHub repository identity, transport, URL, and allowed profile set; task capsules cannot invent repository URLs or profiles.",
+    "research-engine is admitted as a production target with only git-read, bounded pytest/candidate-pytest, and bounded file list/read/hash profiles; no generic shell, PTY, network, credentials, or privileged helper authority is added.",
+    "workspace-control and PADataset retain their currently accepted target/profile behavior without regression.",
+    "Normal execution still requires an IN_PROGRESS durable task capsule containing the target repository and exact expected SHA; TASK_SHA_MISMATCH remains fail-closed and self-describing.",
+    "The root exact-SHA materializer resolves only registry-pinned repositories and rejects unregistered targets or repository/URL mismatch.",
+    "MCP target schemas no longer require a source-code edit for each newly reviewed registry target; runtime policy still rejects targets absent from the installed registry.",
+    "Cold-start acceptance proves research-engine exact-SHA execution, wrong-SHA recovery, cross-target denial, and source_dirty=false after reviewed deployment.",
+    "A canonical Workspace Shell repository onboarding procedure documents the durable registration and cold-start acceptance workflow.",
+    "Exact-head validation and fresh independent authority-sensitive review pass before merge/deployment."
+  ],
+  "constraints": [
+    "Do not permit arbitrary Git URLs, caller-supplied repository identities, or task-capsule-defined transport.",
+    "Do not widen helper/trusted-issuer registries or privileged execution.",
+    "Do not add unrestricted shell/interpreter execution, PTY, background processes, credential mounts, Docker socket, SSH agent, or worker network access.",
+    "Do not mutate research-engine scientific/project content as part of this infrastructure task.",
+    "Do not silently auto-onboard the legacy course repositories; research-engine is the only new production target in v1.",
+    "Do not merge or deploy authority-sensitive implementation before exact-head validation and fresh independent review."
+  ],
+  "repositories": [
+    {
+      "name": "workspace-control",
+      "intent": "mutate",
+      "base_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": [
+        "tasks/active/workspace-shell-trusted-repository-onboarding-v1.json",
+        "tasks/active/workspace-shell-trusted-repository-onboarding-v1.md",
+        "plugins/workspace-shell/**",
+        "procedures/workspace_shell_repository_onboarding_v1.md",
+        "tests/test_workspace_shell*.py"
+      ]
+    },
+    {
+      "name": "research-engine",
+      "intent": "read",
+      "base_sha": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+      "remote": {
+        "branch": "main",
+        "checkpoint_sha": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+        "verified": true
+      },
+      "local": null,
+      "allowed_mutation_scope": []
+    }
+  ],
+  "stages": [
+    {
+      "id": "design_and_implementation",
+      "status": "VALIDATED",
+      "execution_owner": "chatgpt",
+      "selected_executor": "chatgpt+github",
+      "selected_surface": "github",
+      "inputs": [
+        "live-accepted dynamic current-main task authority and exact-SHA materialization",
+        "existing Workspace Shell hard-coded workspace-control/PADataset target contract",
+        "research-engine exact main checkpoint 1031861c03b2af8cff5cf72939bbbc83a95e65a4"
+      ],
+      "outputs": [
+        "root-owned trusted repository registry",
+        "registry-driven frontend/launcher/materializer target policy",
+        "research-engine least-privilege profile contract",
+        "repository onboarding procedure",
+        "regression coverage"
+      ],
+      "validation": [
+        {
+          "check": "Registry-driven implementation and regression validation",
+          "result": "PASS",
+          "evidence": [
+            "Implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac.",
+            "Workspace Control Validation run 47449465761: changed-task contracts PASS, full unit regression PASS, v3 canary syntax PASS, generated systemd substrate PASS, pinned Lambda controller PASS, full integration contracts PASS.",
+            "Live current-runtime candidate-pytest independently executed the exact candidate: trusted repository onboarding suite 6/6 PASS receipt job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e; corrected dirty-checkout contract PASS receipt job-1ecb0712-454e-444d-a3b2-968e7040f067.",
+            "Broad multirepo candidate suite produced 46 PASS plus exactly two expected hostile-worker environmental failures requiring passwordless sudo; those same privileged regressions passed in Workspace Control Validation."
+          ]
+        },
+        {
+          "check": "Least-privilege research-engine registration",
+          "result": "PASS",
+          "evidence": [
+            "trusted-repositories.v1.json pins research-engine to adamtrott78/research-engine over credential-free public HTTPS.",
+            "research-engine profiles are exactly git-read, pytest-bounded, candidate-pytest, file-list, file-read, and file-hash.",
+            "research-bounded and validation-bounded remain denied for research-engine.",
+            "No helper registry, trusted issuer, worker network, credential, shell, PTY, or arbitrary Git URL authority was added."
+          ]
+        }
+      ],
+      "resume_condition": null
+    },
+    {
+      "id": "exact_head_validation_and_independent_review",
+      "status": "IN_PROGRESS",
+      "execution_owner": "github-actions+independent-reviewer",
+      "selected_executor": "independent-reviewer",
+      "selected_surface": "github",
+      "inputs": [
+        "completed implementation candidate"
+      ],
+      "outputs": [
+        "Workspace Control Validation SUCCESS",
+        "fresh NO_BLOCKING_FINDING or actionable blockers"
+      ],
+      "validation": [
+        {
+          "check": "Independent review 7427824179",
+          "result": "FAIL",
+          "evidence": [
+            "Fresh authority-sensitive review of head 991357e708e17880ebb6f860e810b1705459c2c8 returned BLOCKING_FINDINGS.",
+            "Finding 1: deployment source was incorrectly coupled to older workspace-shell execution checkpoint and rollback omitted two reviewed service units.",
+            "Finding 2: frontend, launcher, and materializer registry validation semantics were inconsistent and lacked behavioral malformed-policy coverage."
+          ]
+        },
+        {
+          "check": "Blocking-finding correction",
+          "result": "PASS",
+          "evidence": [
+            "Deployable runtime is now explicitly bound separately as reviewed-runtime-source=bb0687fa310a81ea2427b5869f5cd4c679ad91df; workspace-control/PADataset execution checkpoints were not changed.",
+            "upgrade_multirepo_padataset_v1.sh now materializes an independent exact runtime source, installs runtime/registry/all three reviewed service units from it, and backs up/restores/removes all three units plus registry symmetrically.",
+            "Root launcher and materializer now share plugins/workspace-shell/root/registry_policy.py; frontend uses matching canonical validator from core.js; all enforce canonical path, grammar, public_https-only transport, exact derived URL, nonempty unique known profiles, and registered targets.",
+            "Frontend Git inspect now requires git-read in the target registry profile set.",
+            "Behavioral regressions cover malformed/unregistered registry entries, profile denial before materialization, no materializer dispatch on rejection, separate old execution/new runtime binding, research-engine wrong-SHA/task-target isolation, and runtime asset rollback.",
+            "Corrected runtime exact-head Workspace Control Validation run 47452726113 SUCCESS."
+          ]
+        }
+      ],
+      "resume_condition": "Implementation candidate committed."
+    },
+    {
+      "id": "live_deployment_and_cold_start_acceptance",
+      "status": "PLANNED",
+      "execution_owner": "operator+chatgpt",
+      "selected_executor": null,
+      "selected_surface": "operator-ssh+workspace-shell+github",
+      "inputs": [
+        "exact independently reviewed merge source"
+      ],
+      "outputs": [
+        "installed trusted registry/runtime",
+        "refreshed MCP tool schema if required",
+        "fresh-chat research-engine acceptance receipts"
+      ],
+      "validation": [],
+      "resume_condition": "Exact reviewed implementation is merged and deployment authority is available."
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "workspace-control-baseline",
+      "kind": "git_commit",
+      "identity": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "required_for_resume": true,
+      "evidence": [
+        "Current workspace-control/main at task branch creation."
+      ]
+    },
+    {
+      "id": "research-engine-onboarding-checkpoint",
+      "kind": "git_commit",
+      "identity": "1031861c03b2af8cff5cf72939bbbc83a95e65a4",
+      "required_for_resume": true,
+      "evidence": [
+        "Current research-engine/main at task creation; read-only acceptance target."
+      ]
+    },
+    {
+      "id": "reviewed-runtime-source",
+      "kind": "git_commit",
+      "identity": "1a2cfa55c562225c960ed9a534624207b00ae012",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #784 independent review comment 7429264017 identified one narrow numeric schema-version equivalence defect: Python rejected parsed JSON 1.0/1e0 while JavaScript accepted them.",
+        "Python now accepts only int/float schema_version values equal to 1 while explicitly excluding bool; JavaScript strict equality is unchanged.",
+        "Matching parsed-JSON positive fixtures cover 1.0 and 1e0; existing true rejection fixtures remain in both enforcement test surfaces.",
+        "Bounded Workspace Shell regression receipt job-4ffc9eea-b592-4a0f-89f2-359d10908146: 11 passed, 1 GitHub-CI-only rollback test skipped, source_dirty=false.",
+        "Workspace Control Validation run 47464173711 / job 145496745766 SUCCESS across exact checkout, unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts.",
+        "The previously resolved production rollback, canonical identity grammar, exact-SHA, and authority-boundary behavior are unchanged."
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "plugins/workspace-shell/config/trusted-repositories.v1.json",
+      "state": "VALIDATED_RUNTIME_SOURCE",
+      "role": "root-owned reviewed repository identity/profile registry",
+      "origin": "this task",
+      "persistence": "workspace-control Git",
+      "regeneration": null,
+      "review_requirement": "Exact-head validation and fresh independent authority-sensitive review before install.",
+      "evidence": [
+        "Included in reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
+        "Workspace Control Validation run 47464173711 SUCCESS."
+      ]
+    },
+    {
+      "path": "procedures/workspace_shell_repository_onboarding_v1.md",
+      "state": "REVIEW_READY",
+      "role": "canonical onboarding procedure for future WC-managed repositories",
+      "origin": "this task",
+      "persistence": "workspace-control Git",
+      "regeneration": null,
+      "review_requirement": "Keep aligned with installed registry/runtime semantics.",
+      "evidence": [
+        "Documents separate execution/runtime authority, immutable reviewed-runtime-source binding, history-preserving merge, four exact deployment inputs, and symmetric rollback."
+      ]
+    }
+  ],
+  "validation": [
+    {
+      "check": "Implementation exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "Workspace Control Validation run 47449465761 SUCCESS for implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac.",
+        "All full-integration validation tiers completed successfully."
+      ]
+    },
+    {
+      "check": "Independent authority-sensitive review",
+      "result": "FAIL",
+      "evidence": [
+        "PR #784 comment 7427824179 returned BLOCKING_FINDINGS against head 991357e708e17880ebb6f860e810b1705459c2c8.",
+        "Both findings were corrected in the subsequently validated runtime source; a fresh re-review of the final PR head is still required."
+      ]
+    },
+    {
+      "check": "Residual blocking-finding correction",
+      "result": "PASS",
+      "evidence": [
+        "PR #784 comment 7428699870 identified two residual gaps: Python boolean schema equivalence/dot-segment identities and incomplete rollback injection coverage.",
+        "Both gaps are corrected in reviewed-runtime-source 918db7df5dbd2b718628cdab69a2d3cc39672abe.",
+        "No helper, trusted-issuer, credential, worker-network, generic shell, PTY, or scientific execution authority was widened."
+      ]
+    },
+    {
+      "check": "Corrected runtime exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "Workspace Control Validation run 47458644901 / job 145478367137 SUCCESS on exact runtime source 918db7df5dbd2b718628cdab69a2d3cc39672abe.",
+        "Unit regression includes the production-path post-install injection and EXIT-trap rollback fixture."
+      ]
+    },
+    {
+      "check": "Current-main drift reconciliation",
+      "result": "PASS",
+      "evidence": [
+        "Current main bc8e863749bbcc00ba47b4bc221cd3f0f35a1c10 was merged history-preservingly into the PR branch as fdb5fda7dfa6919e03bee6f1baace75c53a25638.",
+        "Main drift touched only root README, semantic-execution/instant-capability files, and DQNGuard task state; none overlaps the 21 Workspace Shell onboarding changed paths.",
+        "reviewed-runtime-source 918db7df5dbd2b718628cdab69a2d3cc39672abe remains an exact ancestor and no Workspace Shell runtime/test blob changed after it."
+      ]
+    },
+    {
+      "check": "Latest current-main reconciliation",
+      "result": "PASS",
+      "evidence": [
+        "Current main 350da20813b3b23c489fb4fa544ec6e82922cb00 was merged history-preservingly into the PR branch as bd12085cdf6e83b62e0d9829fc83e32fa941ae8c.",
+        "The 15 newer main commits touch only semantic-execution and instant-capability files; none overlaps PR #784 Workspace Shell onboarding paths.",
+        "reviewed-runtime-source 918db7df5dbd2b718628cdab69a2d3cc39672abe remains unchanged and reachable."
+      ]
+    },
+    {
+      "check": "Numeric schema-version equivalence correction",
+      "result": "PASS",
+      "evidence": [
+        "PR #784 comment 7429264017 found Python/JavaScript disagreement only for parsed JSON numeric spellings 1.0 and 1e0.",
+        "Python validator now accepts int/float numeric values equal to 1 and rejects bool; JavaScript strict equality semantics remain equivalent after JSON.parse.",
+        "Parsed JSON 1.0/1e0 positive fixtures and true rejection fixtures are present in both language regression surfaces."
+      ]
+    },
+    {
+      "check": "Latest corrected runtime exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
+        "Workspace Control Validation run 47464173711 / job 145496745766 SUCCESS.",
+        "No new deployment architecture, helper/trusted-issuer, credential, network, shell, PTY, or scientific execution authority was introduced."
+      ]
+    },
+    {
+      "check": "Post-numeric-correction main reconciliation",
+      "result": "PASS",
+      "evidence": [
+        "Current main 7448bd444e392df8dbdbc7cbf7f497e7c2b7beae was merged history-preservingly into the PR branch as 5bd2857af3879ee813a5645cd96f3d61aaafba57.",
+        "The eight main commits touched only Instant pilot/DQNGuard task state and wrapper paths; none overlaps PR #784 Workspace Shell onboarding paths.",
+        "reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012 remains unchanged and reachable."
+      ]
+    },
+    {
+      "check": "Final post-equivalence head validation",
+      "result": "PASS",
+      "evidence": [
+        "Final reconciled head f5b05b885f79bca6e713a67bd6c5830e150dc47f passed Workspace Control Validation run 47464390042 / job 145497451504 across every tier.",
+        "Current main 7448bd444e392df8dbdbc7cbf7f497e7c2b7beae is the PR base; the PR is zero commits behind and mergeable.",
+        "reviewed-runtime-source remains 1a2cfa55c562225c960ed9a534624207b00ae012."
+      ]
+    }
+  ],
+  "blockers": [
+    "Fresh independent authority-sensitive re-review of the final exact-validated PR head is required before merge or deployment."
+  ],
+  "remaining_work": [
+    "Obtain fresh independent authority-sensitive re-review explicitly resolving prior dispositions 7427824179, 7428699870, and 7429264017.",
+    "Merge only after NO_BLOCKING_FINDING using a history-preserving merge.",
+    "Deploy with separate authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA.",
+    "Refresh ChatGPT Workspace Shell tools if required by the MCP schema change, then run fresh-chat live acceptance."
+  ],
+  "next_safe_action": "Request fresh independent authority-sensitive re-review of PR #784 against the exact final metadata head, explicitly resolving prior dispositions 7427824179, 7428699870, and 7429264017. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "last_executor": "chatgpt",
+  "last_surface": "github+workspace-shell",
+  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required.\n\n2026-12-05 correction after independent review 7427824179: both blocking findings were repaired. Deployable runtime authority is now separated from task execution authority and frozen at bb0687fa310a81ea2427b5869f5cd4c679ad91df. Workspace Control Validation run 47452726113 succeeded on that exact runtime source. Subsequent task/procedure commits are metadata only and must not be substituted as the runtime source.\n\n2026-12-05 residual review correction: PR #784 comment 7428699870 identified Python/JavaScript registry edge-case disagreement and an incomplete rollback regression. Both are corrected. The new immutable deployable runtime source is 918db7df5dbd2b718628cdab69a2d3cc39672abe, validated by run 47458644901. Subsequent commits are authority/task/main-drift reconciliation only and must not be deployed as runtime source.\n\n2026-12-05 main reconciliation: current main bc8e863749bbcc00ba47b4bc221cd3f0f35a1c10 was merged into the branch as fdb5fda7dfa6919e03bee6f1baace75c53a25638 without rewriting history. The frozen reviewed runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains an ancestor; post-runtime branch changes are task metadata plus unrelated current-main drift.\n\n2026-12-05 latest main reconciliation: main advanced to 350da20813b3b23c489fb4fa544ec6e82922cb00 during final validation; its 15 new commits were nonoverlapping semantic-execution/instant-capability changes and were merged history-preservingly as bd12085cdf6e83b62e0d9829fc83e32fa941ae8c. Frozen runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains unchanged.\n\n2026-12-05 numeric equivalence correction: independent review 7429264017 identified only Python/JavaScript handling of parsed JSON 1.0/1e0. The minimal policy correction is validated at reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012 by run 47464173711. The production rollback finding remains fully resolved.\n\n2026-12-05 post-numeric-correction main reconciliation: main 7448bd444e392df8dbdbc7cbf7f497e7c2b7beae was merged history-preservingly as 5bd2857af3879ee813a5645cd96f3d61aaafba57. Its drift was nonoverlapping with Workspace Shell onboarding paths. Frozen runtime 1a2cfa55c562225c960ed9a534624207b00ae012 remains unchanged.\n\n2026-12-05 final post-equivalence validation: reconciled head f5b05b885f79bca6e713a67bd6c5830e150dc47f passed run 47464390042 / job 145497451504; main remained 7448bd444e392df8dbdbc7cbf7f497e7c2b7beae and zero behind."
+}

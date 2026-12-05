@@ -17,6 +17,8 @@ import subprocess
 import uuid
 from pathlib import Path
 
+from registry_policy import load_trusted_repository_policy
+
 REQUEST_LIMIT = 32768
 RESPONSE_LIMIT = 1024 * 1024
 
@@ -57,37 +59,11 @@ def git_env(source):
         "GIT_TERMINAL_PROMPT": "0",
     }
     transport = source.get("transport")
-    if transport == "public_https":
-        url = source.get("url")
-        if not isinstance(url, str) or not url.startswith("https://github.com/") or "@" in url.split("://", 1)[1]:
-            fail("SOURCE_CONFIG_INVALID", "public_https URL must be credential-free GitHub HTTPS")
-    elif transport == "ssh_deploy_key":
-        url = source.get("url")
-        key_path = source.get("key_path")
-        known_hosts = source.get("known_hosts_path")
-        if not isinstance(url, str) or not url.startswith("git@github.com:"):
-            fail("SOURCE_CONFIG_INVALID", "ssh_deploy_key URL must be GitHub SSH")
-        for field, value in (("key_path", key_path), ("known_hosts_path", known_hosts)):
-            if not isinstance(value, str) or not value.startswith("/etc/workspace-shell/candidate-sources/"):
-                fail("SOURCE_CONFIG_INVALID", f"{field} must live under candidate-sources policy root")
-            p = Path(value)
-            if not p.is_file() or p.is_symlink():
-                fail("SOURCE_CREDENTIAL_INVALID", f"{field} missing or symlinked")
-            st = os.lstat(p)
-            if st.st_uid != 0 or st.st_mode & 0o022:
-                fail("SOURCE_CREDENTIAL_INVALID", f"{field} ownership/mode invalid")
-            if field == "key_path" and st.st_mode & 0o077:
-                fail("SOURCE_CREDENTIAL_INVALID", "deploy key must be root-private")
-        env["GIT_SSH_COMMAND"] = " ".join([
-            "/usr/bin/ssh",
-            "-i", shlex.quote(str(key_path)),
-            "-o", "IdentitiesOnly=yes",
-            "-o", "BatchMode=yes",
-            "-o", "StrictHostKeyChecking=yes",
-            "-o", "UserKnownHostsFile=" + shlex.quote(str(known_hosts)),
-        ])
-    else:
-        fail("SOURCE_CONFIG_INVALID", "unsupported candidate transport")
+    if transport != "public_https":
+        fail("SOURCE_CONFIG_INVALID", "trusted repository transport must be public_https")
+    url = source.get("url")
+    if not isinstance(url, str) or not url.startswith("https://github.com/") or "@" in url.split("://", 1)[1]:
+        fail("SOURCE_CONFIG_INVALID", "public_https URL must be credential-free GitHub HTTPS")
     return env
 
 
@@ -203,33 +179,28 @@ def _materialize_validated_source(cfg, target, sha, source, env):
         raise
 
 
+def trusted_repository(cfg, target):
+    return load_trusted_repository_policy(
+        registry_path=cfg.get("trusted_repository_registry"),
+        target=target,
+        load_json=load_json,
+        fail=fail,
+        invalid_code="SOURCE_CONFIG_INVALID",
+        missing_code="SOURCE_UNCONFIGURED",
+    )
+
+
 def materialize(cfg, target, sha):
     if not exact_sha(sha):
         fail("INVALID_SHA", "candidate_sha must be an exact lowercase Git SHA")
-    source = (cfg.get("sources") or {}).get(target)
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", f"no candidate source configured for {target}")
-    expected_repo = {
-        "workspace-control": "adamtrott78/workspace-control",
-        "PADataset": "adamtrott78/PADataset",
-    }.get(target)
-    if source.get("repository") != expected_repo:
-        fail("SOURCE_CONFIG_INVALID", "repository identity mismatch")
-    expected_urls = {
-        "public_https": f"https://github.com/{expected_repo}.git",
-        "ssh_deploy_key": f"git@github.com:{expected_repo}.git",
-    }
-    if source.get("url") != expected_urls.get(source.get("transport")):
-        fail("SOURCE_CONFIG_INVALID", "candidate source URL does not exactly match task-scoped repository")
+    source = trusted_repository(cfg, target)
     return _materialize_validated_source(cfg, target, sha, source, git_env(source))
 
 
 def resolve_authority_task(cfg, task_id):
     if not isinstance(task_id, str) or not __import__("re").fullmatch(r"[a-z0-9][a-z0-9._-]{2,100}", task_id):
         fail("INVALID_TASK_ID", "task_id does not match durable task grammar")
-    source = (cfg.get("sources") or {}).get("workspace-control")
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", "workspace-control authority source is not configured")
+    source = trusted_repository(cfg, "workspace-control")
     branch = cfg.get("authority_branch", "main")
     if not isinstance(branch, str) or not __import__("re").fullmatch(r"[A-Za-z0-9._/-]{1,120}", branch):
         fail("AUTHORITY_BRANCH_INVALID", "configured authority branch is invalid")

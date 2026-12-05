@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   RequestAdmissionLimiter,
   ShellPolicyError,
+  TRUSTED_REPOSITORY_REGISTRY_PATH,
   assertRelativePath,
   assertSha,
   assertTargetProfile,
@@ -24,7 +25,9 @@ import {
   readReceiptNoFollow,
   resolveProfile,
   signFrontendRequest,
+  trustedRepositoryPolicy,
   unixRpc,
+  validateTrustedRepositoryRegistry,
 } from "./src/core.js";
 
 const execFileAsync = promisify(execFile);
@@ -91,6 +94,7 @@ function loadConfig() {
     "tls_key",
     "tls_cert",
     "tls_client_ca",
+    "trusted_repository_registry",
   ]) {
     if (typeof cfg[field] !== "string" || !cfg[field]) {
       throw new Error(`invalid frontend config: missing ${field}`);
@@ -105,10 +109,26 @@ function loadConfig() {
   if (!Number.isInteger(cfg.frontend_gid)) {
     throw new Error("invalid frontend config: frontend_gid must be an integer");
   }
+  if (cfg.trusted_repository_registry !== TRUSTED_REPOSITORY_REGISTRY_PATH) {
+    throw new Error(`invalid frontend config: trusted_repository_registry must equal ${TRUSTED_REPOSITORY_REGISTRY_PATH}`);
+  }
   return cfg;
 }
 
 const config = loadConfig();
+
+function loadTrustedRepositoryRegistry() {
+  requireRegularNoSymlink(config.trusted_repository_registry, "trusted repository registry", { ownerUid: 0 });
+  return validateTrustedRepositoryRegistry(
+    JSON.parse(readFileSync(config.trusted_repository_registry, "utf8")),
+  );
+}
+
+const trustedRepositoryRegistry = loadTrustedRepositoryRegistry();
+const trustedTargets = Object.keys(trustedRepositoryRegistry.repositories);
+function repositoryPolicy(target) {
+  return trustedRepositoryPolicy(trustedRepositoryRegistry, target);
+}
 
 async function resolveTaskAuthority(taskId, signal = undefined) {
   const response = await unixRpc(
@@ -264,7 +284,7 @@ function createShellServer() {
       description: "Typed read-only inspection. Repository Git observations execute through the hostile-worker sandbox; unit observations use a fixed root-owned allowlist and fixed systemctl show properties.",
       inputSchema: {
         task_id: z.string().min(3).max(100),
-        target: z.enum(["workspace-control", "PADataset", "workspace-shell"]),
+        target: z.string().min(2).max(100),
         operation: z.enum([
           "git_head",
           "git_tree",
@@ -287,13 +307,15 @@ function createShellServer() {
       try {
         const authority = await resolveTaskAuthority(args.task_id, extra.signal);
         if (args.operation.startsWith("git_")) {
-          if (!["workspace-control", "PADataset"].includes(args.target)) fail("TARGET_NOT_AUTHORIZED", "Git inspection target is not authorized");
+          const policy = repositoryPolicy(args.target);
+          assertTargetProfile(args.target, "git-read", policy.profiles);
           if (!args.expected_sha) fail("EXPECTED_SHA_REQUIRED", "Git inspection requires expected_sha");
           const authorization = authorizeTaskCapsule({
             capsule: authority.capsule,
             taskId: args.task_id,
             target: args.target,
             expectedSha: args.expected_sha,
+            trustedTargets,
           });
           const map = {
             git_head: ["rev-parse", "HEAD"],
@@ -364,7 +386,7 @@ function createShellServer() {
       description: "Executes only a frozen profile grammar as the isolated hostile-worker identity. No shell, PTY, caller environment, background process, network, credential mount, or control socket is exposed.",
       inputSchema: {
         task_id: z.string().min(3).max(100),
-        target: z.enum(["workspace-control", "PADataset"]),
+        target: z.string().min(2).max(100),
         expected_sha: z.string().regex(/^[0-9a-f]{40}$/),
         profile: z.enum(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]),
         argv: z.array(z.string().max(512)).min(1).max(32),
@@ -378,6 +400,7 @@ function createShellServer() {
     async (args, extra = {}) => {
       try {
         const authority = await resolveTaskAuthority(args.task_id, extra.signal);
+        const policy = repositoryPolicy(args.target);
         const candidateMode = args.profile === "candidate-pytest";
         const authorization = candidateMode
           ? authorizeCandidateCapsule({
@@ -385,15 +408,17 @@ function createShellServer() {
               taskId: args.task_id,
               target: args.target,
               candidateSha: args.expected_sha,
+              trustedTargets,
             })
           : authorizeTaskCapsule({
               capsule: authority.capsule,
               taskId: args.task_id,
               target: args.target,
               expectedSha: args.expected_sha,
+              trustedTargets,
             });
         assertRelativePath(args.cwd, "cwd");
-        assertTargetProfile(args.target, args.profile);
+        assertTargetProfile(args.target, args.profile, policy.profiles);
         resolveProfile(args.profile, args.argv);
         const response = await unixRpc(config.launcher_socket, {
           schema: "workspace-shell-job-request.v1",

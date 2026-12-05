@@ -14,6 +14,7 @@ import time
 import uuid
 from pathlib import Path, PurePosixPath
 
+from registry_policy import load_trusted_repository_policy
 from runtime_common import (
     ShellRuntimeError,
     bounded_run,
@@ -172,12 +173,25 @@ def validate_research(argv):
         fail("PROFILE_ARGV_DENIED", "research-bounded script is outside PADataset research code paths")
 
 
-def assert_target_profile(target, profile):
-    allowed = {
-        "workspace-control": {"git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"},
-        "PADataset": {"git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"},
-    }
-    if target not in allowed or profile not in allowed[target]:
+def trusted_repository_policy(cfg, target):
+    return load_trusted_repository_policy(
+        registry_path=cfg.get("trusted_repository_registry"),
+        target=target,
+        load_json=read_json_protected,
+        fail=fail,
+        invalid_code="TARGET_POLICY_INVALID",
+        missing_code="TARGET_NOT_AUTHORIZED",
+    )
+
+
+def assert_target_profile(target, profile, allowed_profiles=None):
+    if allowed_profiles is None:
+        legacy = {
+            "workspace-control": {"git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"},
+            "PADataset": {"git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"},
+        }
+        allowed_profiles = legacy.get(target, set())
+    if profile not in allowed_profiles:
         fail("TARGET_PROFILE_DENIED", f"profile {profile} is not authorized for target {target}")
 
 
@@ -1023,8 +1037,8 @@ def run_request(cfg, manifest, request, cancel_check=None):
         fail("JOB_SCHEMA_INVALID", "unexpected job request schema")
     if request.get("operation") != "exec":
         fail("JOB_OPERATION_DENIED", "v1 launcher accepts exec only")
-    if request.get("target") not in ("workspace-control", "PADataset"):
-        fail("TARGET_NOT_AUTHORIZED", "launcher target is not in the frozen target allowlist")
+    target = request.get("target")
+    policy = trusted_repository_policy(cfg, target)
 
     expected_sha = request.get("expected_sha")
     if not isinstance(expected_sha, str) or not expected_sha.islower() or len(expected_sha) != 40 or any(c not in "0123456789abcdef" for c in expected_sha):
@@ -1035,7 +1049,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
         fail("AUTHORITY_SHA_INVALID", "authority_sha must be the exact Workspace Control authority commit")
 
     profile = request.get("profile")
-    assert_target_profile(request.get("target"), profile)
+    assert_target_profile(target, profile, policy["profiles"])
     resolved = resolve_profile(manifest, profile, request.get("argv"))
     cwd = safe_relative(request.get("cwd"), "cwd")
     timeout_ms = int(request.get("timeout_ms"))
@@ -1062,15 +1076,17 @@ def run_request(cfg, manifest, request, cancel_check=None):
 
     source_root, materialized = candidate_materializer_rpc(
         cfg,
-        request["target"],
+        target,
         expected_sha,
     )
     source_root = verify_source_tree(source_root, worker_uid)
     materialized_transport = materialized.get("transport")
     materialized_repository = materialized.get("repository")
+    if materialized_repository != policy.get("repository"):
+        fail("SOURCE_REPOSITORY_MISMATCH", "materialized repository identity differs from trusted target policy")
 
     evidence_root = None
-    configured_evidence = cfg.get("evidence_roots", {}).get(request["target"])
+    configured_evidence = cfg.get("evidence_roots", {}).get(target)
     if configured_evidence is not None:
         if not isinstance(configured_evidence, str):
             fail("EVIDENCE_ROOT_UNTRUSTED", "target evidence root is not pinned by launcher config")

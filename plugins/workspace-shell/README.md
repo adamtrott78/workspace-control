@@ -62,6 +62,26 @@ If the same change also requires new task capsules or a new workspace-control ex
 After the exact runtime is deployed and healthy, refresh the existing private ChatGPT app's tools. Preserve the existing app identity. Follow `CHATGPT_PLUGIN_EDIT_WORKFLOW.md`.
 
 
+## Trusted repository onboarding
+
+Workspace Shell repository admission is governed by the root-owned reviewed
+registry sourced from:
+
+`plugins/workspace-shell/config/trusted-repositories.v1.json`
+
+A durable Workspace Control task capsule authorizes a target name and exact
+checkpoint SHA; it does not authorize a Git URL, transport, or profile set.
+Those execution-policy fields come only from the trusted repository registry.
+
+To add a new WC-managed repository, follow
+`procedures/workspace_shell_repository_onboarding_v1.md`. The procedure
+requires least-privilege profile selection, exact-head validation, fresh
+independent authority-sensitive review, exact reviewed deployment, and
+fresh-chat admission/fail-closed acceptance.
+
+The initial generic-onboarding production target is `research-engine`.
+Legacy course repositories are not implicitly registered.
+
 ## Recovering from `TASK_SHA_MISMATCH`
 
 Workspace Shell does not treat a repository's current branch head as execution

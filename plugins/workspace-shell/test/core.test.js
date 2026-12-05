@@ -7,6 +7,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import {
   RequestAdmissionLimiter,
+  TRUSTED_REPOSITORY_REGISTRY_PATH,
   assertTargetProfile,
   authorizeCandidateEvidence,
   authorizeTaskExecution,
@@ -15,8 +16,85 @@ import {
   readReceiptNoFollow,
   resolveProfile,
   signCanonical,
+  trustedRepositoryPolicy,
+  validateTrustedRepositoryRegistry,
   verifyCanonical,
 } from "../src/core.js";
+
+test("trusted repository registry validation is canonical and fail closed", () => {
+  assert.equal(
+    TRUSTED_REPOSITORY_REGISTRY_PATH,
+    "/etc/workspace-shell/trusted-repositories.v1.json",
+  );
+  const valid = {
+    schema_version: 1,
+    registry_version: "workspace-shell-trusted-repositories.v1",
+    repositories: {
+      "research-engine": {
+        repository: "adamtrott78/research-engine",
+        transport: "public_https",
+        url: "https://github.com/adamtrott78/research-engine.git",
+        profiles: ["git-read", "file-read"],
+      },
+    },
+  };
+  assert.deepEqual(validateTrustedRepositoryRegistry(valid), valid);
+  for (const literal of ["1.0", "1e0"]) {
+    const equivalent = JSON.parse(JSON.stringify(valid));
+    equivalent.schema_version = JSON.parse(literal);
+    assert.equal(equivalent.schema_version, 1);
+    assert.deepEqual(validateTrustedRepositoryRegistry(equivalent), equivalent);
+  }
+  assert.equal(
+    trustedRepositoryPolicy(valid, "research-engine").repository,
+    "adamtrott78/research-engine",
+  );
+  assert.throws(
+    () => trustedRepositoryPolicy(valid, "not-registered"),
+    /TARGET_NOT_AUTHORIZED/,
+  );
+
+  const malformed = [];
+  const mutate = (fn) => {
+    const value = JSON.parse(JSON.stringify(valid));
+    fn(value);
+    malformed.push(value);
+  };
+  mutate((v) => { v.schema_version = true; });
+  mutate((v) => {
+    v.repositories["bad/target"] = v.repositories["research-engine"];
+    delete v.repositories["research-engine"];
+  });
+  mutate((v) => { v.repositories["research-engine"].repository = "owner/repo/extra"; });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "../repo";
+    v.repositories["research-engine"].url = "https://github.com/../repo.git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "_owner/repo";
+    v.repositories["research-engine"].url = "https://github.com/_owner/repo.git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "owner/..";
+    v.repositories["research-engine"].url = "https://github.com/owner/...git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "owner/.";
+    v.repositories["research-engine"].url = "https://github.com/owner/..git";
+  });
+  mutate((v) => { v.repositories["research-engine"].transport = "ssh_deploy_key"; });
+  mutate((v) => { v.repositories["research-engine"].url = "https://github.com/other/repo.git"; });
+  mutate((v) => { v.repositories["research-engine"].profiles = []; });
+  mutate((v) => { v.repositories["research-engine"].profiles = ["git-read", "git-read"]; });
+  mutate((v) => { v.repositories["research-engine"].profiles = ["git-read", "unknown-profile"]; });
+
+  for (const value of malformed) {
+    assert.throws(
+      () => validateTrustedRepositoryRegistry(value),
+      /TRUSTED_REPOSITORY_REGISTRY_INVALID/,
+    );
+  }
+});
 
 test("MCP admission limiter freezes two inflight and eight queued", async () => {
   const limiter = new RequestAdmissionLimiter({ maxInflight: 2, maxQueued: 8 });
@@ -223,6 +301,81 @@ test("task authority is read from the trusted authority root and target-bound", 
         expectedSha: "a".repeat(40),
         authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
       }),
+    /TARGET_NOT_AUTHORIZED/,
+  );
+});
+
+test("registry-aware task authorization admits research-engine without widening defaults", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "workspace-shell-registry-target-"));
+  mkdirSync(path.join(root, "tasks", "active"), { recursive: true });
+  const taskPath = path.join(root, "tasks", "active", "task-registry.json");
+  writeFileSync(
+    taskPath,
+    JSON.stringify({
+      schema_version: 2,
+      task_id: "task-registry",
+      status: "IN_PROGRESS",
+      repositories: [{
+        name: "research-engine",
+        intent: "read",
+        remote: { checkpoint_sha: "c".repeat(40) },
+      }],
+    }),
+    { mode: 0o644 },
+  );
+  const trustedTargets = ["workspace-control", "PADataset", "research-engine"];
+  const accepted = authorizeTaskExecution({
+    authorityRoot: root,
+    taskId: "task-registry",
+    target: "research-engine",
+    expectedSha: "c".repeat(40),
+    trustedTargets,
+    authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+  });
+  assert.equal(accepted.repository.name, "research-engine");
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "research-engine",
+      expectedSha: "d".repeat(40),
+      trustedTargets,
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
+    new RegExp(`TASK_SHA_MISMATCH.*authorized_checkpoint_sha=${"c".repeat(40)}`),
+  );
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "workspace-control",
+      expectedSha: "c".repeat(40),
+      trustedTargets,
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
+    /TASK_TARGET_DENIED/,
+  );
+  assert.doesNotThrow(() => assertTargetProfile(
+    "research-engine",
+    "file-read",
+    ["git-read", "pytest-bounded", "candidate-pytest", "file-list", "file-read", "file-hash"],
+  ));
+  assert.throws(
+    () => assertTargetProfile(
+      "research-engine",
+      "research-bounded",
+      ["git-read", "pytest-bounded", "candidate-pytest", "file-list", "file-read", "file-hash"],
+    ),
+    /TARGET_PROFILE_DENIED/,
+  );
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "research-engine",
+      expectedSha: "c".repeat(40),
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
     /TARGET_NOT_AUTHORIZED/,
   );
 });
