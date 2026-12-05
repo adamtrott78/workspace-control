@@ -879,11 +879,15 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
         self.assertIn('AUTHORITY_ROOT="/etc/workspace-shell/authority"', upgrade)
         self.assertIn('EXPECTED_AUTHORITY_SHA="${1:-}"', upgrade)
         self.assertIn('EXPECTED_EXEC_SHA="${2:-}"', upgrade)
+        self.assertIn('EXPECTED_RUNTIME_SHA="${4:-}"', upgrade)
         self.assertIn('DURABLE_TASK_BINDINGS=PASS', upgrade)
+        self.assertIn('REVIEWED_RUNTIME_BINDING=PASS', upgrade)
         self.assertIn('sudo cp -a --reflink=auto "$ROOT/." "$AUTH_NEXT/"', upgrade)
         self.assertIn('sudo cp -a --reflink=auto "$WC_FETCH/." "$WC_NEXT/"', upgrade)
         self.assertIn('restore "$AUTHORITY_ROOT"', upgrade)
-        self.assertIn('sudo cp -a "$WC_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"', upgrade)
+        self.assertIn('sudo cp -a "$RUNTIME_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"', upgrade)
+        self.assertIn('git -C "$RUNTIME_FETCH" checkout --detach "$EXPECTED_RUNTIME_SHA"', upgrade)
+        self.assertIn('"workspace-shell-trusted-repository-onboarding-v1"', (PLUGIN / "install" / "validate_multirepo_upgrade_bindings.py").read_text())
         self.assertIn("workspace-shell-multirepo-research-v1", upgrade)
         self.assertIn("mth602-final-multisurrogate-dqnguard-v1", upgrade)
         self.assertIn("LOCAL_TASK_AUTHORITY=PASS", upgrade)
@@ -1035,6 +1039,10 @@ class WorkspaceShellMultirepoResearchTests(unittest.TestCase):
             '"authority_branch": "main"',
             "CANDIDATE_CONFIG_PREEXISTING",
             "CANDIDATE_UNIT_PREEXISTING",
+            "JOB_LAUNCHER_UNIT_PREEXISTING",
+            "MCP_UNIT_PREEXISTING",
+            "restore_reviewed_runtime_assets",
+            "WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL",
         ):
             self.assertIn(marker, upgrade)
 
