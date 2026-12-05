@@ -35,6 +35,29 @@ export const TRUSTED_REPOSITORY_KNOWN_PROFILES = Object.freeze([
   "research-bounded",
 ]);
 
+export function validGithubRepositoryIdentity(value) {
+  if (typeof value !== "string") return false;
+  const parts = value.split("/");
+  if (parts.length !== 2) return false;
+  const [owner, repository] = parts;
+  if (
+    !/^[A-Za-z0-9-]{1,39}$/.test(owner) ||
+    owner.startsWith("-") ||
+    owner.endsWith("-") ||
+    owner.includes("--")
+  ) {
+    return false;
+  }
+  if (
+    !/^[A-Za-z0-9_.-]{1,100}$/.test(repository) ||
+    repository === "." ||
+    repository === ".."
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function validateTrustedRepositoryRegistry(registry) {
   if (!registry || typeof registry !== "object" || Array.isArray(registry)) {
     fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", "trusted repository registry must be an object");
@@ -61,8 +84,7 @@ export function validateTrustedRepositoryRegistry(registry) {
       fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid trusted repository entry ${target}`);
     }
     if (
-      typeof entry.repository !== "string" ||
-      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(entry.repository)
+      !validGithubRepositoryIdentity(entry.repository)
     ) {
       fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid repository identity for ${target}`);
     }
