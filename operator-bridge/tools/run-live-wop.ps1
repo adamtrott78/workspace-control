@@ -12,6 +12,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+if (-not $PSBoundParameters.ContainsKey("OperatorBridgeUrl") -and
+    -not [string]::IsNullOrWhiteSpace($env:WORKSPACE_OPERATOR_BRIDGE_URL)) {
+  $OperatorBridgeUrl = $env:WORKSPACE_OPERATOR_BRIDGE_URL
+}
+
 if ([string]::IsNullOrWhiteSpace($RepositoryRoot)) {
   throw "WOP_LIVE_REPOSITORY_ROOT_REQUIRED"
 }
