@@ -7,6 +7,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import {
   RequestAdmissionLimiter,
+  TRUSTED_REPOSITORY_REGISTRY_PATH,
   assertTargetProfile,
   authorizeCandidateEvidence,
   authorizeTaskExecution,
@@ -15,8 +16,62 @@ import {
   readReceiptNoFollow,
   resolveProfile,
   signCanonical,
+  trustedRepositoryPolicy,
+  validateTrustedRepositoryRegistry,
   verifyCanonical,
 } from "../src/core.js";
+
+test("trusted repository registry validation is canonical and fail closed", () => {
+  assert.equal(
+    TRUSTED_REPOSITORY_REGISTRY_PATH,
+    "/etc/workspace-shell/trusted-repositories.v1.json",
+  );
+  const valid = {
+    schema_version: 1,
+    registry_version: "workspace-shell-trusted-repositories.v1",
+    repositories: {
+      "research-engine": {
+        repository: "adamtrott78/research-engine",
+        transport: "public_https",
+        url: "https://github.com/adamtrott78/research-engine.git",
+        profiles: ["git-read", "file-read"],
+      },
+    },
+  };
+  assert.deepEqual(validateTrustedRepositoryRegistry(valid), valid);
+  assert.equal(
+    trustedRepositoryPolicy(valid, "research-engine").repository,
+    "adamtrott78/research-engine",
+  );
+  assert.throws(
+    () => trustedRepositoryPolicy(valid, "not-registered"),
+    /TARGET_NOT_AUTHORIZED/,
+  );
+
+  const malformed = [];
+  const mutate = (fn) => {
+    const value = JSON.parse(JSON.stringify(valid));
+    fn(value);
+    malformed.push(value);
+  };
+  mutate((v) => {
+    v.repositories["bad/target"] = v.repositories["research-engine"];
+    delete v.repositories["research-engine"];
+  });
+  mutate((v) => { v.repositories["research-engine"].repository = "owner/repo/extra"; });
+  mutate((v) => { v.repositories["research-engine"].transport = "ssh_deploy_key"; });
+  mutate((v) => { v.repositories["research-engine"].url = "https://github.com/other/repo.git"; });
+  mutate((v) => { v.repositories["research-engine"].profiles = []; });
+  mutate((v) => { v.repositories["research-engine"].profiles = ["git-read", "git-read"]; });
+  mutate((v) => { v.repositories["research-engine"].profiles = ["git-read", "unknown-profile"]; });
+
+  for (const value of malformed) {
+    assert.throws(
+      () => validateTrustedRepositoryRegistry(value),
+      /TRUSTED_REPOSITORY_REGISTRY_INVALID/,
+    );
+  }
+});
 
 test("MCP admission limiter freezes two inflight and eight queued", async () => {
   const limiter = new RequestAdmissionLimiter({ maxInflight: 2, maxQueued: 8 });
