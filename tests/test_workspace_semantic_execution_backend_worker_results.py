@@ -21,6 +21,7 @@ from workspace_semantic_execution.adapters import (  # noqa: E402
 )
 from workspace_semantic_execution.adapters.worker_result_json import (  # noqa: E402
     WorkerResultJsonError,
+    extract_inline_result_payload_json,
     parse_worker_result_json,
 )
 from workspace_semantic_execution.application import (  # noqa: E402
@@ -522,6 +523,77 @@ class WorkerResultJsonTests(unittest.TestCase):
             parsed.source_sha256,
             hashlib.sha256(raw).hexdigest(),
         )
+
+    def test_inline_result_payload_is_bound_by_canonical_hash(self):
+        payload = json.loads(self._raw().decode("utf-8"))
+        payload["result_payload"] = {
+            "summary": "bounded evidence-backed result",
+            "evidence_refs": ["workspace-shell:receipt-1234"],
+        }
+        canonical = json.dumps(
+            payload["result_payload"],
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+        import hashlib
+        payload["result_payload_ref"] = (
+            "inline-worker-result://" + payload["publication_id"]
+        )
+        payload["result_payload_sha256"] = hashlib.sha256(
+            canonical
+        ).hexdigest()
+        raw = json.dumps(payload).encode("utf-8")
+
+        parsed = parse_worker_result_json(
+            raw,
+            source_ref="github://worker-result@blob",
+        )
+        inline, digest = extract_inline_result_payload_json(raw)
+
+        self.assertEqual(inline, payload["result_payload"])
+        self.assertEqual(digest, payload["result_payload_sha256"])
+        self.assertEqual(
+            parsed.result_payload_ref,
+            payload["result_payload_ref"],
+        )
+        self.assertEqual(
+            parsed.result_payload_sha256,
+            payload["result_payload_sha256"],
+        )
+
+    def test_inline_result_payload_hash_mismatch_is_rejected(self):
+        payload = json.loads(self._raw().decode("utf-8"))
+        payload["result_payload"] = {"summary": "tampered"}
+        payload["result_payload_ref"] = (
+            "inline-worker-result://" + payload["publication_id"]
+        )
+        payload["result_payload_sha256"] = "0" * 64
+        raw = json.dumps(payload).encode("utf-8")
+
+        with self.assertRaisesRegex(
+            WorkerResultJsonError,
+            "worker_result_inline_payload_sha256_mismatch",
+        ):
+            parse_worker_result_json(
+                raw,
+                source_ref="github://worker-result@blob",
+            )
+
+    def test_inline_result_payload_requires_object(self):
+        payload = json.loads(self._raw().decode("utf-8"))
+        payload["result_payload"] = "not-an-object"
+        raw = json.dumps(payload).encode("utf-8")
+
+        with self.assertRaisesRegex(
+            WorkerResultJsonError,
+            "worker_result_inline_payload_object_required",
+        ):
+            parse_worker_result_json(
+                raw,
+                source_ref="github://worker-result@blob",
+            )
 
     def test_incomplete_is_not_a_worker_result_kind(self):
         payload = json.loads(self._raw().decode("utf-8"))
