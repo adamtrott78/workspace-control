@@ -16,7 +16,7 @@ If this view disagrees with the JSON capsule or verified Git/runtime evidence, t
 
 ## Goal
 
-Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step Workspace work through durable semantic execution, Workspace Control, Workspace Shell, GitHub/Lambda runner lanes, and independent validation; convert recurrent integration failures into cheap deterministic regressions before Codex production integration.
+Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant workers can collaborate through the existing durable semantic-execution system and important existing tool surfaces without transcript reconstruction or premature completion; preserve exact authority/provenance and stop after the pilot unless evidence justifies a separate expansion.
 
 ## Repositories
 
@@ -33,16 +33,14 @@ Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step
 
 ## Next safe action
 
-Run exact-head deterministic tests for the worker-result parser and packet compiler hardening, then expand the receiver regression catalog before any live capability canary.
+Finish review/merge of the narrow receiver-contract hardening, then select one bounded real-workload pilot that uses existing machinery and has independently checkable completion. Do not build broader acceptance infrastructure before that pilot.
 
 ## Remaining work
 
-- Validate and review receiver-contract hardening.
-- Detect and repair stale front-door status projection.
-- Build and run realistic multi-worker DAG canaries including worker replacement.
-- Build Workspace Shell and trusted-runner capability canaries.
-- Run fault injection and session-aging experiments.
-- Run soak acceptance; later run research-engine realistic stress work after separate WS compatibility acceptance.
+- Accept/merge the narrow premature-return completion-contract hardening.
+- Select and run one bounded real-workload multi-worker Instant pilot on an already-authorized repository/tool surface.
+- Force exactly one worker/session replacement during that pilot and verify durable recovery/fencing.
+- Apply the Scope Closure Gate, record any deferred follow-ups, and stop.
 
 ## Blockers / gates
 
