@@ -185,14 +185,12 @@ class DurableOperatorPacketTests(unittest.TestCase):
         publication_rule = payload["execution_contract"][
             "result_publication_rule"
         ]
+        self.assertIn("inline result_payload object", publication_rule)
         self.assertIn(
-            "inline-worker-result://<publication_id>",
+            "omit result_payload_ref and result_payload_sha256",
             publication_rule,
         )
-        self.assertIn(
-            "SHA-256 of canonical JSON",
-            publication_rule,
-        )
+        self.assertIn("intake derives both", publication_rule)
 
     def test_exact_retry_is_idempotent(self):
         coordinator = runtime()
