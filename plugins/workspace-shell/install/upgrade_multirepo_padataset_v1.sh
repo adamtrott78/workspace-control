@@ -301,6 +301,8 @@ for p in \
   /etc/workspace-shell/frontend.json \
   /etc/workspace-shell/job-launcher.json \
   /etc/systemd/system/workspace-shell-candidate-materializer.service \
+  /etc/systemd/system/workspace-shell-job-launcher.service \
+  /etc/systemd/system/workspace-shell-mcp.service \
   /etc/workspace-shell/broker-verifier.json; do
   if sudo test -e "$p"; then
     name="$(echo "$p" | sed 's#^/##; s#/#__#g')"
