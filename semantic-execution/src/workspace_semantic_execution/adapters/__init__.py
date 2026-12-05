@@ -65,6 +65,7 @@ from .worker_result_candidate import (
 )
 from .worker_result_json import (
     WorkerResultJsonError,
+    extract_inline_result_payload_json,
     parse_worker_result_json,
 )
 from .serialization import (
@@ -126,6 +127,7 @@ __all__ = [
     "ImmutableWorkerResultCandidate",
     "WorkerResultCandidateAdapter",
     "WorkerResultJsonError",
+    "extract_inline_result_payload_json",
     "parse_worker_result_json",
     "decode_work_graph",
     "dumps_work_graph",
