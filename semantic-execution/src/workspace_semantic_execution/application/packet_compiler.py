@@ -343,7 +343,11 @@ class SemanticPacketCompiler:
                     "candidate matching its schema at its target_ref. Copy the "
                     "packet_sha256 header value into the candidate packet_sha256 "
                     "field. Do not include source_ref/source_sha256 in worker JSON; "
-                    "the intake adapter binds those from immutable bytes. Do not "
+                    "the intake adapter binds those from immutable bytes. When the "
+                    "task requests an inline result_payload object, include that "
+                    "object in the candidate and omit result_payload_ref and "
+                    "result_payload_sha256; immutable intake derives both "
+                    "deterministically from the candidate bytes. Do not "
                     "modify task capsules, authority/policy state, runtime control "
                     "state, or any path other than the exact candidate target."
                 ),
