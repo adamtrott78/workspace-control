@@ -40,7 +40,7 @@ Validate the isolated pilot-origin correction on branch instant-capability-pilot
 
 ## Remaining work
 
-- Validate and merge the bounded pilot-origin correction: serve the isolated pilot backend at HTTPS port 8443 root origin while preserving all existing port-443 Jupyter and /operator-bridge/v1 mappings.
+- Validate and merge the bounded pilot-origin/recovery correction: serve the isolated pilot backend at HTTPS port 8443 root origin while preserving all existing port-443 Jupyter and /operator-bridge/v1 mappings, and resume only the exact safe pre-worker durable state from the failed attempt.
 - After the correction is merged, stop/clean the failed foreground pilot if it is still running, then launch exactly one corrected bounded pilot from the new exact merged source.
 - Run the live pilot: AR-06 leaf, AR-07 generation-0 leaf with automatic forced replacement, AR-07 generation-1 replacement, then synthesis.
 - Verify actual Workspace Shell receipt IDs emitted by the two leaf workers and immutable candidate/source bindings.
