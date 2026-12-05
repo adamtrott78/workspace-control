@@ -181,15 +181,15 @@
     {
       "id": "reviewed-runtime-source",
       "kind": "git_commit",
-      "identity": "918db7df5dbd2b718628cdab69a2d3cc39672abe",
+      "identity": "1a2cfa55c562225c960ed9a534624207b00ae012",
       "required_for_resume": true,
       "evidence": [
-        "Residual BLOCKING_FINDINGS from PR #784 comment 7428699870 corrected without changing scientific/task execution checkpoints.",
-        "Python and JavaScript registry validators now reject boolean schema_version and enforce matching canonical GitHub owner/repository identity grammar, including dot-segment rejection.",
-        "Behavioral negative fixtures cover schema_version=true and malformed owner/repository identities with internally derived URLs; root materializer dispatch remains uncalled on rejection.",
-        "The rollback regression executes the actual upgrade_multirepo_padataset_v1.sh from a clean detached authority clone on GitHub CI with WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL=1; only systemctl/mount behavior and the production Unix group name are isolated for the hosted runner.",
-        "Rollback regression covers fresh present and absent registry/unit cases with distinct backup directories, asserts nonzero injected failure, verifies old runtime/registry/all three units restored or absent assets removed, and refuses service restart before successful restoration and daemon-reload.",
-        "Workspace Control Validation run 47458644901 / job 145478367137 SUCCESS across exact checkout, full unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts."
+        "PR #784 independent review comment 7429264017 identified one narrow numeric schema-version equivalence defect: Python rejected parsed JSON 1.0/1e0 while JavaScript accepted them.",
+        "Python now accepts only int/float schema_version values equal to 1 while explicitly excluding bool; JavaScript strict equality is unchanged.",
+        "Matching parsed-JSON positive fixtures cover 1.0 and 1e0; existing true rejection fixtures remain in both enforcement test surfaces.",
+        "Bounded Workspace Shell regression receipt job-4ffc9eea-b592-4a0f-89f2-359d10908146: 11 passed, 1 GitHub-CI-only rollback test skipped, source_dirty=false.",
+        "Workspace Control Validation run 47464173711 / job 145496745766 SUCCESS across exact checkout, unit regression, generated systemd substrate, pinned Lambda controller, and full integration contracts.",
+        "The previously resolved production rollback, canonical identity grammar, exact-SHA, and authority-boundary behavior are unchanged."
       ]
     }
   ],
@@ -203,8 +203,8 @@
       "regeneration": null,
       "review_requirement": "Exact-head validation and fresh independent authority-sensitive review before install.",
       "evidence": [
-        "Included in reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df.",
-        "Workspace Control Validation run 47452726113 SUCCESS."
+        "Included in reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
+        "Workspace Control Validation run 47464173711 SUCCESS."
       ]
     },
     {
@@ -271,21 +271,40 @@
         "The 15 newer main commits touch only semantic-execution and instant-capability files; none overlaps PR #784 Workspace Shell onboarding paths.",
         "reviewed-runtime-source 918db7df5dbd2b718628cdab69a2d3cc39672abe remains unchanged and reachable."
       ]
+    },
+    {
+      "check": "Numeric schema-version equivalence correction",
+      "result": "PASS",
+      "evidence": [
+        "PR #784 comment 7429264017 found Python/JavaScript disagreement only for parsed JSON numeric spellings 1.0 and 1e0.",
+        "Python validator now accepts int/float numeric values equal to 1 and rejects bool; JavaScript strict equality semantics remain equivalent after JSON.parse.",
+        "Parsed JSON 1.0/1e0 positive fixtures and true rejection fixtures are present in both language regression surfaces."
+      ]
+    },
+    {
+      "check": "Latest corrected runtime exact-head validation",
+      "result": "PASS",
+      "evidence": [
+        "reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
+        "Workspace Control Validation run 47464173711 / job 145496745766 SUCCESS.",
+        "No new deployment architecture, helper/trusted-issuer, credential, network, shell, PTY, or scientific execution authority was introduced."
+      ]
     }
   ],
   "blockers": [
+    "Current workspace-control/main drift must be reconciled history-preservingly after freezing reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
     "Fresh independent authority-sensitive re-review of the final exact-validated PR head is required before merge or deployment."
   ],
   "remaining_work": [
-    "Run Workspace Control Validation against the final reconciliation head; reviewed-runtime-source remains frozen at 918db7df5dbd2b718628cdab69a2d3cc39672abe.",
-    "Re-read current main immediately before review request; if it moved again, report drift explicitly and reconcile only if required for mergeability or overlapping paths.",
-    "Obtain fresh independent authority-sensitive re-review explicitly resolving prior dispositions 7427824179 and 7428699870.",
-    "Merge only after NO_BLOCKING_FINDING using a history-preserving merge so reviewed-runtime-source remains reachable.",
-    "Deploy with separate authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA; do not substitute final metadata/merge SHA as runtime source.",
-    "Refresh the existing ChatGPT Workspace Shell app tools if required by the target MCP schema change, then run fresh-chat live acceptance."
+    "Re-read current workspace-control/main and reconcile nonoverlapping drift history-preservingly without changing reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012.",
+    "Validate the reconciled final PR head exactly.",
+    "Obtain fresh independent authority-sensitive re-review explicitly resolving prior dispositions 7427824179, 7428699870, and 7429264017.",
+    "Merge only after NO_BLOCKING_FINDING using a history-preserving merge.",
+    "Deploy with separate authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA; do not substitute the final metadata/merge SHA as runtime source.",
+    "Refresh ChatGPT Workspace Shell tools if required by the MCP schema change, then run fresh-chat live acceptance."
   ],
-  "next_safe_action": "Run final exact-head Workspace Control Validation on the latest main-reconciled head, re-read current main once more, then request fresh independent authority-sensitive re-review resolving prior dispositions 7427824179 and 7428699870. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Re-read current workspace-control/main, reconcile its nonoverlapping drift history-preservingly while preserving reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012, validate the final head exactly, then request fresh independent authority-sensitive re-review. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell",
-  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required.\n\n2026-12-05 correction after independent review 7427824179: both blocking findings were repaired. Deployable runtime authority is now separated from task execution authority and frozen at bb0687fa310a81ea2427b5869f5cd4c679ad91df. Workspace Control Validation run 47452726113 succeeded on that exact runtime source. Subsequent task/procedure commits are metadata only and must not be substituted as the runtime source.\n\n2026-12-05 residual review correction: PR #784 comment 7428699870 identified Python/JavaScript registry edge-case disagreement and an incomplete rollback regression. Both are corrected. The new immutable deployable runtime source is 918db7df5dbd2b718628cdab69a2d3cc39672abe, validated by run 47458644901. Subsequent commits are authority/task/main-drift reconciliation only and must not be deployed as runtime source.\n\n2026-12-05 main reconciliation: current main bc8e863749bbcc00ba47b4bc221cd3f0f35a1c10 was merged into the branch as fdb5fda7dfa6919e03bee6f1baace75c53a25638 without rewriting history. The frozen reviewed runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains an ancestor; post-runtime branch changes are task metadata plus unrelated current-main drift.\n\n2026-12-05 latest main reconciliation: main advanced to 350da20813b3b23c489fb4fa544ec6e82922cb00 during final validation; its 15 new commits were nonoverlapping semantic-execution/instant-capability changes and were merged history-preservingly as bd12085cdf6e83b62e0d9829fc83e32fa941ae8c. Frozen runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains unchanged."
+  "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required.\n\n2026-12-05 correction after independent review 7427824179: both blocking findings were repaired. Deployable runtime authority is now separated from task execution authority and frozen at bb0687fa310a81ea2427b5869f5cd4c679ad91df. Workspace Control Validation run 47452726113 succeeded on that exact runtime source. Subsequent task/procedure commits are metadata only and must not be substituted as the runtime source.\n\n2026-12-05 residual review correction: PR #784 comment 7428699870 identified Python/JavaScript registry edge-case disagreement and an incomplete rollback regression. Both are corrected. The new immutable deployable runtime source is 918db7df5dbd2b718628cdab69a2d3cc39672abe, validated by run 47458644901. Subsequent commits are authority/task/main-drift reconciliation only and must not be deployed as runtime source.\n\n2026-12-05 main reconciliation: current main bc8e863749bbcc00ba47b4bc221cd3f0f35a1c10 was merged into the branch as fdb5fda7dfa6919e03bee6f1baace75c53a25638 without rewriting history. The frozen reviewed runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains an ancestor; post-runtime branch changes are task metadata plus unrelated current-main drift.\n\n2026-12-05 latest main reconciliation: main advanced to 350da20813b3b23c489fb4fa544ec6e82922cb00 during final validation; its 15 new commits were nonoverlapping semantic-execution/instant-capability changes and were merged history-preservingly as bd12085cdf6e83b62e0d9829fc83e32fa941ae8c. Frozen runtime 918db7df5dbd2b718628cdab69a2d3cc39672abe remains unchanged.\n\n2026-12-05 numeric equivalence correction: independent review 7429264017 identified only Python/JavaScript handling of parsed JSON 1.0/1e0. The minimal policy correction is validated at reviewed-runtime-source 1a2cfa55c562225c960ed9a534624207b00ae012 by run 47464173711. The production rollback finding remains fully resolved."
 }
