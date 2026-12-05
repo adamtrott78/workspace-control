@@ -319,8 +319,12 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
         self.assertIn("read_json_protected", launcher)
         self.assertIn("workspace-shell-trusted-repositories.v1", launcher)
         self.assertIn("trusted_repository_registry", materializer)
-        self.assertIn("registry = load_json(registry_path)", materializer)
-        self.assertIn("workspace-shell-trusted-repositories.v1", materializer)
+        self.assertIn("from registry_policy import load_trusted_repository_policy", materializer)
+        self.assertIn("load_trusted_repository_policy(", materializer)
+        policy = (PLUGIN / "root" / "registry_policy.py").read_text(encoding="utf-8")
+        self.assertIn('TRUSTED_REPOSITORY_REGISTRY_PATH = "/etc/workspace-shell/trusted-repositories.v1.json"', policy)
+        self.assertIn('if entry.get("transport") != "public_https":', policy)
+        self.assertIn('REPOSITORY_RE.fullmatch(repository)', policy)
         self.assertIn("SOURCE_REPOSITORY_MISMATCH", launcher)
         self.assertIn("def trusted_repository(cfg, target):", materializer)
         self.assertNotIn(
@@ -353,13 +357,19 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
             upgrade,
         )
         self.assertIn(
-            'restore /etc/workspace-shell/trusted-repositories.v1.json',
+            'restore_reviewed_runtime_assets',
             upgrade,
         )
         self.assertIn(
-            'sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json',
+            'sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json',
             upgrade,
         )
+        for unit in (
+            "workspace-shell-candidate-materializer.service",
+            "workspace-shell-job-launcher.service",
+            "workspace-shell-mcp.service",
+        ):
+            self.assertIn(f"/etc/systemd/system/{unit}", upgrade)
         self.assertIn(
             'fdata["trusted_repository_registry"] = "/etc/workspace-shell/trusted-repositories.v1.json"',
             upgrade,
