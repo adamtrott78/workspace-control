@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   RequestAdmissionLimiter,
   ShellPolicyError,
+  TRUSTED_REPOSITORY_REGISTRY_PATH,
   assertRelativePath,
   assertSha,
   assertTargetProfile,
@@ -24,7 +25,9 @@ import {
   readReceiptNoFollow,
   resolveProfile,
   signFrontendRequest,
+  trustedRepositoryPolicy,
   unixRpc,
+  validateTrustedRepositoryRegistry,
 } from "./src/core.js";
 
 const execFileAsync = promisify(execFile);
@@ -106,6 +109,9 @@ function loadConfig() {
   if (!Number.isInteger(cfg.frontend_gid)) {
     throw new Error("invalid frontend config: frontend_gid must be an integer");
   }
+  if (cfg.trusted_repository_registry !== TRUSTED_REPOSITORY_REGISTRY_PATH) {
+    throw new Error(`invalid frontend config: trusted_repository_registry must equal ${TRUSTED_REPOSITORY_REGISTRY_PATH}`);
+  }
   return cfg;
 }
 
@@ -113,34 +119,15 @@ const config = loadConfig();
 
 function loadTrustedRepositoryRegistry() {
   requireRegularNoSymlink(config.trusted_repository_registry, "trusted repository registry", { ownerUid: 0 });
-  const registry = JSON.parse(readFileSync(config.trusted_repository_registry, "utf8"));
-  if (registry?.schema_version !== 1 || registry?.registry_version !== "workspace-shell-trusted-repositories.v1") {
-    throw new Error("invalid trusted repository registry schema");
-  }
-  if (!registry.repositories || typeof registry.repositories !== "object" || Array.isArray(registry.repositories)) {
-    throw new Error("invalid trusted repository registry repositories");
-  }
-  const knownProfiles = new Set(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]);
-  for (const [target, entry] of Object.entries(registry.repositories)) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,99}$/.test(target)) throw new Error(`invalid trusted repository target ${target}`);
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error(`invalid trusted repository entry ${target}`);
-    if (typeof entry.repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(entry.repository)) throw new Error(`invalid repository identity for ${target}`);
-    if (entry.transport !== "public_https") throw new Error(`unsupported repository transport for ${target}`);
-    if (entry.url !== `https://github.com/${entry.repository}.git`) throw new Error(`repository URL mismatch for ${target}`);
-    if (!Array.isArray(entry.profiles) || entry.profiles.length < 1 || new Set(entry.profiles).size !== entry.profiles.length) throw new Error(`invalid profile set for ${target}`);
-    for (const profile of entry.profiles) {
-      if (!knownProfiles.has(profile)) throw new Error(`unknown profile ${profile} for ${target}`);
-    }
-  }
-  return registry;
+  return validateTrustedRepositoryRegistry(
+    JSON.parse(readFileSync(config.trusted_repository_registry, "utf8")),
+  );
 }
 
 const trustedRepositoryRegistry = loadTrustedRepositoryRegistry();
 const trustedTargets = Object.keys(trustedRepositoryRegistry.repositories);
 function repositoryPolicy(target) {
-  const entry = trustedRepositoryRegistry.repositories[target];
-  if (!entry) fail("TARGET_NOT_AUTHORIZED", "target is absent from the root-owned trusted repository registry");
-  return entry;
+  return trustedRepositoryPolicy(trustedRepositoryRegistry, target);
 }
 
 async function resolveTaskAuthority(taskId, signal = undefined) {
@@ -320,7 +307,8 @@ function createShellServer() {
       try {
         const authority = await resolveTaskAuthority(args.task_id, extra.signal);
         if (args.operation.startsWith("git_")) {
-          repositoryPolicy(args.target);
+          const policy = repositoryPolicy(args.target);
+          assertTargetProfile(args.target, "git-read", policy.profiles);
           if (!args.expected_sha) fail("EXPECTED_SHA_REQUIRED", "Git inspection requires expected_sha");
           const authorization = authorizeTaskCapsule({
             capsule: authority.capsule,
