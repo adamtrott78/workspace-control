@@ -76,6 +76,25 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
         changed(lambda v: v["repositories"]["research-engine"].__setitem__("profiles", ["git-read", "unknown-profile"]))
         return fixtures
 
+    def test_root_services_accept_equivalent_numeric_schema_versions(self):
+        cfg = {
+            "trusted_repository_registry": "/etc/workspace-shell/trusted-repositories.v1.json",
+        }
+        base = self._valid_registry()
+        encoded = json.dumps(base)
+        for literal in ("1.0", "1e0"):
+            registry = json.loads(encoded.replace('"schema_version": 1', f'"schema_version": {literal}', 1))
+            self.assertIs(type(registry["schema_version"]), float)
+            self.assertEqual(registry["schema_version"], 1.0)
+
+            with patch.object(job_launcher, "read_json_protected", return_value=registry):
+                policy = job_launcher.trusted_repository_policy(cfg, "research-engine")
+                self.assertEqual(policy["repository"], "adamtrott78/research-engine")
+
+            with patch.object(candidate_materializer, "load_json", return_value=registry):
+                policy = candidate_materializer.trusted_repository(cfg, "research-engine")
+                self.assertEqual(policy["repository"], "adamtrott78/research-engine")
+
     def test_root_services_reject_the_same_malformed_registry_before_materialization(self):
         cfg = {
             "trusted_repository_registry": "/etc/workspace-shell/trusted-repositories.v1.json",
