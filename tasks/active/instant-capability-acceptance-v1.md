@@ -24,7 +24,7 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 - Intent: mutate
 - Remote branch: main
-- Remote checkpoint: 29064e6c475564b9f673fb00d880d6a2adaaffc5
+- Remote checkpoint: cd399822ee7e510d13d654137d11677a71f68906
 - Remote verified: true
 
 ### PADataset
@@ -36,12 +36,12 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 ## Next safe action
 
-Validate the isolated pilot-origin correction on branch instant-capability-pilot-origin-fix-v1. The correction must change only the pilot transport from path-prefixed HTTPS 443 to a dedicated root HTTPS origin on port 8443 plus its regression/task bookkeeping. Do not modify accepted frontend semantics, persistent production backend, Workspace Shell authority, or web-ext provenance behavior in this repair. Merge only after exact-head validation passes.
+HUMAN_TERMINAL: first stop the still-running failed Lambda foreground pilot with Ctrl+C and require its cleanup to preserve Jupyter and /operator-bridge/v1. Then materialize exact workspace-control@cd399822ee7e510d13d654137d11677a71f68906 and run scripts/instant_capability_pilot_live.sh cd399822ee7e510d13d654137d11677a71f68906 in the foreground. Require PILOT_DURABLE_STATE_RESUME=PASS, PILOT_TAILSCALE_ORIGIN_READY=PASS, PILOT_HUMAN_TERMINAL_REMOTE_READY=PASS, and PILOT_BACKEND=https://gokhan-lambda-vector.tailca6171.ts.net:8443. On Windows materialize the same exact source with wop-live -VerifySourceOnly, then launch run-live-wop.ps1 with OperatorBridgeUrl=https://gokhan-lambda-vector.tailca6171.ts.net:8443. Require WOP_LIVE_ONLINE=PASS before servicing worker cycles.
 
 ## Remaining work
 
-- Validate and merge the bounded pilot-origin/recovery correction: serve the isolated pilot backend at HTTPS port 8443 root origin while preserving all existing port-443 Jupyter and /operator-bridge/v1 mappings, and resume only the exact safe pre-worker durable state from the failed attempt.
-- After the correction is merged, stop/clean the failed foreground pilot if it is still running, then launch exactly one corrected bounded pilot from the new exact merged source.
+- Stop/clean the first failed foreground Lambda pilot if it is still running, then launch the corrected exact source cd399822ee7e510d13d654137d11677a71f68906; require safe durable-state resume and the dedicated HTTPS :8443 origin.
+- Launch the unchanged accepted Windows frontend from exact source cd399822ee7e510d13d654137d11677a71f68906 with OperatorBridgeUrl=https://gokhan-lambda-vector.tailca6171.ts.net:8443 and require WOP_LIVE_ONLINE=PASS.
 - Run the live pilot: AR-06 leaf, AR-07 generation-0 leaf with automatic forced replacement, AR-07 generation-1 replacement, then synthesis.
 - Verify actual Workspace Shell receipt IDs emitted by the two leaf workers and immutable candidate/source bindings.
 - Verify the accepted persistent backend and Jupyter route remain intact after pilot cleanup.
@@ -50,7 +50,7 @@ Validate the isolated pilot-origin correction on branch instant-capability-pilot
 
 ## Blockers / gates
 
-- PILOT_ORIGIN_TRANSPORT_CORRECTION_REVIEW_REQUIRED: the first live pilot reached the temporary backend but exposed a deterministic Windows transport-contract mismatch. The accepted frontend requires an HTTPS origin with no path. Validate and merge the bounded correction that serves the pilot at a dedicated HTTPS port/root origin before any second live attempt.
+- HUMAN_TERMINAL_CORRECTED_LIVE_RETRY_GATE: stop the first foreground Lambda pilot so its temporary :443 /instant-pilot route and process clean up, then launch the corrected exact source cd399822ee7e510d13d654137d11677a71f68906. The corrected wrapper must report PILOT_DURABLE_STATE_RESUME=PASS and PILOT_HUMAN_TERMINAL_REMOTE_READY=PASS before Windows launch.
 
 ## Fresh-chat initialization
 
