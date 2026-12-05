@@ -36,20 +36,20 @@ Replace hard-coded Workspace Shell repository admission/materialization with a r
 
 ## Next safe action
 
-Run Workspace Control Validation against the final PR head containing only metadata/procedure changes after reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df, then request a fresh independent authority-sensitive re-review resolving prior disposition 7427824179. Do not merge or deploy before NO_BLOCKING_FINDING.
+Run final exact-head Workspace Control Validation, re-read current main for any new drift, then request fresh independent authority-sensitive re-review resolving prior dispositions 7427824179 and 7428699870. Do not merge or deploy before NO_BLOCKING_FINDING.
 
 ## Remaining work
 
-- Validate the final metadata/procedure-only PR head exactly; deployable runtime source remains frozen at reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df.
-- Obtain fresh independent authority-sensitive re-review of PR #784 with explicit attention to prior BLOCKING_FINDINGS comment 7427824179.
-- Merge only after NO_BLOCKING_FINDING, using a history-preserving merge so reviewed-runtime-source remains an exact reachable commit.
-- Deploy with separate exact authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA; do not substitute the final metadata/merge SHA as runtime source.
-- Refresh the existing ChatGPT Workspace Shell app tools because the target MCP schema changed from a fixed enum to a bounded string.
-- Run fresh-chat research-engine exact-SHA, wrong-SHA recovery, profile isolation, task-target isolation, unregistered-target isolation, and source-identity acceptance.
+- Run Workspace Control Validation against the final metadata/reconciliation head; reviewed-runtime-source remains frozen at 918db7df5dbd2b718628cdab69a2d3cc39672abe.
+- Re-read current main immediately before review request and reconcile any new drift history-preservingly if necessary.
+- Obtain fresh independent authority-sensitive re-review explicitly resolving prior dispositions 7427824179 and 7428699870.
+- Merge only after NO_BLOCKING_FINDING using a history-preserving merge so reviewed-runtime-source remains reachable.
+- Deploy with separate authority SHA, legacy task execution SHAs, and reviewed-runtime-source SHA; do not substitute final metadata/merge SHA as runtime source.
+- Refresh the existing ChatGPT Workspace Shell app tools if required by the target MCP schema change, then run fresh-chat live acceptance.
 
 ## Blockers / gates
 
-- Fresh independent authority-sensitive re-review of the corrected final PR head is required before merge or deployment.
+- Fresh independent authority-sensitive re-review of the final exact-validated PR head is required before merge or deployment.
 
 ## Fresh-chat initialization
 
