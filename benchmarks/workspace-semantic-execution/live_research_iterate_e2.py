@@ -82,8 +82,8 @@ from workspace_semantic_execution.ports import (  # noqa: E402
 PROFILE = openai_chat_instant_current_profile()
 VALIDATOR_ID = "validator:research-iterate-e2-live-v1"
 CANDIDATE_REPOSITORY = "adamtrott78/workspace-control"
-CANDIDATE_REF = "refs/heads/worker-result-candidates-v1"
-CANDIDATE_BRANCH = "worker-result-candidates-v1"
+CANDIDATE_REF = "refs/heads/instant-pilot-results-v1"
+CANDIDATE_BRANCH = "instant-pilot-results-v1"
 REPO_URL = "https://github.com/adamtrott78/workspace-control.git"
 GITHUB_PLUGIN_MENTION = "@github"
 WORKSPACE_SHELL_PLUGIN_MENTION = "@Workspace Shell"
@@ -600,7 +600,7 @@ def run_e2(
 ) -> dict[str, object]:
     token = uuid.uuid4().hex
     short = token[:12]
-    task_id = "workspace-semantic-execution-migration-v1"
+    task_id = "instant-capability-acceptance-v1"
     root_id = f"research-iterate-e2:{token}"
     source_id = f"{root_id}.source"
     analysis_id = f"{root_id}.analysis"
@@ -1186,7 +1186,7 @@ def run_e2(
         )
         shell_instruction = (
             "First call connected Workspace Shell read-only inspection with "
-            "task_id=workspace-semantic-execution-migration-v1, "
+            "task_id=instant-capability-acceptance-v1, "
             "target=workspace-shell, operation=runtime_inventory. "
             "Do not call Workspace Shell exec or reviewed-helper tools. "
             "Do not use GitHub to read source or discover expected values; "
