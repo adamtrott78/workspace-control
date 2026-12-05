@@ -17,6 +17,8 @@ import subprocess
 import uuid
 from pathlib import Path
 
+from registry_policy import load_trusted_repository_policy
+
 REQUEST_LIMIT = 32768
 RESPONSE_LIMIT = 1024 * 1024
 
@@ -57,37 +59,11 @@ def git_env(source):
         "GIT_TERMINAL_PROMPT": "0",
     }
     transport = source.get("transport")
-    if transport == "public_https":
-        url = source.get("url")
-        if not isinstance(url, str) or not url.startswith("https://github.com/") or "@" in url.split("://", 1)[1]:
-            fail("SOURCE_CONFIG_INVALID", "public_https URL must be credential-free GitHub HTTPS")
-    elif transport == "ssh_deploy_key":
-        url = source.get("url")
-        key_path = source.get("key_path")
-        known_hosts = source.get("known_hosts_path")
-        if not isinstance(url, str) or not url.startswith("git@github.com:"):
-            fail("SOURCE_CONFIG_INVALID", "ssh_deploy_key URL must be GitHub SSH")
-        for field, value in (("key_path", key_path), ("known_hosts_path", known_hosts)):
-            if not isinstance(value, str) or not value.startswith("/etc/workspace-shell/candidate-sources/"):
-                fail("SOURCE_CONFIG_INVALID", f"{field} must live under candidate-sources policy root")
-            p = Path(value)
-            if not p.is_file() or p.is_symlink():
-                fail("SOURCE_CREDENTIAL_INVALID", f"{field} missing or symlinked")
-            st = os.lstat(p)
-            if st.st_uid != 0 or st.st_mode & 0o022:
-                fail("SOURCE_CREDENTIAL_INVALID", f"{field} ownership/mode invalid")
-            if field == "key_path" and st.st_mode & 0o077:
-                fail("SOURCE_CREDENTIAL_INVALID", "deploy key must be root-private")
-        env["GIT_SSH_COMMAND"] = " ".join([
-            "/usr/bin/ssh",
-            "-i", shlex.quote(str(key_path)),
-            "-o", "IdentitiesOnly=yes",
-            "-o", "BatchMode=yes",
-            "-o", "StrictHostKeyChecking=yes",
-            "-o", "UserKnownHostsFile=" + shlex.quote(str(known_hosts)),
-        ])
-    else:
-        fail("SOURCE_CONFIG_INVALID", "unsupported candidate transport")
+    if transport != "public_https":
+        fail("SOURCE_CONFIG_INVALID", "trusted repository transport must be public_https")
+    url = source.get("url")
+    if not isinstance(url, str) or not url.startswith("https://github.com/") or "@" in url.split("://", 1)[1]:
+        fail("SOURCE_CONFIG_INVALID", "public_https URL must be credential-free GitHub HTTPS")
     return env
 
 
@@ -204,32 +180,14 @@ def _materialize_validated_source(cfg, target, sha, source, env):
 
 
 def trusted_repository(cfg, target):
-    registry_path = cfg.get("trusted_repository_registry")
-    if not isinstance(registry_path, str) or not registry_path.startswith("/etc/workspace-shell/"):
-        fail("CONFIG_INVALID", "trusted_repository_registry path is not pinned under /etc/workspace-shell")
-    registry = load_json(registry_path)
-    if registry.get("schema_version") != 1 or registry.get("registry_version") != "workspace-shell-trusted-repositories.v1":
-        fail("SOURCE_CONFIG_INVALID", "trusted repository registry schema mismatch")
-    repositories = registry.get("repositories")
-    if not isinstance(repositories, dict):
-        fail("SOURCE_CONFIG_INVALID", "trusted repository registry is missing repositories")
-    source = repositories.get(target)
-    if not isinstance(source, dict):
-        fail("SOURCE_UNCONFIGURED", f"no trusted repository configured for {target}")
-    repository = source.get("repository")
-    if not isinstance(repository, str) or "/" not in repository:
-        fail("SOURCE_CONFIG_INVALID", "repository identity is invalid")
-    transport = source.get("transport")
-    expected_urls = {
-        "public_https": f"https://github.com/{repository}.git",
-        "ssh_deploy_key": f"git@github.com:{repository}.git",
-    }
-    if source.get("url") != expected_urls.get(transport):
-        fail("SOURCE_CONFIG_INVALID", "trusted repository URL does not exactly match repository identity")
-    profiles = source.get("profiles")
-    if not isinstance(profiles, list) or not profiles or any(not isinstance(item, str) for item in profiles):
-        fail("SOURCE_CONFIG_INVALID", "trusted repository profile set is invalid")
-    return source
+    return load_trusted_repository_policy(
+        registry_path=cfg.get("trusted_repository_registry"),
+        target=target,
+        load_json=load_json,
+        fail=fail,
+        invalid_code="SOURCE_CONFIG_INVALID",
+        missing_code="SOURCE_UNCONFIGURED",
+    )
 
 
 def materialize(cfg, target, sha):
