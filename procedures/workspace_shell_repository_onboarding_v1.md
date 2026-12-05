@@ -35,6 +35,28 @@ A task capsule cannot introduce a Git URL, transport, profile, credential, or
 new repository identity. Workspace Shell must fail closed when a task names a
 repository absent from the installed registry.
 
+### Execution authority and runtime deployment authority are distinct
+
+Repository execution remains authorized by each durable task's exact repository
+checkpoint. That checkpoint must **not** be advanced or repurposed merely to
+deploy a newer Workspace Shell runtime.
+
+A Workspace Shell infrastructure/onboarding task may separately bind one exact
+deployable runtime commit using the checkpoint:
+
+`reviewed-runtime-source`
+
+That commit is the immutable source for the registry-aware frontend, root
+launcher, root materializer, profile/registry files, and changed service units.
+The deployment operator must validate both classes of authority independently:
+
+- legacy/current task execution checkpoints remain exactly as authorized;
+- the infrastructure task binds the exact reviewed runtime source.
+
+A final task-state or documentation commit is **not** automatically a runtime
+source. Never substitute the final PR head or eventual merge commit for the
+`reviewed-runtime-source` SHA.
+
 ## Current production repository classes
 
 Fully supported:
@@ -82,20 +104,39 @@ procedure until explicitly adopted into Workspace Control.
    - repository identity/URL mismatch fails closed in the root materializer;
    - existing registered repositories retain their previous behavior.
 
-5. **Validate the exact implementation head.**
-   Workspace Control Validation must run against the exact PR head, not a
-   synthetic merge commit.
+5. **Validate and freeze the exact implementation runtime source.**
+   Workspace Control Validation must run against the exact implementation
+   commit, not a synthetic merge commit. Once the implementation is green, add
+   that exact commit to the infrastructure task as
+   `checkpoints[].id=reviewed-runtime-source`. Subsequent task-state or
+   documentation commits must not change what will be installed.
 
 6. **Require fresh independent authority-sensitive review.**
-   Do not merge or deploy the onboarding change before a fresh review returns
-   `NO_BLOCKING_FINDING`.
+   The reviewer must inspect both the final PR head and its exact
+   `reviewed-runtime-source` binding. Do not merge or deploy before a fresh
+   review returns `NO_BLOCKING_FINDING`.
 
-7. **Deploy the exact reviewed runtime and registry together.**
-   Registry-aware frontend, launcher, materializer, service units, and installed
-   registry must come from the exact reviewed source. Preserve rollback copies.
-   A GitHub merge alone is not a live deployment.
+7. **Merge without destroying the reviewed runtime commit.**
+   Use a history-preserving merge commit. Do not squash or rebase away the
+   `reviewed-runtime-source`, because deployment must be able to materialize
+   that exact reviewed ancestor after merge.
 
-8. **Refresh the existing private ChatGPT app tools when the MCP schema changed.**
+8. **Deploy with separate exact bindings.**
+   The multirepo upgrade takes four independent exact inputs:
+   - current Workspace Control authority SHA;
+   - durable workspace-control execution SHA;
+   - durable PADataset execution SHA;
+   - `reviewed-runtime-source` SHA.
+
+   The first three continue to satisfy their existing task/provenance gates.
+   Runtime plugin code, the trusted registry, profiles, and all changed service
+   units must be materialized from the fourth input only. The upgrade must back
+   up and restore every changed runtime asset symmetrically, including the
+   initially-absent case. A failure after runtime installation must restore or
+   remove the registry and all changed service units before prior service state
+   is restarted.
+
+9. **Refresh the existing private ChatGPT app tools when the MCP schema changed.**
    Preserve app identity and use **Refresh tools** only after the live MCP
    frontend/tunnel are healthy.
 
@@ -172,4 +213,7 @@ as a separately reviewed authority-sensitive change.
 
 Repository onboarding is a reviewed policy change, not an ad hoc runtime edit.
 The durable task exact SHA and the root-owned repository registry must both
-authorize the request. Neither one substitutes for the other.
+authorize execution. Deployment additionally requires the separately frozen
+`reviewed-runtime-source` checkpoint. Execution checkpoints, registry policy,
+and runtime deployment authority are independent gates; none substitutes for
+another.
