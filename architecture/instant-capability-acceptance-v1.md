@@ -2,9 +2,17 @@
 
 ## Intent
 
-Turn the accepted Instant-first runtime from a demonstrated end-to-end path into a repeatable, diagnosable daily-work substrate.
+Prove one thing first: ordinary ChatGPT Instant workers can collaborate on a bounded real workload through the existing durable Workspace system without relying on one long conversation, silently abandoning work, or widening authority.
 
-The campaign prefers deterministic detection over model diagnosis. A model should not be asked to rediscover a receiver-contract failure that a schema, state-machine guard, exact-SHA check, or bounded canary can identify cheaply.
+The Engineering heuristics — agent chalkboard in `README.md` applies. In particular:
+
+- **H01/H02/H06:** reuse existing machinery before adding new test infrastructure or abstractions;
+- **H03/H08:** protect the pilot as the primary objective and stop when it is durably satisfied;
+- **H04:** repeated failure triggers reassessment and a smaller discriminating test, not wider authority;
+- **H05:** human intervention, context growth, recovery effort, and maintenance are design costs;
+- **H07:** demonstrate value on a real workload before committing to a large acceptance platform.
+
+This document is an advisory acceptance contract, not a new authority or enforcement subsystem.
 
 ## Completion semantics
 
@@ -13,119 +21,95 @@ Worker chat text is not authoritative completion.
 A worker quantum has four durable publication outcomes:
 
 1. `RESULT`: the assigned objective and next safe boundary are satisfied; independent validation is still mandatory.
-2. `TOO_LARGE`: the task should be decomposed; child contracts must preserve inherited constraints, provenance, authority, validators, and output obligations.
-3. `INTRINSICALLY_DIFFICULT`: stronger reasoning may be required under existing authority; importance alone is not escalation.
+2. `TOO_LARGE`: the task should be decomposed while inherited constraints, provenance, authority, validators, and output obligations remain intact.
+3. `INTRINSICALLY_DIFFICULT`: stronger reasoning may be required under existing authority.
 4. `WAIT_EXTERNAL`: progress depends on a named external wait key.
 
 There is deliberately no `INCOMPLETE` terminal outcome.
 
-A worker that merely stops or returns prose without publishing the required immutable candidate has not completed anything. The scheduler must retain/recover durable work and may replace the session under existing generation-fencing semantics.
+A worker that stops or returns prose without the required immutable candidate has not completed anything. `RESULT` is not durable success until the declared validator accepts it.
 
-A `RESULT` is not durable success until the declared validator accepts it.
+## Current bounded pilot
 
-## Session-aging hypothesis
+Use the existing production system. Do not build a separate harness unless the current system cannot support the pilot.
 
-Persistent Chat sessions may become lower quality as conversational state grows. Workspace Semantic Execution should not depend on whether this does or does not happen.
+The pilot should require enough real work to demonstrate collaboration rather than another packet echo:
 
-Measure:
+- multiple reasoning leaves with at least one dependency/fan-in boundary;
+- one final synthesis/result boundary with independently checkable completion;
+- GitHub usage;
+- at least one currently authorized Workspace Shell operation;
+- one existing trusted Git/Lambda runner action only if the workload naturally requires it or a harmless bounded canary can exercise it without creating new infrastructure;
+- exactly one intentionally forced worker/session replacement;
+- durable recovery from packet state, not transcript reconstruction.
 
-- fresh generation: first acknowledged packet;
-- warm: packet 5;
-- aged: packet 10;
-- extended: packet 20 when practical;
-- forced-replacement controls at the same durable checkpoints.
+Initial targets are `workspace-control` or `PADataset`. `research-engine` is a later preferred stress target after its separate Workspace Shell compatibility work is accepted.
 
-Track:
+## Success metric
 
-- validator PASS/FAIL;
-- premature-return or no-candidate incidence;
-- typed `TOO_LARGE` / `INTRINSICALLY_DIFFICULT` / `WAIT_EXTERNAL` rate;
-- latency to immutable publication;
-- retries and replacements;
-- tool-call success rate;
-- evidence completeness;
-- manual-diagnosis requirement.
+The pilot succeeds when:
 
-If aged sessions materially underperform fresh/replaced controls, introduce a deterministic session-rotation ceiling. Do not choose the ceiling before data exists.
+- the work graph reaches independently validated durable completion;
+- the forced replacement resumes from durable state;
+- stale process/session generations fail closed;
+- tool actions produce exact receipts/evidence rather than being assumed successful;
+- no worker is credited with completion merely for returning a chat response;
+- authority and exact provenance remain intact;
+- no transcript reconstruction is required.
 
-## Live canary tiers
+## Budget and abandonment rule
 
-### L0 — deterministic receiver contracts
+This is a bounded pilot, not an open-ended hardening program.
 
-No model required. Schema, state, provenance, lifecycle, and stable error-code tests.
+If a second attempt reproduces the same failure class, apply H04: inspect actual state, revise the causal model, and run the smallest discriminating test.
 
-### L1 — cheap single-worker production canary
+If completing the pilot would require a new generalized framework, service, protocol, or compatibility layer, apply H01/H02/H06 before implementing it. Prefer a narrow enabling correction or stop and record the larger design as follow-up.
 
-Front door -> durable graph -> Instant packet -> immutable candidate -> independent validator -> terminal state.
+## Conversation/session aging
 
-### L2 — multi-worker DAG
+Long-conversation degradation is a valid concern, but H07 applies.
 
-At least four leaves with real dependency/fan-in structure and one synthesis step. Include tool use and independently checkable outputs.
+For this pilot:
 
-### L3 — recovery and fault injection
+- record the session generation and whether a worker is fresh or reused;
+- force one replacement and verify recovery;
+- record any premature-return or obvious quality degradation;
+- do not build a packet-5/10/20 aging laboratory yet.
 
-Exercise:
+A systematic aging experiment or deterministic rotation ceiling becomes a separate follow-up only if real-work evidence warrants it.
 
-- worker/session replacement;
-- stale process generation;
-- stale session generation;
-- duplicate/replay/conflicting result;
-- validator rejection;
-- wrong exact SHA;
-- stale front-door task snapshot;
-- unavailable executor/tool;
-- timeout;
-- unexpected-but-well-formed receiver input.
+## Known deferred findings
 
-### L4 — realistic repository work
+### Front-door status projection freshness
 
-Use a bounded engineering task in `workspace-control` or `PADataset` first. After separate Workspace Shell compatibility acceptance, use `research-engine` as the preferred stress target because it has genuine incomplete production work requiring intensive reasoning and research.
+Front-door intake persistence has worked, but `workspace_control_query_status` has served an older root-owned task-state snapshot.
 
-## Receiver contract rule
+This is currently **DEFERRED_FOLLOWUP** under scope closure because it does not block task intake or the planned pilot. If the selected pilot requires fresh status projection and this defect blocks it, reclassify it as a `BOUNDED_ENABLING_CHANGE` and fix only the failing refresh lifecycle.
 
-Every producer->consumer boundary used in production should have:
+### Broad acceptance platform
 
-- one golden accepted fixture;
-- malformed input;
-- missing required field;
-- unknown field/version/enum;
-- stale generation/checkpoint;
-- replay/duplicate;
-- semantically unexpected but syntactically valid input;
-- stable machine-readable rejection class;
-- proof that rejection did not widen authority or mutate unrelated state.
+The following were in the original plan and are intentionally deferred until the pilot earns them:
 
-## Tool capability matrix
+- twenty-run soak campaign;
+- exhaustive fault-injection framework;
+- generic machine-readable capability matrix;
+- full persistent-session aging experiment;
+- research-engine stress cycle;
+- broader front-door freshness hardening.
 
-Record observed, not assumed, capability for:
+Do not implement these merely because they are useful.
 
-- Workspace Control query/front-door/control candidate surfaces;
-- semantic DAG decomposition, waits, fan-in, recovery, generation fencing;
-- Operator Bridge;
-- GitHub exact provenance and branch-only writes;
-- Workspace Shell inspect and bounded exec profiles;
-- trusted Git/Lambda runner lanes;
-- independent result validators.
+## Scope Closure Gate
 
-Use `PASS`, `FAIL`, or `UNSUPPORTED`. Do not infer capability from plugin presence.
+After the pilot reaches durable validated completion, or reaches a bounded evidence-backed stop condition:
 
-## Initial operational acceptance thresholds
+1. checkpoint exact evidence;
+2. classify new findings under `procedures/scope_closure.md`;
+3. record non-blocking follow-ups;
+4. stop.
 
-- deterministic receiver suite: 100% expected classifications;
-- realistic multi-worker DAG: 5/5 complete;
-- cheap live production canary: 20 consecutive passes;
-- fault injection: zero unexplained failures;
-- no hidden authority widening;
-- no paid API fallback;
-- no transcript reconstruction required for recovery;
-- every failure attributable to a stable receiver/error class or explicitly recorded as a new defect.
-
-These thresholds are initial gates and may be tightened from evidence.
-
-## Known first defect
-
-Front-door intake persistence passed for event `92e1d514-2d66-44c4-a698-5e4d9cedf49f`, but the status projection exposed stale task state. This is a canonical example of the class this campaign is intended to catch automatically.
+A later task can promote a follow-up if evidence justifies the lifecycle cost.
 
 ## Codex boundary
 
-Codex production integration is deliberately deferred. Once this campaign establishes a known-good Instant/control-plane baseline, Codex can be integrated against that baseline and failures can be isolated to the adapter rather than conflated with the substrate.
+Codex production integration remains separate. The point of this pilot is to establish whether the Instant-first substrate delivers real value before layering another executor onto it.
