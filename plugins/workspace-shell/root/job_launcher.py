@@ -14,6 +14,7 @@ import time
 import uuid
 from pathlib import Path, PurePosixPath
 
+from registry_policy import load_trusted_repository_policy
 from runtime_common import (
     ShellRuntimeError,
     bounded_run,
@@ -173,25 +174,14 @@ def validate_research(argv):
 
 
 def trusted_repository_policy(cfg, target):
-    registry_path = cfg.get("trusted_repository_registry")
-    if not isinstance(registry_path, str) or not registry_path.startswith("/etc/workspace-shell/"):
-        fail("CONFIG_INVALID", "trusted_repository_registry path is not pinned under /etc/workspace-shell")
-    registry = read_json_protected(registry_path)
-    if registry.get("schema_version") != 1 or registry.get("registry_version") != "workspace-shell-trusted-repositories.v1":
-        fail("TARGET_POLICY_INVALID", "trusted repository registry schema mismatch")
-    repositories = registry.get("repositories")
-    if not isinstance(repositories, dict):
-        fail("TARGET_POLICY_INVALID", "trusted repository registry is missing repositories")
-    policy = repositories.get(target)
-    if not isinstance(policy, dict):
-        fail("TARGET_NOT_AUTHORIZED", "launcher target is absent from the trusted repository registry")
-    profiles = policy.get("profiles")
-    if not isinstance(profiles, list) or not profiles or any(not isinstance(item, str) for item in profiles):
-        fail("TARGET_POLICY_INVALID", "trusted repository profile set is invalid")
-    repository = policy.get("repository")
-    if not isinstance(repository, str) or "/" not in repository:
-        fail("TARGET_POLICY_INVALID", "trusted repository identity is invalid")
-    return policy
+    return load_trusted_repository_policy(
+        registry_path=cfg.get("trusted_repository_registry"),
+        target=target,
+        load_json=read_json_protected,
+        fail=fail,
+        invalid_code="TARGET_POLICY_INVALID",
+        missing_code="TARGET_NOT_AUTHORIZED",
+    )
 
 
 def assert_target_profile(target, profile, allowed_profiles=None):
