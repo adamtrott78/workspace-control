@@ -194,23 +194,28 @@
   "artifacts": [
     {
       "path": "plugins/workspace-shell/config/trusted-repositories.v1.json",
-      "state": "IMPLEMENTING",
+      "state": "VALIDATED_RUNTIME_SOURCE",
       "role": "root-owned reviewed repository identity/profile registry",
       "origin": "this task",
       "persistence": "workspace-control Git",
       "regeneration": null,
       "review_requirement": "Exact-head validation and fresh independent authority-sensitive review before install.",
-      "evidence": []
+      "evidence": [
+        "Included in reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df.",
+        "Workspace Control Validation run 47452726113 SUCCESS."
+      ]
     },
     {
       "path": "procedures/workspace_shell_repository_onboarding_v1.md",
-      "state": "PLANNED",
+      "state": "REVIEW_READY",
       "role": "canonical onboarding procedure for future WC-managed repositories",
       "origin": "this task",
       "persistence": "workspace-control Git",
       "regeneration": null,
       "review_requirement": "Keep aligned with installed registry/runtime semantics.",
-      "evidence": []
+      "evidence": [
+        "Documents separate execution/runtime authority, immutable reviewed-runtime-source binding, history-preserving merge, four exact deployment inputs, and symmetric rollback."
+      ]
     }
   ],
   "validation": [
@@ -251,7 +256,7 @@
     "Refresh the existing ChatGPT Workspace Shell app tools because the target MCP schema changed from a fixed enum to a bounded string.",
     "Run fresh-chat research-engine exact-SHA, wrong-SHA recovery, profile isolation, task-target isolation, unregistered-target isolation, and source-identity acceptance."
   ],
-  "next_safe_action": "Update the canonical onboarding procedure to document the separate reviewed-runtime-source authority and history-preserving merge requirement, then run exact-head Workspace Control Validation and request a fresh independent authority-sensitive re-review. Do not merge or deploy before NO_BLOCKING_FINDING.",
+  "next_safe_action": "Run Workspace Control Validation against the final PR head containing only metadata/procedure changes after reviewed-runtime-source bb0687fa310a81ea2427b5869f5cd4c679ad91df, then request a fresh independent authority-sensitive re-review resolving prior disposition 7427824179. Do not merge or deploy before NO_BLOCKING_FINDING.",
   "last_executor": "chatgpt",
   "last_surface": "github+workspace-shell",
   "notes": "2026-12-04 scope decision: fully support workspace-control, PADataset, and research-engine. MTH602-AdamTrott, EAS501-AdamTrott, and CIS560-AdamTrott remain legacy WC-managed repositories unless separately onboarded later.\n\n2026-12-04 implementation validation: registry-driven frontend, launcher, and materializer policy plus research-engine onboarding passed Workspace Control Validation run 47449465761 at implementation candidate a71338896f07954ed5ccc46fa34dad64c72f6aac. Live candidate-pytest independently passed the new onboarding suite (job-460e31bf-e3c0-4227-98e1-f1cd9a62d58e) and corrected dirty-checkout contract (job-1ecb0712-454e-444d-a3b2-968e7040f067). This update only records validation and advances the durable stage; independent authority-sensitive review remains required.\n\n2026-12-05 correction after independent review 7427824179: both blocking findings were repaired. Deployable runtime authority is now separated from task execution authority and frozen at bb0687fa310a81ea2427b5869f5cd4c679ad91df. Workspace Control Validation run 47452726113 succeeded on that exact runtime source. Subsequent task/procedure commits are metadata only and must not be substituted as the runtime source."
