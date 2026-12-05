@@ -249,6 +249,47 @@ sudo test -e /etc/systemd/system/workspace-shell-mcp.service && MCP_UNIT_PREEXIS
 sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
 workspace_shell_capture_service_state "${SERVICES[@]}"
 
+backup_path() {
+  local path="$1"
+  local name
+  if sudo test -e "$path"; then
+    name="$(echo "$path" | sed 's#^/##; s#/#__#g')"
+    sudo cp -a --reflink=auto "$path" "$BACKUP/$name"
+  fi
+}
+
+restore_backup_path() {
+  local path="$1"
+  local name
+  name="$(echo "$path" | sed 's#^/##; s#/#__#g')"
+  if sudo test -e "$BACKUP/$name"; then
+    sudo rm -rf "$path"
+    sudo mkdir -p "$(dirname "$path")"
+    sudo cp -a "$BACKUP/$name" "$path"
+  fi
+}
+
+restore_reviewed_runtime_assets() {
+  local registry_path="$1"
+  local candidate_unit="$2"
+  local launcher_unit="$3"
+  local mcp_unit="$4"
+  local registry_preexisting="$5"
+  local candidate_preexisting="$6"
+  local launcher_preexisting="$7"
+  local mcp_preexisting="$8"
+
+  restore_backup_path "$registry_path"
+  restore_backup_path "$candidate_unit"
+  restore_backup_path "$launcher_unit"
+  restore_backup_path "$mcp_unit"
+
+  [[ "$registry_preexisting" == "1" ]] || sudo rm -f "$registry_path"
+  [[ "$candidate_preexisting" == "1" ]] || sudo rm -f "$candidate_unit"
+  [[ "$launcher_preexisting" == "1" ]] || sudo rm -f "$launcher_unit"
+  [[ "$mcp_preexisting" == "1" ]] || sudo rm -f "$mcp_unit"
+}
+
 for p in \
   "$AUTHORITY_ROOT" \
   /srv/workspace-shell/workspace-control \
@@ -263,10 +304,7 @@ for p in \
   /etc/systemd/system/workspace-shell-job-launcher.service \
   /etc/systemd/system/workspace-shell-mcp.service \
   /etc/workspace-shell/broker-verifier.json; do
-  if sudo test -e "$p"; then
-    name="$(echo "$p" | sed 's#^/##; s#/#__#g')"
-    sudo cp -a --reflink=auto "$p" "$BACKUP/$name"
-  fi
+  backup_path "$p"
 done
 
 EVIDENCE_MOUNT_CREATED=0
@@ -291,38 +329,28 @@ rollback() {
     sudo umount "$EVIDENCE_MOUNT" >/dev/null 2>&1 || true
   fi
 
-  restore() {
-    local path="$1"
-    local name
-    name="$(echo "$path" | sed 's#^/##; s#/#__#g')"
-    if sudo test -e "$BACKUP/$name"; then
-      sudo rm -rf "$path"
-      sudo mkdir -p "$(dirname "$path")"
-      sudo cp -a "$BACKUP/$name" "$path"
-    fi
-  }
-
-  restore "$AUTHORITY_ROOT"
-  restore /srv/workspace-shell/workspace-control
-  restore /srv/workspace-shell/PADataset
-  restore /opt/workspace-shell/runtime/plugins/workspace-shell
-  restore /etc/workspace-shell/profiles.v1.json
-  restore /etc/workspace-shell/trusted-repositories.v1.json
-  restore /etc/workspace-shell/candidate-materializer.json
-  restore /etc/workspace-shell/frontend.json
-  restore /etc/workspace-shell/job-launcher.json
-  restore /etc/systemd/system/workspace-shell-candidate-materializer.service
-  restore /etc/systemd/system/workspace-shell-job-launcher.service
-  restore /etc/systemd/system/workspace-shell-mcp.service
+  restore_backup_path "$AUTHORITY_ROOT"
+  restore_backup_path /srv/workspace-shell/workspace-control
+  restore_backup_path /srv/workspace-shell/PADataset
+  restore_backup_path /opt/workspace-shell/runtime/plugins/workspace-shell
+  restore_backup_path /etc/workspace-shell/profiles.v1.json
+  restore_backup_path /etc/workspace-shell/candidate-materializer.json
+  restore_backup_path /etc/workspace-shell/frontend.json
+  restore_backup_path /etc/workspace-shell/job-launcher.json
+  restore_reviewed_runtime_assets \
+    /etc/workspace-shell/trusted-repositories.v1.json \
+    /etc/systemd/system/workspace-shell-candidate-materializer.service \
+    /etc/systemd/system/workspace-shell-job-launcher.service \
+    /etc/systemd/system/workspace-shell-mcp.service \
+    "$TRUSTED_REPOSITORY_REGISTRY_PREEXISTING" \
+    "$CANDIDATE_UNIT_PREEXISTING" \
+    "$JOB_LAUNCHER_UNIT_PREEXISTING" \
+    "$MCP_UNIT_PREEXISTING"
   [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
-  [[ "$TRUSTED_REPOSITORY_REGISTRY_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/trusted-repositories.v1.json
-  [[ "$CANDIDATE_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-candidate-materializer.service
-  [[ "$JOB_LAUNCHER_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-job-launcher.service
-  [[ "$MCP_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-mcp.service
   if [[ "$CANDIDATE_STORE_PREEXISTING" != "1" ]]; then
     sudo rmdir /var/lib/workspace-shell/candidates >/dev/null 2>&1 || true
   fi
-  restore /etc/workspace-shell/broker-verifier.json
+  restore_backup_path /etc/workspace-shell/broker-verifier.json
 
   # Services remain quiesced unless the restored unit substrate is accepted by
   # systemd. A reload failure must not be followed by service restart.
