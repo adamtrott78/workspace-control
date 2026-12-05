@@ -6,6 +6,7 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 EXPECTED_AUTHORITY_SHA="${1:-}"
 EXPECTED_EXEC_SHA="${2:-}"
 EXPECTED_PAD_EXEC_SHA="${3:-17e1147614f27702e43565089d618182ff71c5af}"
+EXPECTED_RUNTIME_SHA="${4:-}"
 PAD_EVIDENCE_ROOT="${PADATASET_CHECKOUT:-$HOME/adamArchives/Adam/varMax/PADataset}"
 PAD_EXEC_REPO_URL="https://github.com/adamtrott78/PADataset.git"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -20,9 +21,10 @@ SERVICE_STATE_LIB="$ROOT/plugins/workspace-shell/install/service_state_v1.sh"
 # shellcheck source=service_state_v1.sh
 source "$SERVICE_STATE_LIB"
 
-[[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> [expected-padataset-execution-sha]"
+[[ "$EXPECTED_AUTHORITY_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "usage: bash upgrade_multirepo_padataset_v1.sh <expected-authority-sha> <expected-workspace-control-exec-sha> <expected-padataset-execution-sha> <expected-reviewed-runtime-sha>"
 [[ "$EXPECTED_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected workspace-control execution SHA must be full lowercase SHA"
 [[ "$EXPECTED_PAD_EXEC_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected PADataset execution SHA must be full lowercase SHA"
+[[ "$EXPECTED_RUNTIME_SHA" =~ ^[0-9a-f]{40}$ ]] || fail "expected reviewed runtime SHA must be full lowercase SHA"
 [[ -d "$ROOT/.git" || -f "$ROOT/.git" ]] || fail "upgrade script must run from a workspace-control Git checkout"
 [[ -d "$PAD_EVIDENCE_ROOT/.git" || -f "$PAD_EVIDENCE_ROOT/.git" ]] || fail "historical PADataset checkout not found at $PAD_EVIDENCE_ROOT"
 command -v mountpoint >/dev/null || fail "mountpoint is required"
@@ -45,7 +47,7 @@ PY
 )"
 [[ "$LIVE_AUTHORITY_ROOT" == "$AUTHORITY_ROOT" ]] || fail "live frontend authority_root $LIVE_AUTHORITY_ROOT != expected independent authority root $AUTHORITY_ROOT"
 
-python3 - "$ROOT" "$EXPECTED_EXEC_SHA" "$EXPECTED_PAD_EXEC_SHA" <<'PY'
+python3 - "$ROOT" "$EXPECTED_EXEC_SHA" "$EXPECTED_PAD_EXEC_SHA" "$EXPECTED_RUNTIME_SHA" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -53,6 +55,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 expected_exec = sys.argv[2]
 expected_pad = sys.argv[3]
+expected_runtime = sys.argv[4]
 
 def load(task_id):
     path = root / "tasks" / "active" / f"{task_id}.json"
@@ -73,13 +76,22 @@ def checkpoint(task, repository):
 
 shell = load("workspace-shell-multirepo-research-v1")
 research = load("mth602-final-multisurrogate-dqnguard-v1")
+onboarding = load("workspace-shell-trusted-repository-onboarding-v1")
 if checkpoint(shell, "workspace-control") != expected_exec:
     raise SystemExit("workspace-shell task does not bind expected workspace-control execution SHA")
 if checkpoint(shell, "PADataset") != expected_pad:
     raise SystemExit("workspace-shell task does not bind expected PADataset execution SHA")
 if checkpoint(research, "PADataset") != expected_pad:
     raise SystemExit("MTH602 task does not bind expected PADataset execution SHA")
+runtime_bindings = [
+    entry.get("identity")
+    for entry in onboarding.get("checkpoints", [])
+    if entry.get("id") == "reviewed-runtime-source" and entry.get("kind") == "git_commit"
+]
+if runtime_bindings != [expected_runtime]:
+    raise SystemExit("onboarding task does not bind exact reviewed runtime source SHA")
 print("DURABLE_TASK_BINDINGS=PASS")
+print("REVIEWED_RUNTIME_BINDING=PASS")
 PY
 
 EVIDENCE_BRANCH="$(git -C "$PAD_EVIDENCE_ROOT" branch --show-current)"
@@ -127,10 +139,11 @@ if sudo mountpoint -q "$EVIDENCE_MOUNT"; then
 fi
 
 WC_FETCH="$(mktemp -d /tmp/workspace-control-exec.XXXXXX)"
+RUNTIME_FETCH="$(mktemp -d /tmp/workspace-control-runtime.XXXXXX)"
 PAD_FETCH="$(mktemp -d /tmp/padataset-exec.XXXXXX)"
 CONFIG_STAGE=""
 cleanup_tmp() {
-  rm -rf "$WC_FETCH" "$PAD_FETCH" >/dev/null 2>&1 || true
+  rm -rf "$WC_FETCH" "$RUNTIME_FETCH" "$PAD_FETCH" >/dev/null 2>&1 || true
   if [[ -n "${CONFIG_STAGE:-}" ]]; then
     sudo rm -rf -- "$CONFIG_STAGE" >/dev/null 2>&1 || true
   fi
@@ -216,6 +229,14 @@ git -C "$WC_FETCH" remote remove origin >/dev/null 2>&1 || true
 [[ "$(git -C "$WC_FETCH" rev-parse HEAD)" == "$EXPECTED_EXEC_SHA" ]] || fail "workspace-control execution checkout SHA mismatch"
 [[ -z "$(git -C "$WC_FETCH" status --porcelain=v1 --untracked-files=normal)" ]] || fail "workspace-control execution checkout unexpectedly dirty"
 
+echo "Materializing reviewed Workspace Shell runtime source at exact SHA $EXPECTED_RUNTIME_SHA"
+git clone --no-checkout "$ROOT" "$RUNTIME_FETCH"
+git -C "$RUNTIME_FETCH" checkout --detach "$EXPECTED_RUNTIME_SHA"
+git -C "$RUNTIME_FETCH" remote remove origin >/dev/null 2>&1 || true
+[[ "$(git -C "$RUNTIME_FETCH" rev-parse HEAD)" == "$EXPECTED_RUNTIME_SHA" ]] || fail "reviewed runtime checkout SHA mismatch"
+[[ -z "$(git -C "$RUNTIME_FETCH" status --porcelain=v1 --untracked-files=normal)" ]] || fail "reviewed runtime checkout unexpectedly dirty"
+[[ -f "$RUNTIME_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" ]] || fail "reviewed runtime source lacks trusted repository registry"
+
 echo "Materializing clean PADataset execution source at exact SHA $EXPECTED_PAD_EXEC_SHA"
 git clone --filter=blob:none --no-checkout "$PAD_EXEC_REPO_URL" "$PAD_FETCH"
 git -C "$PAD_FETCH" checkout --detach "$EXPECTED_PAD_EXEC_SHA"
@@ -257,11 +278,15 @@ sudo mkdir -p "$BACKUP"
 sudo chmod 0700 "$BACKUP"
 CANDIDATE_CONFIG_PREEXISTING=0
 CANDIDATE_UNIT_PREEXISTING=0
+JOB_LAUNCHER_UNIT_PREEXISTING=0
+MCP_UNIT_PREEXISTING=0
 CANDIDATE_STORE_PREEXISTING=0
 TRUSTED_REPOSITORY_REGISTRY_PREEXISTING=0
 sudo test -e /etc/workspace-shell/candidate-materializer.json && CANDIDATE_CONFIG_PREEXISTING=1 || true
 sudo test -e /etc/workspace-shell/trusted-repositories.v1.json && TRUSTED_REPOSITORY_REGISTRY_PREEXISTING=1 || true
 sudo test -e /etc/systemd/system/workspace-shell-candidate-materializer.service && CANDIDATE_UNIT_PREEXISTING=1 || true
+sudo test -e /etc/systemd/system/workspace-shell-job-launcher.service && JOB_LAUNCHER_UNIT_PREEXISTING=1 || true
+sudo test -e /etc/systemd/system/workspace-shell-mcp.service && MCP_UNIT_PREEXISTING=1 || true
 sudo test -d /var/lib/workspace-shell/candidates && CANDIDATE_STORE_PREEXISTING=1 || true
 workspace_shell_capture_service_state "${SERVICES[@]}"
 
@@ -326,9 +351,13 @@ rollback() {
   restore /etc/workspace-shell/frontend.json
   restore /etc/workspace-shell/job-launcher.json
   restore /etc/systemd/system/workspace-shell-candidate-materializer.service
+  restore /etc/systemd/system/workspace-shell-job-launcher.service
+  restore /etc/systemd/system/workspace-shell-mcp.service
   [[ "$CANDIDATE_CONFIG_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/candidate-materializer.json
   [[ "$TRUSTED_REPOSITORY_REGISTRY_PREEXISTING" == "1" ]] || sudo rm -f /etc/workspace-shell/trusted-repositories.v1.json
   [[ "$CANDIDATE_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-candidate-materializer.service
+  [[ "$JOB_LAUNCHER_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-job-launcher.service
+  [[ "$MCP_UNIT_PREEXISTING" == "1" ]] || sudo rm -f /etc/systemd/system/workspace-shell-mcp.service
   if [[ "$CANDIDATE_STORE_PREEXISTING" != "1" ]]; then
     sudo rmdir /var/lib/workspace-shell/candidates >/dev/null 2>&1 || true
   fi
@@ -405,7 +434,7 @@ done
 
 sudo rm -rf "$RUNTIME_PLUGIN"
 sudo mkdir -p /opt/workspace-shell/runtime/plugins
-sudo cp -a "$WC_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"
+sudo cp -a "$RUNTIME_FETCH/plugins/workspace-shell" "$RUNTIME_PLUGIN"
 sudo cp -a "$BACKUP_NODE_MODULES" "$RUNTIME_PLUGIN/node_modules"
 sudo chown -R root:root "$RUNTIME_PLUGIN"
 sudo chmod -R go-w "$RUNTIME_PLUGIN"
@@ -420,12 +449,18 @@ sudo chmod -R go-w "$RUNTIME_PLUGIN"
 )
 echo "RUNTIME_NODE_DEPENDENCIES=PASS"
 
-sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
-sudo install -o root -g root -m 0644 "$WC_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json
+sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/config/profiles.v1.json" /etc/workspace-shell/profiles.v1.json
+sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/config/trusted-repositories.v1.json" /etc/workspace-shell/trusted-repositories.v1.json
 sudo install -d -o root -g workspace-shell-exec -m 0710 /var/lib/workspace-shell/candidates
 sudo install -d -o root -g root -m 0700 /etc/workspace-shell/candidate-sources
 install_candidate_materializer_config
-sudo install -o root -g root -m 0644   "$WC_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in"   /etc/systemd/system/workspace-shell-candidate-materializer.service
+sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/install/workspace-shell-candidate-materializer.service.in" /etc/systemd/system/workspace-shell-candidate-materializer.service
+sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/install/workspace-shell-job-launcher.service.in" /etc/systemd/system/workspace-shell-job-launcher.service
+sudo install -o root -g root -m 0644 "$RUNTIME_FETCH/plugins/workspace-shell/install/workspace-shell-mcp.service.in" /etc/systemd/system/workspace-shell-mcp.service
+
+if [[ "${WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL:-0}" == "1" ]]; then
+  fail "injected post-runtime-install failure"
+fi
 
 sudo python3 - <<'PY'
 import json
@@ -528,11 +563,10 @@ if names != expected:
     raise SystemExit(f"MCP tools/list names mismatch: {sorted(names)}")
 exec_tool=next(t for t in result["tools"] if t.get("name")=="workspace_shell_exec")
 schema=exec_tool.get("inputSchema", {})
-target=((schema.get("properties") or {}).get("target") or {}).get("enum") or []
+target=((schema.get("properties") or {}).get("target") or {})
 profile=((schema.get("properties") or {}).get("profile") or {}).get("enum") or []
-for value in ("workspace-control","PADataset"):
-    if value not in target:
-        raise SystemExit(f"workspace_shell_exec target missing {value}")
+if target.get("type") != "string" or target.get("minLength") != 2 or target.get("maxLength") != 100:
+    raise SystemExit(f"workspace_shell_exec target schema is not registry-driven bounded string: {target}")
 for value in ("file-list","file-read","file-hash","research-bounded"):
     if value not in profile:
         raise SystemExit(f"workspace_shell_exec profile missing {value}")
