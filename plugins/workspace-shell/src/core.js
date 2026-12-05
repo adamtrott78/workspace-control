@@ -22,6 +22,82 @@ export function fail(code, message) {
   throw new ShellPolicyError(code, message);
 }
 
+export const TRUSTED_REPOSITORY_REGISTRY_PATH = "/etc/workspace-shell/trusted-repositories.v1.json";
+export const TRUSTED_REPOSITORY_REGISTRY_VERSION = "workspace-shell-trusted-repositories.v1";
+export const TRUSTED_REPOSITORY_KNOWN_PROFILES = Object.freeze([
+  "git-read",
+  "pytest-bounded",
+  "candidate-pytest",
+  "validation-bounded",
+  "file-list",
+  "file-read",
+  "file-hash",
+  "research-bounded",
+]);
+
+export function validateTrustedRepositoryRegistry(registry) {
+  if (!registry || typeof registry !== "object" || Array.isArray(registry)) {
+    fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", "trusted repository registry must be an object");
+  }
+  if (
+    registry.schema_version !== 1 ||
+    registry.registry_version !== TRUSTED_REPOSITORY_REGISTRY_VERSION
+  ) {
+    fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", "trusted repository registry schema mismatch");
+  }
+  if (
+    !registry.repositories ||
+    typeof registry.repositories !== "object" ||
+    Array.isArray(registry.repositories)
+  ) {
+    fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", "trusted repository registry is missing repositories");
+  }
+  const knownProfiles = new Set(TRUSTED_REPOSITORY_KNOWN_PROFILES);
+  for (const [target, entry] of Object.entries(registry.repositories)) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,99}$/.test(target)) {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid trusted repository target ${target}`);
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid trusted repository entry ${target}`);
+    }
+    if (
+      typeof entry.repository !== "string" ||
+      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(entry.repository)
+    ) {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid repository identity for ${target}`);
+    }
+    if (entry.transport !== "public_https") {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `unsupported repository transport for ${target}`);
+    }
+    if (entry.url !== `https://github.com/${entry.repository}.git`) {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `repository URL mismatch for ${target}`);
+    }
+    if (
+      !Array.isArray(entry.profiles) ||
+      entry.profiles.length < 1 ||
+      entry.profiles.some((profile) => typeof profile !== "string") ||
+      new Set(entry.profiles).size !== entry.profiles.length
+    ) {
+      fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `invalid profile set for ${target}`);
+    }
+    for (const profile of entry.profiles) {
+      if (!knownProfiles.has(profile)) {
+        fail("TRUSTED_REPOSITORY_REGISTRY_INVALID", `unknown profile ${profile} for ${target}`);
+      }
+    }
+  }
+  return registry;
+}
+
+export function trustedRepositoryPolicy(registry, target) {
+  validateTrustedRepositoryRegistry(registry);
+  const entry = registry.repositories[target];
+  if (!entry) {
+    fail("TARGET_NOT_AUTHORIZED", "target is absent from the trusted repository registry");
+  }
+  return entry;
+}
+
 export function canonicalize(value) {
   if (value === null) return "null";
   if (value === true) return "true";
