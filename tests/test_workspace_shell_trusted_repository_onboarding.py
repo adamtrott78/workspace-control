@@ -52,11 +52,21 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
             mutator(value)
             fixtures.append(value)
 
+        changed(lambda v: v.__setitem__("schema_version", True))
         changed(lambda v: (
             v["repositories"].__setitem__("bad/target", v["repositories"]["research-engine"]),
             v["repositories"].__delitem__("research-engine"),
         ))
         changed(lambda v: v["repositories"]["research-engine"].__setitem__("repository", "owner/repo/extra"))
+
+        def repository_identity(value, identity):
+            value["repositories"]["research-engine"]["repository"] = identity
+            value["repositories"]["research-engine"]["url"] = f"https://github.com/{identity}.git"
+
+        changed(lambda v: repository_identity(v, "../repo"))
+        changed(lambda v: repository_identity(v, "_owner/repo"))
+        changed(lambda v: repository_identity(v, "owner/.."))
+        changed(lambda v: repository_identity(v, "owner/."))
         changed(lambda v: v["repositories"]["research-engine"].__setitem__("transport", "ssh_deploy_key"))
         changed(lambda v: v["repositories"]["research-engine"].__setitem__("url", "https://github.com/other/repo.git"))
         changed(lambda v: v["repositories"]["research-engine"].__setitem__("profiles", []))
