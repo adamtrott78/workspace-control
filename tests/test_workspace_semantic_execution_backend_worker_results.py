@@ -550,6 +550,7 @@ class WorkerResultJsonTests(unittest.TestCase):
 
     def test_inline_result_payload_hash_mismatch_is_rejected(self):
         payload = json.loads(self._raw().decode("utf-8"))
+        payload.pop("result_payload_ref")
         payload["result_payload"] = {"summary": "tampered"}
         payload["result_payload_sha256"] = "0" * 64
         raw = json.dumps(payload).encode("utf-8")
