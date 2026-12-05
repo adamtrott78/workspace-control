@@ -27,6 +27,7 @@ SRC = ROOT / "semantic-execution" / "src"
 sys.path.insert(0, str(SRC))
 
 from workspace_semantic_execution.adapters import (  # noqa: E402
+    FakeClock,
     ImmutableWorkerResultCandidate,
     PostgresEventLedger,
     PostgresStateStore,
@@ -465,6 +466,7 @@ def run_pilot(
         state_store=PostgresStateStore(postgres_dsn, state_key=state_key),
         event_ledger=PostgresEventLedger(postgres_dsn, state_key=state_key),
         telemetry=RecordingTelemetry(),
+        clock=FakeClock(),
     )
     runtime.initialize(
         DomainKernel.create_graph(
