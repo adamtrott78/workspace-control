@@ -91,7 +91,43 @@ export WORKSPACE_OPERATOR_BRIDGE_PORT="$PILOT_PORT"
 "$PY" -c 'import workspace_semantic_execution.capability_pilot' ||   fail "PILOT_MODULE_IMPORT_FAILED"
 
 if "$PY" -m workspace_semantic_execution.capability_pilot status     >"$TMP/preexisting-status.json" 2>/dev/null; then
-  fail "PILOT_STATE_ALREADY_EXISTS"
+  PILOT_STATUS_PATH="$TMP/preexisting-status.json" "$PY" - <<'PY' || fail "PILOT_EXISTING_STATE_NOT_RESUMABLE"
+import json
+import os
+
+with open(os.environ["PILOT_STATUS_PATH"], "r", encoding="utf-8") as handle:
+    data = json.load(handle)
+
+processes = data.get("processes", {})
+actions = data.get("actions", {})
+worker_results = data.get("worker_results", {})
+
+expected_processes = {
+    "instant-pilot-ar06": ({"READY", "RUNNING"}, 0),
+    "instant-pilot-ar07": ({"READY"}, 0),
+    "instant-pilot-synthesis": ({"READY"}, 0),
+}
+for process_id, (allowed_states, generation) in expected_processes.items():
+    observed = processes.get(process_id, {})
+    if (
+        observed.get("state") not in allowed_states
+        or observed.get("generation") != generation
+    ):
+        raise SystemExit(1)
+
+if worker_results:
+    raise SystemExit(1)
+
+allowed_actions = {
+    "action:instant-pilot-ar06:g0": {"QUEUED"},
+}
+for action_id, status in actions.items():
+    if action_id not in allowed_actions or status not in allowed_actions[action_id]:
+        raise SystemExit(1)
+PY
+  echo "PILOT_DURABLE_STATE_RESUME=PASS"
+else
+  echo "PILOT_DURABLE_STATE_FRESH=PASS"
 fi
 
 curl -fsS   -H "Tailscale-User-Login: ${WORKSPACE_OPERATOR_EXPECTED_TAILSCALE_LOGIN}"   "http://127.0.0.1:8765/operator-bridge/v1/status"   >"$TMP/accepted-backend-status.json" ||   fail "ACCEPTED_BACKEND_NOT_READY"
