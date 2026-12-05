@@ -38,6 +38,7 @@ from .application import (
     PersistentExecutorSessionBroker,
     ProductionSchedulerService,
     RuntimeCoordinator,
+    SemanticPacketCompiler,
     WorkerResultIntakeService,
     initial_executor_profiles,
 )
@@ -704,6 +705,7 @@ def build_service(dsn: str) -> CapabilityPilotService:
     )
 
     raw = os.environ.copy()
+    raw["SEMANTIC_EXECUTION_POSTGRES_DSN"] = dsn
     raw["SEMANTIC_EXECUTION_STATE_KEY"] = STATE_KEY
     config = OperatorBridgeServerConfig.from_env(raw)
     if config.state_key != STATE_KEY:
@@ -740,6 +742,7 @@ def build_service(dsn: str) -> CapabilityPilotService:
     dispatcher = ExecutorDispatchCoordinator(
         runtime=runtime,
         registry=registry,
+        packet_compiler=SemanticPacketCompiler(),
         authority_evaluator=_NoDeterministicAuthorityEvaluator(),
         executor_ports={},
         validators={},
