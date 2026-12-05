@@ -140,6 +140,18 @@ class FirefoxAdapterStageFourStaticTests(unittest.TestCase):
         self.assertIn("c3b8213a83e36da760ec8bec839081af4246f384", text)
         self.assertIn("workspace-operator-dev.ps1", text)
         self.assertIn("-OperatorBridgeUrl $OperatorBridgeUrl", text)
+        self.assertIn(
+            '[string]$OperatorBridgeUrl = "https://gokhan-lambda-vector.tailca6171.ts.net/"',
+            text,
+        )
+        self.assertIn(
+            '$env:WORKSPACE_OPERATOR_BRIDGE_URL',
+            text,
+        )
+        self.assertIn(
+            '$PSBoundParameters.ContainsKey("OperatorBridgeUrl")',
+            text,
+        )
         self.assertIn("/operator-bridge/v1/status", text)
         self.assertIn("WOP_LIVE_ONLINE=PASS", text)
         self.assertIn("WOP_LIVE_ISOLATED_SOURCE_VERIFICATION=PASS", text)
