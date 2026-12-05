@@ -54,11 +54,28 @@ test("trusted repository registry validation is canonical and fail closed", () =
     fn(value);
     malformed.push(value);
   };
+  mutate((v) => { v.schema_version = true; });
   mutate((v) => {
     v.repositories["bad/target"] = v.repositories["research-engine"];
     delete v.repositories["research-engine"];
   });
   mutate((v) => { v.repositories["research-engine"].repository = "owner/repo/extra"; });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "../repo";
+    v.repositories["research-engine"].url = "https://github.com/../repo.git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "_owner/repo";
+    v.repositories["research-engine"].url = "https://github.com/_owner/repo.git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "owner/..";
+    v.repositories["research-engine"].url = "https://github.com/owner/...git";
+  });
+  mutate((v) => {
+    v.repositories["research-engine"].repository = "owner/.";
+    v.repositories["research-engine"].url = "https://github.com/owner/..git";
+  });
   mutate((v) => { v.repositories["research-engine"].transport = "ssh_deploy_key"; });
   mutate((v) => { v.repositories["research-engine"].url = "https://github.com/other/repo.git"; });
   mutate((v) => { v.repositories["research-engine"].profiles = []; });
