@@ -7,7 +7,7 @@
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-dec1-minimum-instant-v0-runtime-activation",
-  "current_stage": "receiver_contract_hardening",
+  "current_stage": "bounded_real_workload_pilot",
   "acceptance_criteria": [
     "The existing premature-return hardening is validated: INCOMPLETE is not a terminal worker-result kind, a plain/no-candidate response does not advance durable process state, and RESULT completes only after independent validation.",
     "Run one bounded real-workload multi-worker pilot using the existing production path, with decomposition/fan-in sufficient to demonstrate collaboration rather than a single packet echo.",
@@ -35,10 +35,10 @@
     {
       "name": "workspace-control",
       "intent": "mutate",
-      "base_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+      "base_sha": "a1b88cde6b0962daba50d37f9a445724cd6147b7",
       "remote": {
-        "branch": "instant-capability-acceptance-v1",
-        "checkpoint_sha": "be243f6b383ac573a6ae9448d3334b8b06489123",
+        "branch": "main",
+        "checkpoint_sha": "a1b88cde6b0962daba50d37f9a445724cd6147b7",
         "verified": true
       },
       "local": null,
@@ -64,7 +64,7 @@
   "stages": [
     {
       "id": "receiver_contract_hardening",
-      "status": "IN_PROGRESS",
+      "status": "VALIDATED",
       "execution_owner": "workspace-control",
       "selected_executor": "chatgpt",
       "selected_surface": "github",
@@ -76,12 +76,23 @@
         "stable worker-result unknown-kind diagnostic",
         "explicit no-INCOMPLETE packet completion contract"
       ],
-      "validation": [],
+      "validation": [
+        {
+          "check": "merged completion-contract hardening",
+          "result": "PASS",
+          "evidence": [
+            "PR #785 merged as a1b88cde6b0962daba50d37f9a445724cd6147b7.",
+            "Workspace Control Validation exact-head run 47453905050 SUCCESS.",
+            "Dec-1 semantic-core exact-head validation SUCCESS.",
+            "First operator-frontend run failed PRODUCTION_REGRESSION_FIREFOX_PROCESS_CHANGED; unchanged exact-head retry succeeded, classifying the first result as environment/process-state flake rather than patch defect."
+          ]
+        }
+      ],
       "resume_condition": "Exact-head deterministic tests and normal PR validation pass."
     },
     {
       "id": "bounded_real_workload_pilot",
-      "status": "PLANNED",
+      "status": "IN_PROGRESS",
       "execution_owner": "workspace-control+operator",
       "selected_executor": null,
       "selected_surface": null,
@@ -172,6 +183,16 @@
         "Merged PR #786 documents H01-H08 and intervention guidance in workspace-control README.md.",
         "The heuristics are advisory; they do not grant authority or create a new enforcement subsystem."
       ]
+    },
+    {
+      "id": "pr785-merged-completion-contract",
+      "kind": "git_commit",
+      "identity": "a1b88cde6b0962daba50d37f9a445724cd6147b7",
+      "required_for_resume": true,
+      "evidence": [
+        "PR #785 merged after exact-head Workspace Control validation and Dec-1 semantic/Operator validation.",
+        "INCOMPLETE is not a terminal candidate kind and compiled packets explicitly require completion or typed non-result disposition."
+      ]
     }
   ],
   "artifacts": [
@@ -210,15 +231,19 @@
       ]
     }
   ],
-  "blockers": [],
-  "remaining_work": [
-    "Accept/merge the narrow premature-return completion-contract hardening.",
-    "Select and run one bounded real-workload multi-worker Instant pilot on an already-authorized repository/tool surface.",
-    "Force exactly one worker/session replacement during that pilot and verify durable recovery/fencing.",
-    "Apply the Scope Closure Gate, record any deferred follow-ups, and stop."
+  "blockers": [
+    "BOUNDED_ENABLING_CHANGE: accepted persistent service is intentionally pinned to state key dec1-instant-v0 and the completed activation graph cannot be recovered into new work; the pilot needs an isolated state/service instance rather than mutating accepted state.",
+    "BOUNDED_ENABLING_CHANGE: WORKER_RESULT_V1 candidate bytes currently carry completion metadata but no substantive immutable result payload that a synthesis worker can consume; add the smallest backward-compatible inline payload transport for the pilot.",
+    "DO_NOT_GENERALIZE: do not redesign the persistent service, create a generic orchestration platform, or add production-scale session-aging/soak infrastructure before the pilot."
   ],
-  "next_safe_action": "Finish review/merge of the narrow receiver-contract hardening, then select one bounded real-workload pilot that uses existing machinery and has independently checkable completion. Do not build broader acceptance infrastructure before that pilot.",
+  "remaining_work": [
+    "Implement and validate the smallest backward-compatible inline immutable worker-result payload needed for leaf-to-synthesis handoff.",
+    "Implement a bounded isolated pilot service/initializer that reuses existing scheduler, Operator Bridge, PostgreSQL, Git candidate intake, and session-generation machinery without altering the accepted dec1-instant-v0 state.",
+    "Run one real PADataset read-only multi-worker audit with one forced worker/session replacement and exact evidence/provenance.",
+    "Apply Scope Closure Gate and stop."
+  ],
+  "next_safe_action": "Create a narrow pilot-enabling branch from main. Add only (1) backward-compatible inline result_payload bytes bound by result_payload_sha256 and immutable candidate source, and (2) an isolated pilot-only service/initializer reusing existing semantic components. Validate deterministically before any live route or root mutation.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted."
+  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted. Pilot feasibility inspection found two bounded enabling gaps: the accepted service is dedicated to the completed activation state key, and candidate RESULT publications have no substantive durable payload available for downstream synthesis. The pilot will address only these two gaps with a backward-compatible inline payload and isolated ephemeral service; no persistent-service redesign."
 }

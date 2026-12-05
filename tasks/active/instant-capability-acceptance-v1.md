@@ -23,8 +23,8 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 ### workspace-control
 
 - Intent: mutate
-- Remote branch: instant-capability-acceptance-v1
-- Remote checkpoint: be243f6b383ac573a6ae9448d3334b8b06489123
+- Remote branch: main
+- Remote checkpoint: a1b88cde6b0962daba50d37f9a445724cd6147b7
 - Remote verified: true
 
 ### PADataset
@@ -33,18 +33,20 @@ Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant worke
 
 ## Next safe action
 
-Finish review/merge of the narrow receiver-contract hardening, then select one bounded real-workload pilot that uses existing machinery and has independently checkable completion. Do not build broader acceptance infrastructure before that pilot.
+Create a narrow pilot-enabling branch from main. Add only (1) backward-compatible inline result_payload bytes bound by result_payload_sha256 and immutable candidate source, and (2) an isolated pilot-only service/initializer reusing existing semantic components. Validate deterministically before any live route or root mutation.
 
 ## Remaining work
 
-- Accept/merge the narrow premature-return completion-contract hardening.
-- Select and run one bounded real-workload multi-worker Instant pilot on an already-authorized repository/tool surface.
-- Force exactly one worker/session replacement during that pilot and verify durable recovery/fencing.
-- Apply the Scope Closure Gate, record any deferred follow-ups, and stop.
+- Implement and validate the smallest backward-compatible inline immutable worker-result payload needed for leaf-to-synthesis handoff.
+- Implement a bounded isolated pilot service/initializer that reuses existing scheduler, Operator Bridge, PostgreSQL, Git candidate intake, and session-generation machinery without altering the accepted dec1-instant-v0 state.
+- Run one real PADataset read-only multi-worker audit with one forced worker/session replacement and exact evidence/provenance.
+- Apply Scope Closure Gate and stop.
 
 ## Blockers / gates
 
-- None.
+- BOUNDED_ENABLING_CHANGE: accepted persistent service is intentionally pinned to state key dec1-instant-v0 and the completed activation graph cannot be recovered into new work; the pilot needs an isolated state/service instance rather than mutating accepted state.
+- BOUNDED_ENABLING_CHANGE: WORKER_RESULT_V1 candidate bytes currently carry completion metadata but no substantive immutable result payload that a synthesis worker can consume; add the smallest backward-compatible inline payload transport for the pilot.
+- DO_NOT_GENERALIZE: do not redesign the persistent service, create a generic orchestration platform, or add production-scale session-aging/soak infrastructure before the pilot.
 
 ## Fresh-chat initialization
 
