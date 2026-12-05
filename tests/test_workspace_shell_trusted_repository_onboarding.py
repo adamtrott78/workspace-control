@@ -1,11 +1,13 @@
 import importlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from unittest.mock import patch
 
@@ -201,82 +203,350 @@ class WorkspaceShellTrustedRepositoryOnboardingTests(unittest.TestCase):
                     "a" * 40,
                 )
 
-    def test_reviewed_runtime_asset_restore_is_behavioral_and_symmetric(self):
-        upgrade = (PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh").read_text()
-        start = upgrade.index("backup_path() {")
-        end = upgrade.index("\n\nfor p in \\", start)
-        functions = upgrade[start:end]
+    def test_production_post_install_injection_runs_exit_trap_and_restores_assets(self):
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            self.skipTest("isolated production rollback fixture runs only on GitHub-hosted CI")
+        if subprocess.run(
+            ["/usr/bin/sudo", "-n", "true"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode != 0:
+            self.skipTest("passwordless sudo is required for isolated system-path fixture")
 
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            backup = root / "backup"
-            backup.mkdir()
-            registry = root / "trusted-repositories.v1.json"
-            candidate = root / "workspace-shell-candidate-materializer.service"
-            launcher = root / "workspace-shell-job-launcher.service"
-            mcp = root / "workspace-shell-mcp.service"
-            paths = [registry, candidate, launcher, mcp]
-            for index, path in enumerate(paths):
-                path.write_text(f"old-{index}\n", encoding="utf-8")
+        upgrade = PLUGIN / "install" / "upgrade_multirepo_padataset_v1.sh"
+        shell_task = json.loads(
+            (ROOT / "tasks" / "active" / "workspace-shell-multirepo-research-v1.json").read_text()
+        )
+        onboarding_task = json.loads(
+            (ROOT / "tasks" / "active" / "workspace-shell-trusted-repository-onboarding-v1.json").read_text()
+        )
 
-            script = root / "restore-probe.sh"
-            script.write_text(textwrap.dedent(f"""
-                #!/usr/bin/env bash
-                set -euo pipefail
-                BACKUP={str(backup)!r}
-                sudo() {{ "$@"; }}
-                {functions}
+        def checkpoint(task, repository):
+            for entry in task["repositories"]:
+                if entry["name"] == repository:
+                    return entry["remote"]["checkpoint_sha"]
+            raise AssertionError(f"missing repository checkpoint: {repository}")
 
-                registry={str(registry)!r}
-                candidate={str(candidate)!r}
-                launcher={str(launcher)!r}
-                mcp={str(mcp)!r}
+        expected_exec = checkpoint(shell_task, "workspace-control")
+        expected_pad = checkpoint(shell_task, "PADataset")
+        runtime = [
+            item["identity"]
+            for item in onboarding_task["checkpoints"]
+            if item.get("id") == "reviewed-runtime-source"
+        ]
+        self.assertEqual(len(runtime), 1)
+        expected_runtime = runtime[0]
+        authority_sha = subprocess.check_output(
+            ["/usr/bin/git", "-C", str(ROOT), "rev-parse", "HEAD"],
+            text=True,
+        ).strip()
 
-                for path in "$registry" "$candidate" "$launcher" "$mcp"; do
-                  backup_path "$path"
-                done
-                printf 'new-registry\n' >"$registry"
-                printf 'new-candidate\n' >"$candidate"
-                printf 'new-launcher\n' >"$launcher"
-                printf 'new-mcp\n' >"$mcp"
-
-                # This models WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL=1:
-                # the reviewed assets have been installed and rollback begins.
-                restore_reviewed_runtime_assets \
-                  "$registry" "$candidate" "$launcher" "$mcp" 1 1 1 1
-
-                grep -qx 'old-0' "$registry"
-                grep -qx 'old-1' "$candidate"
-                grep -qx 'old-2' "$launcher"
-                grep -qx 'old-3' "$mcp"
-
-                rm -f "$registry" "$candidate" "$launcher" "$mcp"
-                printf 'new-registry\n' >"$registry"
-                printf 'new-candidate\n' >"$candidate"
-                printf 'new-launcher\n' >"$launcher"
-                printf 'new-mcp\n' >"$mcp"
-                restore_reviewed_runtime_assets \
-                  "$registry" "$candidate" "$launcher" "$mcp" 0 0 0 0
-                test ! -e "$registry"
-                test ! -e "$candidate"
-                test ! -e "$launcher"
-                test ! -e "$mcp"
-                echo REVIEWED_RUNTIME_ROLLBACK=PASS
-            """), encoding="utf-8")
-            script.chmod(0o755)
-            cp = subprocess.run(
-                ["/usr/bin/bash", str(script)],
-                cwd=ROOT,
+        for sha in (expected_exec, expected_runtime):
+            if subprocess.run(
+                ["/usr/bin/git", "-C", str(ROOT), "cat-file", "-e", f"{sha}^{{commit}}"],
                 check=False,
-                text=True,
-                capture_output=True,
+            ).returncode != 0:
+                subprocess.run(
+                    ["/usr/bin/git", "-C", str(ROOT), "fetch", "--no-tags", "origin", sha],
+                    check=True,
+                    timeout=60,
+                )
+
+        protected = [
+            Path("/etc/workspace-shell"),
+            Path("/srv/workspace-shell"),
+            Path("/opt/workspace-shell"),
+            Path("/var/lib/workspace-shell"),
+            Path("/etc/systemd/system/workspace-shell-candidate-materializer.service"),
+            Path("/etc/systemd/system/workspace-shell-job-launcher.service"),
+            Path("/etc/systemd/system/workspace-shell-mcp.service"),
+        ]
+        for protected_path in protected:
+            exists = subprocess.run(
+                ["/usr/bin/sudo", "-n", "test", "-e", str(protected_path)],
+                check=False,
+            ).returncode == 0
+            self.assertFalse(
+                exists,
+                f"refusing isolated rollback fixture because {protected_path} already exists",
             )
-            self.assertEqual(cp.returncode, 0, cp.stdout + cp.stderr)
-            self.assertIn("REVIEWED_RUNTIME_ROLLBACK=PASS", cp.stdout)
-            self.assertIn(
-                'WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL',
-                upgrade,
+
+        with tempfile.TemporaryDirectory() as td_raw:
+            td = Path(td_raw)
+            pad_source = td / "pad-source"
+            subprocess.run(
+                ["/usr/bin/git", "clone", "--filter=blob:none", "--no-checkout",
+                 "https://github.com/adamtrott78/PADataset.git", str(pad_source)],
+                check=True,
+                timeout=90,
+                stdout=subprocess.DEVNULL,
             )
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(pad_source), "checkout", "--detach", expected_pad],
+                check=True,
+                timeout=90,
+                stdout=subprocess.DEVNULL,
+            )
+            evidence = td / "evidence"
+            subprocess.run(
+                ["/usr/bin/git", "clone", "--no-local", str(pad_source), str(evidence)],
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
+            subprocess.run(
+                ["/usr/bin/git", "-C", str(evidence), "checkout", "--detach", expected_pad],
+                check=True,
+                timeout=60,
+                stdout=subprocess.DEVNULL,
+            )
+
+            backup_paths = []
+            try:
+                for case_index, expected_assets in enumerate(("present", "absent")):
+                    if case_index:
+                        time.sleep(1.1)
+
+                    subprocess.run(
+                        ["/usr/bin/sudo", "-n", "rm", "-rf",
+                         "/etc/workspace-shell", "/srv/workspace-shell",
+                         "/opt/workspace-shell", "/var/lib/workspace-shell"],
+                        check=True,
+                    )
+                    subprocess.run(
+                        ["/usr/bin/sudo", "-n", "rm", "-f",
+                         "/etc/systemd/system/workspace-shell-candidate-materializer.service",
+                         "/etc/systemd/system/workspace-shell-job-launcher.service",
+                         "/etc/systemd/system/workspace-shell-mcp.service"],
+                        check=True,
+                    )
+                    for directory in (
+                        "/etc/workspace-shell/authority",
+                        "/srv/workspace-shell/workspace-control",
+                        "/srv/workspace-shell/PADataset",
+                        "/opt/workspace-shell/runtime/plugins/workspace-shell/node_modules/@modelcontextprotocol/sdk",
+                        "/opt/workspace-shell/runtime/plugins/workspace-shell/node_modules/@modelcontextprotocol/ext-apps",
+                        "/opt/workspace-shell/runtime/plugins/workspace-shell/node_modules/zod",
+                        "/opt/workspace-shell/node/bin",
+                        "/opt/workspace-shell/node/ssl",
+                    ):
+                        subprocess.run(
+                            ["/usr/bin/sudo", "-n", "install", "-d", "-m", "0755", directory],
+                            check=True,
+                        )
+
+                    fixture_files = {
+                        "/etc/workspace-shell/frontend.json": json.dumps({
+                            "authority_root": "/etc/workspace-shell/authority",
+                            "frontend_uid": os.getuid(),
+                            "frontend_gid": os.getgid(),
+                        }) + "\n",
+                        "/etc/workspace-shell/job-launcher.json": json.dumps({
+                            "worker_gid": os.getgid(),
+                        }) + "\n",
+                        "/etc/workspace-shell/candidate-materializer.json": "old-candidate-config\n",
+                        "/etc/workspace-shell/broker-verifier.json": "{}\n",
+                        "/etc/workspace-shell/profiles.v1.json": "old-profiles\n",
+                        "/opt/workspace-shell/runtime/plugins/workspace-shell/original-runtime-marker": "old-runtime\n",
+                        "/opt/workspace-shell/node/ssl/openssl.cnf": "# isolated rollback fixture\n",
+                        "/opt/workspace-shell/node/bin/node": "#!/usr/bin/env bash\nexit 0\n",
+                    }
+                    if expected_assets == "present":
+                        fixture_files.update({
+                            "/etc/workspace-shell/trusted-repositories.v1.json": "old-registry\n",
+                            "/etc/systemd/system/workspace-shell-candidate-materializer.service": "old-candidate-unit\n",
+                            "/etc/systemd/system/workspace-shell-job-launcher.service": "old-launcher-unit\n",
+                            "/etc/systemd/system/workspace-shell-mcp.service": "old-mcp-unit\n",
+                        })
+
+                    for target, content in fixture_files.items():
+                        source = td / ("fixture-" + target.strip("/").replace("/", "__"))
+                        source.write_text(content, encoding="utf-8")
+                        mode = "0755" if target.endswith("/node") else "0644"
+                        subprocess.run(
+                            ["/usr/bin/sudo", "-n", "install", "-o", "root", "-g", "root",
+                             "-m", mode, str(source), target],
+                            check=True,
+                        )
+
+                    subprocess.run(
+                        ["/usr/bin/sudo", "-n", "ln", "-s", str(evidence),
+                         "/srv/workspace-shell/PADataset-evidence"],
+                        check=True,
+                    )
+
+                    systemctl_log = td / f"systemctl-{expected_assets}.log"
+                    reload_marker = td / f"reload-{expected_assets}.marker"
+                    bash_env = td / f"bash-env-{expected_assets}.sh"
+                    bash_env.write_text(textwrap.dedent(f"""
+                        systemctl() {{
+                          local cmd="$1"
+                          shift || true
+                          printf '%s %s\\n' "$cmd" "$*" >>"$WORKSPACE_SHELL_TEST_SYSTEMCTL_LOG"
+                          case "$cmd" in
+                            show)
+                              case " $* " in
+                                *" LoadState "*) printf 'loaded\\n' ;;
+                                *" ActiveState "*) printf 'active\\n' ;;
+                                *" UnitFileState "*) printf 'enabled\\n' ;;
+                                *) return 81 ;;
+                              esac
+                              ;;
+                            daemon-reload)
+                              grep -qx 'old-runtime' /opt/workspace-shell/runtime/plugins/workspace-shell/original-runtime-marker || return 82
+                              grep -qx 'old-profiles' /etc/workspace-shell/profiles.v1.json || return 83
+                              if [[ "$WORKSPACE_SHELL_TEST_EXPECT_ASSETS" == "present" ]]; then
+                                grep -qx 'old-registry' /etc/workspace-shell/trusted-repositories.v1.json || return 84
+                                grep -qx 'old-candidate-unit' /etc/systemd/system/workspace-shell-candidate-materializer.service || return 85
+                                grep -qx 'old-launcher-unit' /etc/systemd/system/workspace-shell-job-launcher.service || return 86
+                                grep -qx 'old-mcp-unit' /etc/systemd/system/workspace-shell-mcp.service || return 87
+                              else
+                                test ! -e /etc/workspace-shell/trusted-repositories.v1.json || return 88
+                                test ! -e /etc/systemd/system/workspace-shell-candidate-materializer.service || return 89
+                                test ! -e /etc/systemd/system/workspace-shell-job-launcher.service || return 90
+                                test ! -e /etc/systemd/system/workspace-shell-mcp.service || return 91
+                              fi
+                              : >"$WORKSPACE_SHELL_TEST_RELOAD_MARKER"
+                              ;;
+                            enable|start)
+                              test -e "$WORKSPACE_SHELL_TEST_RELOAD_MARKER" || return 92
+                              ;;
+                            disable|stop|is-active)
+                              ;;
+                            *)
+                              return 93
+                              ;;
+                          esac
+                        }}
+
+                        mountpoint() {{
+                          if [[ "$1" == "-q" && "$2" == "/srv/workspace-shell/PADataset-evidence" ]]; then
+                            return 0
+                          fi
+                          command mountpoint "$@"
+                        }}
+
+                        findmnt() {{
+                          if [[ " $* " == *" OPTIONS "* && " $* " == *" /srv/workspace-shell/PADataset-evidence "* ]]; then
+                            printf 'ro,nosuid,nodev,noexec\\n'
+                            return 0
+                          fi
+                          command findmnt "$@"
+                        }}
+
+                        sudo() {{
+                          if [[ "$1" == "-u" ]]; then
+                            shift 2
+                            "$@"
+                            return
+                          fi
+                          case "$1" in
+                            systemctl|mountpoint|findmnt)
+                              local cmd="$1"
+                              shift
+                              "$cmd" "$@"
+                              return
+                              ;;
+                          esac
+                          command /usr/bin/sudo -n "$@"
+                        }}
+                    """), encoding="utf-8")
+
+                    env = os.environ.copy()
+                    env.update({
+                        "BASH_ENV": str(bash_env),
+                        "PADATASET_CHECKOUT": str(evidence),
+                        "PADATASET_EXEC_REPO_URL": str(pad_source),
+                        "WORKSPACE_SHELL_TEST_FAIL_AFTER_RUNTIME_INSTALL": "1",
+                        "WORKSPACE_SHELL_TEST_SYSTEMCTL_LOG": str(systemctl_log),
+                        "WORKSPACE_SHELL_TEST_RELOAD_MARKER": str(reload_marker),
+                        "WORKSPACE_SHELL_TEST_EXPECT_ASSETS": expected_assets,
+                    })
+                    cp = subprocess.run(
+                        [
+                            "/usr/bin/bash", str(upgrade),
+                            authority_sha, expected_exec, expected_pad, expected_runtime,
+                        ],
+                        cwd=ROOT,
+                        env=env,
+                        check=False,
+                        text=True,
+                        capture_output=True,
+                        timeout=120,
+                    )
+                    self.assertNotEqual(cp.returncode, 0, cp.stdout + cp.stderr)
+                    self.assertIn("injected post-runtime-install failure", cp.stderr)
+                    self.assertIn("Upgrade failed; attempting rollback from ", cp.stderr)
+                    backup_line = next(
+                        line for line in cp.stderr.splitlines()
+                        if line.startswith("Upgrade failed; attempting rollback from ")
+                    )
+                    backup_paths.append(backup_line.rsplit(" ", 1)[1])
+                    self.assertTrue(reload_marker.exists(), cp.stdout + cp.stderr)
+
+                    log_lines = systemctl_log.read_text(encoding="utf-8").splitlines()
+                    reload_index = log_lines.index("daemon-reload ")
+                    restart_indices = [
+                        index for index, line in enumerate(log_lines)
+                        if line.startswith("start ") or line.startswith("enable ")
+                    ]
+                    self.assertTrue(restart_indices, log_lines)
+                    self.assertTrue(all(index > reload_index for index in restart_indices), log_lines)
+
+                    self.assertEqual(
+                        subprocess.check_output(
+                            ["/usr/bin/sudo", "-n", "cat",
+                             "/opt/workspace-shell/runtime/plugins/workspace-shell/original-runtime-marker"],
+                            text=True,
+                        ),
+                        "old-runtime\n",
+                    )
+                    if expected_assets == "present":
+                        for target, expected in (
+                            ("/etc/workspace-shell/trusted-repositories.v1.json", "old-registry\n"),
+                            ("/etc/systemd/system/workspace-shell-candidate-materializer.service", "old-candidate-unit\n"),
+                            ("/etc/systemd/system/workspace-shell-job-launcher.service", "old-launcher-unit\n"),
+                            ("/etc/systemd/system/workspace-shell-mcp.service", "old-mcp-unit\n"),
+                        ):
+                            self.assertEqual(
+                                subprocess.check_output(
+                                    ["/usr/bin/sudo", "-n", "cat", target],
+                                    text=True,
+                                ),
+                                expected,
+                            )
+                    else:
+                        for target in (
+                            "/etc/workspace-shell/trusted-repositories.v1.json",
+                            "/etc/systemd/system/workspace-shell-candidate-materializer.service",
+                            "/etc/systemd/system/workspace-shell-job-launcher.service",
+                            "/etc/systemd/system/workspace-shell-mcp.service",
+                        ):
+                            self.assertNotEqual(
+                                subprocess.run(
+                                    ["/usr/bin/sudo", "-n", "test", "-e", target],
+                                    check=False,
+                                ).returncode,
+                                0,
+                                target,
+                            )
+
+                self.assertEqual(len(set(backup_paths)), 2, backup_paths)
+            finally:
+                subprocess.run(
+                    ["/usr/bin/sudo", "-n", "rm", "-rf",
+                     "/etc/workspace-shell", "/srv/workspace-shell",
+                     "/opt/workspace-shell", "/var/lib/workspace-shell"],
+                    check=False,
+                )
+                subprocess.run(
+                    ["/usr/bin/sudo", "-n", "rm", "-f",
+                     "/etc/systemd/system/workspace-shell-candidate-materializer.service",
+                     "/etc/systemd/system/workspace-shell-job-launcher.service",
+                     "/etc/systemd/system/workspace-shell-mcp.service"],
+                    check=False,
+                )
 
     def test_registry_is_explicit_and_research_engine_is_least_privilege(self):
         self.assertEqual(self.registry["schema_version"], 1)
