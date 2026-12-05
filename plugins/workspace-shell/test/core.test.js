@@ -310,6 +310,28 @@ test("registry-aware task authorization admits research-engine without widening 
     authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
   });
   assert.equal(accepted.repository.name, "research-engine");
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "research-engine",
+      expectedSha: "d".repeat(40),
+      trustedTargets,
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
+    new RegExp(`TASK_SHA_MISMATCH.*authorized_checkpoint_sha=${"c".repeat(40)}`),
+  );
+  assert.throws(
+    () => authorizeTaskExecution({
+      authorityRoot: root,
+      taskId: "task-registry",
+      target: "workspace-control",
+      expectedSha: "c".repeat(40),
+      trustedTargets,
+      authorityOwnerUid: typeof process.getuid === "function" ? process.getuid() : null,
+    }),
+    /TASK_TARGET_DENIED/,
+  );
   assert.doesNotThrow(() => assertTargetProfile(
     "research-engine",
     "file-read",
