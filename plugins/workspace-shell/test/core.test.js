@@ -39,6 +39,12 @@ test("trusted repository registry validation is canonical and fail closed", () =
     },
   };
   assert.deepEqual(validateTrustedRepositoryRegistry(valid), valid);
+  for (const literal of ["1.0", "1e0"]) {
+    const equivalent = JSON.parse(JSON.stringify(valid));
+    equivalent.schema_version = JSON.parse(literal);
+    assert.equal(equivalent.schema_version, 1);
+    assert.deepEqual(validateTrustedRepositoryRegistry(equivalent), equivalent);
+  }
   assert.equal(
     trustedRepositoryPolicy(valid, "research-engine").repository,
     "adamtrott78/research-engine",
