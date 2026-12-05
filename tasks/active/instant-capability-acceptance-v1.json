@@ -3,35 +3,33 @@
   "task_id": "instant-capability-acceptance-v1",
   "title": "Instant capability, reliability, and receiver-contract acceptance v1",
   "status": "IN_PROGRESS",
-  "goal": "Prove ordinary ChatGPT Instant workers can reliably perform realistic multi-step Workspace work through durable semantic execution, Workspace Control, Workspace Shell, GitHub/Lambda runner lanes, and independent validation; convert recurrent integration failures into cheap deterministic regressions before Codex production integration.",
+  "goal": "Prove, with one bounded real-workload pilot, that ordinary ChatGPT Instant workers can collaborate through the existing durable semantic-execution system and important existing tool surfaces without transcript reconstruction or premature completion; preserve exact authority/provenance and stop after the pilot unless evidence justifies a separate expansion.",
   "execution_topology": "remote_only",
   "workflow": null,
   "parent_execution_owner": "workspace-dec1-minimum-instant-v0-runtime-activation",
   "current_stage": "receiver_contract_hardening",
   "acceptance_criteria": [
-    "Premature worker return cannot produce durable completion: INCOMPLETE is not a terminal worker-result kind, a plain/no-candidate response does not advance durable process state, and RESULT completes only after independent validation.",
-    "Compiled Instant packets explicitly require continued work until the objective and next safe boundary are satisfied or one typed non-result disposition is published: TOO_LARGE, INTRINSICALLY_DIFFICULT, or WAIT_EXTERNAL.",
-    "At least five of five realistic multi-worker Instant DAG canaries complete with decomposition, dependencies, fan-in synthesis, independent validation, and no transcript reconstruction.",
-    "At least one live canary intentionally replaces an Instant worker/session and resumes from durable packet state while stale process/session generations fail closed.",
-    "Persistent-session aging is measured against fresh/replaced controls at increasing acknowledged-packet counts; if degradation is measured, an explicit deterministic rotation policy is adopted.",
-    "Front-door candidate persistence and task-status projection freshness are tested separately; stale projections are detected automatically and never silently treated as current state.",
-    "Instant workers prove currently authorized Workspace Shell capability on workspace-control and PADataset, including wrong-SHA fail-closed recovery, exact-SHA retry, source_dirty=false, and bounded read/test/validation profiles.",
-    "Instant workers prove harmless trusted Git/Lambda runner canaries on already-authorized lanes and capture terminal execution and cleanup receipts.",
-    "A machine-readable capability matrix records observed PASS, FAIL, or UNSUPPORTED for each important tool/receiver surface.",
-    "Fault injection covers malformed or unknown worker results, missing fields, stale generations, wrong SHA, replay/conflict, validator rejection, stale task snapshot, unavailable executor, timeout, and unexpected-but-well-formed receiver input with stable error classes.",
-    "Twenty consecutive cheap production canaries pass with no unexplained manual diagnosis and the complete fault matrix returns the expected classification.",
-    "No Codex production integration, paid API fallback, or Workspace Shell repository-authority widening occurs during this campaign."
+    "The existing premature-return hardening is validated: INCOMPLETE is not a terminal worker-result kind, a plain/no-candidate response does not advance durable process state, and RESULT completes only after independent validation.",
+    "Run one bounded real-workload multi-worker pilot using the existing production path, with decomposition/fan-in sufficient to demonstrate collaboration rather than a single packet echo.",
+    "The pilot exercises existing important tool surfaces without adding new infrastructure: at minimum GitHub plus one authorized Workspace Shell operation, and one existing trusted Git/Lambda runner action if the selected workload naturally requires it or a harmless bounded canary can do so.",
+    "Intentionally replace one Instant worker/session during the pilot and resume from durable packet state; stale process/session generations must fail closed and no transcript reconstruction may be required.",
+    "The pilot reaches durable independently validated terminal completion, or fails with a precise bounded defect classification and preserved authority/provenance.",
+    "Apply the Scope Closure Gate after the pilot: checkpoint evidence and stop. Broader soak, capability-matrix, exhaustive fault-injection, front-door freshness, session-aging, or research-engine stress work requires a separate follow-up justified by pilot evidence.",
+    "No Codex production integration, paid API fallback, new enforcement subsystem, or Workspace Shell repository-authority widening occurs in this task."
   ],
   "constraints": [
-    "Codex production integration remains a separate task gated by this campaign.",
-    "Do not widen Workspace Shell targets here. Current Workspace Shell execution targets are workspace-control and PADataset only; research-engine and course-repository onboarding is separate work.",
+    "Follow the Engineering heuristics — agent chalkboard in workspace-control README.md as merged by PR #786; these are advisory and do not grant authority or create a new gate.",
+    "H01/H02/H06: reuse existing scheduler, session-generation, validator, Workspace Shell, runner, and CI machinery; do not introduce a new framework merely to test the current system.",
+    "H03/H08: protect the real-workload pilot as the primary objective; classify non-blocking adjacent findings under procedures/scope_closure.md, checkpoint, and stop when the pilot objective is satisfied.",
+    "H04: after a second unsuccessful attempt or repeated symptom, reassess actual evidence and causal model and choose the smallest discriminating test; do not widen authority or validation.",
+    "H05: count human intervention, context growth, recovery effort, and recurring maintenance as costs, not just model tokens or runtime.",
+    "H07: demonstrate value with the bounded pilot before committing to soak infrastructure, a generic capability matrix, or large fault-injection framework.",
+    "Codex production integration remains a separate task after this pilot.",
+    "Do not widen Workspace Shell targets here. Current Workspace Shell execution targets are workspace-control and PADataset only; research-engine onboarding is separate work.",
     "Candidate actions and decompositions remain proposals unless an existing authority-owned policy explicitly authorizes execution.",
     "Conversation history is cache only; durable packet state and cited evidence are authoritative.",
     "Do not claim worker completion from a Chat response or tool success alone; require immutable result evidence and the declared independent validator.",
-    "Do not silently retry unchanged reasoning; replacement/retry requires a new generation, validator feedback, changed evidence/context, or explicit recovery transition.",
-    "Prefer deterministic validators and typed durable state wherever correctness can be checked without model judgment.",
-    "Preserve exact SHA/provenance and stable machine-readable failure codes.",
-    "Research-engine is the preferred eventual realistic stress target once its separately reviewed Workspace Shell compatibility work is accepted."
+    "Preserve exact SHA/provenance and stable machine-readable failure codes."
   ],
   "repositories": [
     {
@@ -72,133 +70,68 @@
       "selected_surface": "github",
       "inputs": [
         "accepted Instant v0 activation",
-        "front-door intake event 92e1d514-2d66-44c4-a698-5e4d9cedf49f"
+        "user-observed premature-return failure mode"
       ],
       "outputs": [
-        "stable worker-result errors",
-        "explicit no-INCOMPLETE packet completion contract",
-        "receiver regression catalog"
+        "stable worker-result unknown-kind diagnostic",
+        "explicit no-INCOMPLETE packet completion contract"
       ],
       "validation": [],
-      "resume_condition": "Exact-head deterministic tests pass and review finds no authority/compatibility regression."
+      "resume_condition": "Exact-head deterministic tests and normal PR validation pass."
     },
     {
-      "id": "frontdoor_projection_freshness",
+      "id": "bounded_real_workload_pilot",
       "status": "PLANNED",
-      "execution_owner": "workspace-control",
+      "execution_owner": "workspace-control+operator",
       "selected_executor": null,
       "selected_surface": null,
       "inputs": [
-        "production front door",
-        "task snapshot refresh path"
+        "accepted persistent Instant runtime",
+        "validated completion contract"
       ],
       "outputs": [
-        "freshness detector",
-        "stale-projection regression"
+        "one multi-worker durable pilot receipt",
+        "tool-use evidence",
+        "fan-in/synthesis evidence"
       ],
       "validation": [],
       "resume_condition": "Receiver-contract hardening accepted."
     },
     {
-      "id": "instant_multiworker_dag",
+      "id": "forced_worker_replacement",
       "status": "PLANNED",
       "execution_owner": "workspace-control+operator",
       "selected_executor": null,
       "selected_surface": null,
       "inputs": [
-        "accepted persistent Instant runtime"
+        "active bounded pilot",
+        "durable session-generation semantics"
       ],
       "outputs": [
-        "5/5 realistic DAG canaries",
-        "fan-in and replacement evidence"
+        "replacement/recovery receipt",
+        "stale-generation fail-closed evidence"
       ],
       "validation": [],
-      "resume_condition": "Front-door freshness gate passes."
+      "resume_condition": "Pilot has at least one active worker boundary suitable for intentional replacement."
     },
     {
-      "id": "tool_capability_matrix",
-      "status": "PLANNED",
-      "execution_owner": "workspace-control+operator",
-      "selected_executor": null,
-      "selected_surface": null,
-      "inputs": [
-        "workspace-control/PADataset WS authority",
-        "trusted runner registry"
-      ],
-      "outputs": [
-        "machine-readable capability matrix",
-        "WS/runner receipts"
-      ],
-      "validation": [],
-      "resume_condition": "At least one multi-worker DAG canary passes."
-    },
-    {
-      "id": "fault_injection",
+      "id": "scope_closure",
       "status": "PLANNED",
       "execution_owner": "workspace-control",
-      "selected_executor": null,
-      "selected_surface": null,
+      "selected_executor": "chatgpt",
+      "selected_surface": "github",
       "inputs": [
-        "receiver suite",
-        "live canary harness"
+        "pilot result",
+        "replacement result",
+        "captured defects/follow-ups"
       ],
       "outputs": [
-        "expected failure matrix",
-        "stable error classification"
+        "pilot disposition",
+        "deferred follow-ups",
+        "checkpoint-and-stop decision"
       ],
       "validation": [],
-      "resume_condition": "Tool matrix baseline exists."
-    },
-    {
-      "id": "session_aging_and_replacement",
-      "status": "PLANNED",
-      "execution_owner": "workspace-control+operator",
-      "selected_executor": null,
-      "selected_surface": null,
-      "inputs": [
-        "persistent Instant sessions",
-        "durable session generations"
-      ],
-      "outputs": [
-        "fresh-vs-aged measurements",
-        "rotation policy if evidence requires it"
-      ],
-      "validation": [],
-      "resume_condition": "DAG and fault canaries are available."
-    },
-    {
-      "id": "soak_acceptance",
-      "status": "PLANNED",
-      "execution_owner": "workspace-control+operator",
-      "selected_executor": null,
-      "selected_surface": null,
-      "inputs": [
-        "cheap canary",
-        "fault matrix",
-        "capability matrix"
-      ],
-      "outputs": [
-        "20 consecutive canary passes",
-        "5/5 realistic DAG passes",
-        "zero unexplained failures"
-      ],
-      "validation": [],
-      "resume_condition": "Prior acceptance stages validated."
-    },
-    {
-      "id": "research_engine_real_cycle",
-      "status": "PLANNED",
-      "execution_owner": "workspace-control+research-engine",
-      "selected_executor": null,
-      "selected_surface": null,
-      "inputs": [
-        "separately accepted research-engine Workspace Shell compatibility"
-      ],
-      "outputs": [
-        "real incomplete research-engine production-cycle stress evidence"
-      ],
-      "validation": [],
-      "resume_condition": "Separate WS/WC compatibility work admits research-engine and the core Instant campaign is stable."
+      "resume_condition": "Pilot reaches durable completion or a bounded evidence-backed stop condition."
     }
   ],
   "checkpoints": [
@@ -228,6 +161,16 @@
       "required_for_resume": true,
       "evidence": [
         "Review branch was created from exact current workspace-control main at campaign start."
+      ]
+    },
+    {
+      "id": "engineering-heuristics-chalkboard",
+      "kind": "git_commit",
+      "identity": "37ccbc5bbed58f22dbe3a6e1833b719738ef72c1",
+      "required_for_resume": true,
+      "evidence": [
+        "Merged PR #786 documents H01-H08 and intervention guidance in workspace-control README.md.",
+        "The heuristics are advisory; they do not grant authority or create a new enforcement subsystem."
       ]
     }
   ],
@@ -259,24 +202,23 @@
       ]
     },
     {
-      "check": "front-door status freshness",
-      "result": "FAIL",
+      "check": "receiver-contract PR validation",
+      "result": "PASS",
       "evidence": [
-        "workspace_control_query_status returned stale task_state_sha=11eb6df06a733c1601863c0f2a12517cc0843946 and stale PR #749 work even though GitHub reports PR #749 merged as 49a38ff5e40215973dc82e8d54a8e8874c9a6aa2. This is the first campaign defect."
+        "PR #785 exact head 53248780fda5ef477c537d76295a7d53c85f0eeb passed Workspace Control Validation run 47449441448.",
+        "PR #785 exact head 53248780fda5ef477c537d76295a7d53c85f0eeb passed Dec-1 Minimum Instant v0 Validation run 47449441484."
       ]
     }
   ],
   "blockers": [],
   "remaining_work": [
-    "Validate and review receiver-contract hardening.",
-    "Detect and repair stale front-door status projection.",
-    "Build and run realistic multi-worker DAG canaries including worker replacement.",
-    "Build Workspace Shell and trusted-runner capability canaries.",
-    "Run fault injection and session-aging experiments.",
-    "Run soak acceptance; later run research-engine realistic stress work after separate WS compatibility acceptance."
+    "Accept/merge the narrow premature-return completion-contract hardening.",
+    "Select and run one bounded real-workload multi-worker Instant pilot on an already-authorized repository/tool surface.",
+    "Force exactly one worker/session replacement during that pilot and verify durable recovery/fencing.",
+    "Apply the Scope Closure Gate, record any deferred follow-ups, and stop."
   ],
-  "next_safe_action": "Run exact-head deterministic tests for the worker-result parser and packet compiler hardening, then expand the receiver regression catalog before any live capability canary.",
+  "next_safe_action": "Finish review/merge of the narrow receiver-contract hardening, then select one bounded real-workload pilot that uses existing machinery and has independently checkable completion. Do not build broader acceptance infrastructure before that pilot.",
   "last_executor": "chatgpt",
   "last_surface": "github",
-  "notes": "The user specifically identified premature Instant returns that simply stop with INCOMPLETE and potential quality degradation in long conversations as high-risk failure modes. Both are explicit acceptance targets. Initial CI caught and corrected a capsule contract error: execution_topology was composed despite no durable local checkout state; campaign topology is remote_only."
+  "notes": "User identified premature Instant returns and possible long-conversation degradation as concerns. PR #786 merged the Engineering heuristics — agent chalkboard into README.md at 37ccbc5bbed58f22dbe3a6e1833b719738ef72c1. Applying H07/H03 to this task narrowed the original broad acceptance campaign: one real-workload pilot comes first; 20-run soak, exhaustive fault injection, capability matrix, full session-aging study, front-door freshness repair, and research-engine stress are DEFERRED_FOLLOWUP unless pilot evidence makes them necessary. Known stale front-door status projection remains recorded as a deferred finding because intake persistence works and the stale status read does not currently block the pilot. If it blocks the selected pilot, reclassify it under scope_closure as BOUNDED_ENABLING_CHANGE. Research-engine remains the preferred later realistic stress target after its separate Workspace Shell compatibility work is accepted."
 }
