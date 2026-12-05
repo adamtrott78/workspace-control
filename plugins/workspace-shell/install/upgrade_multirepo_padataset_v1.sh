@@ -47,52 +47,11 @@ PY
 )"
 [[ "$LIVE_AUTHORITY_ROOT" == "$AUTHORITY_ROOT" ]] || fail "live frontend authority_root $LIVE_AUTHORITY_ROOT != expected independent authority root $AUTHORITY_ROOT"
 
-python3 - "$ROOT" "$EXPECTED_EXEC_SHA" "$EXPECTED_PAD_EXEC_SHA" "$EXPECTED_RUNTIME_SHA" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-expected_exec = sys.argv[2]
-expected_pad = sys.argv[3]
-expected_runtime = sys.argv[4]
-
-def load(task_id):
-    path = root / "tasks" / "active" / f"{task_id}.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("task_id") != task_id:
-        raise SystemExit(f"{task_id}: task_id mismatch")
-    if data.get("status") != "IN_PROGRESS":
-        raise SystemExit(f"{task_id}: status must be IN_PROGRESS")
-    return data
-
-def checkpoint(task, repository):
-    for entry in task.get("repositories", []):
-        if entry.get("name") == repository:
-            value = (entry.get("remote") or {}).get("checkpoint_sha")
-            if isinstance(value, str):
-                return value
-    return None
-
-shell = load("workspace-shell-multirepo-research-v1")
-research = load("mth602-final-multisurrogate-dqnguard-v1")
-onboarding = load("workspace-shell-trusted-repository-onboarding-v1")
-if checkpoint(shell, "workspace-control") != expected_exec:
-    raise SystemExit("workspace-shell task does not bind expected workspace-control execution SHA")
-if checkpoint(shell, "PADataset") != expected_pad:
-    raise SystemExit("workspace-shell task does not bind expected PADataset execution SHA")
-if checkpoint(research, "PADataset") != expected_pad:
-    raise SystemExit("MTH602 task does not bind expected PADataset execution SHA")
-runtime_bindings = [
-    entry.get("identity")
-    for entry in onboarding.get("checkpoints", [])
-    if entry.get("id") == "reviewed-runtime-source" and entry.get("kind") == "git_commit"
-]
-if runtime_bindings != [expected_runtime]:
-    raise SystemExit("onboarding task does not bind exact reviewed runtime source SHA")
-print("DURABLE_TASK_BINDINGS=PASS")
-print("REVIEWED_RUNTIME_BINDING=PASS")
-PY
+python3 "$ROOT/plugins/workspace-shell/install/validate_multirepo_upgrade_bindings.py" \
+  "$ROOT" \
+  "$EXPECTED_EXEC_SHA" \
+  "$EXPECTED_PAD_EXEC_SHA" \
+  "$EXPECTED_RUNTIME_SHA"
 
 EVIDENCE_BRANCH="$(git -C "$PAD_EVIDENCE_ROOT" branch --show-current)"
 EVIDENCE_SHA="$(git -C "$PAD_EVIDENCE_ROOT" rev-parse HEAD)"
