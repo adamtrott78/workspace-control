@@ -122,11 +122,16 @@ The mounted source and TeX support trees are read-only; PADataset research
 evidence is not mounted. Only the build output is writable outside the
 sandbox's temporary filesystem.
 
-After compiler success and verified cgroup teardown, the launcher can publish
-only a bounded regular PDF from the fixed output name. The response and receipt
-record the SHA-256, size, and root-readable path in existing job scratch:
-`/var/lib/workspace-shell/jobs/dqnguard-manuscript-latest.pdf`. This is one
-replaceable slot, not a historical artifact store. Compare its digest with
-the receipt before copying it; a later successful build can replace the slot.
-Failed builds do not replace it. No host shell, caller-supplied paths,
-arbitrary flags, credentials, or automatic network upload are added.
+After compiler success and verified cgroup teardown, the supervisor stages one
+bounded regular PDF, removes the disposable workspace, and writes the normal
+build receipt. The build receipt identifies the staged PDF candidate; it does
+not claim publication. A single atomic replacement publishes a ZIP containing
+`main.pdf` and `publication-receipt.json`, which binds the PDF digest to the
+stored build receipt and exact commit:
+`/var/lib/workspace-shell/jobs/dqnguard-manuscript-latest.zip`. A successful
+result returns this path and the PDF digest. The ZIP is one replaceable slot,
+not a historical store. Construction, cleanup, or receipt failures before the
+atomic replacement preserve the prior ZIP; if a response is interrupted,
+inspect the ZIP's embedded receipt to determine what was committed.
+No host shell, caller-supplied paths, arbitrary flags, credentials, or
+automatic network upload are added.

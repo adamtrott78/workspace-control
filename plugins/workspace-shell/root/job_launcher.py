@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 import uuid
+import zipfile
 from pathlib import Path, PurePosixPath
 
 from runtime_common import (
@@ -32,7 +33,7 @@ RESPONSE_LIMIT = 1024 * 1024
 LATEX_TASK = "dqnguard-archival-recomposition-v1"
 LATEX_CWD = "papers/dqnguard_journal_extension/manuscript"
 LATEX_ARTIFACT_LIMIT = 16 * 1024 * 1024
-LATEX_ARTIFACT_NAME = "dqnguard-manuscript-latest.pdf"
+LATEX_ARTIFACT_NAME = "dqnguard-manuscript-latest.zip"
 
 
 def assert_latex_build_scope(task_id, cwd):
@@ -1045,8 +1046,8 @@ def run_worker_command(
     return started, result, cleanup
 
 
-def publish_latex_pdf(job_root, scratch_root, worker_uid):
-    """Publish one capped regular PDF after the supervisor proves worker cleanup."""
+def stage_latex_pdf(job_root, scratch_root, worker_uid):
+    """Copy one capped regular PDF into root-only staging after worker cleanup."""
     dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
     read_flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     temporary = None
@@ -1086,15 +1087,72 @@ def publish_latex_pdf(job_root, scratch_root, worker_uid):
                 os.close(job_fd)
             output.flush()
             os.fsync(output.fileno())
-        destination = Path(scratch_root) / LATEX_ARTIFACT_NAME
-        os.replace(temporary, destination)
+        staged = temporary
         temporary = None
-        return {"path": str(destination), "size_bytes": size, "sha256": digest.hexdigest()}
+        return staged, {"size_bytes": size, "sha256": digest.hexdigest()}
     except OSError as exc:
-        fail("LATEX_ARTIFACT_IO", f"could not publish the bounded PDF: {exc}")
+        fail("LATEX_ARTIFACT_IO", f"could not stage the bounded PDF: {exc}")
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def publish_latex_bundle(staged, info, stored, scratch_root):
+    """Use one atomic replacement to publish the PDF and its publication receipt."""
+    receipt_digest = stored.get("receipt_sha256")
+    if not receipt_digest or len(receipt_digest) != 64:
+        fail("LATEX_RECEIPT_INVALID", "build receipt has no durable digest")
+    receipt = {
+        "schema": "workspace-shell-latex-publication.v1",
+        "build_receipt_id": stored["receipt_id"],
+        "build_receipt_sha256": receipt_digest,
+        "task_id": stored["task_id"],
+        "git_sha": stored["observed_git_sha"],
+        "pdf": {"name": "main.pdf", **info},
+    }
+    destination = Path(scratch_root) / LATEX_ARTIFACT_NAME
+    artifact = {"path": str(destination), "pdf_entry": "main.pdf", **info}
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-bundle-", delete=False) as output:
+            temporary = Path(output.name)
+            with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as bundle:
+                bundle.write(staged, "main.pdf")
+                bundle.writestr(
+                    "publication-receipt.json",
+                    json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n",
+                )
+            output.flush()
+            os.fsync(output.fileno())
+        staged.unlink()
+        # Last fallible operation on the success path: both entries become
+        # visible together, and pre-commit failures leave the prior ZIP alone.
+        os.replace(temporary, destination)
+        temporary = None
+        return artifact
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt):
+    staged = None
+    try:
+        try:
+            staged, info = stage_latex_pdf(disposable_root, scratch_root, worker_uid)
+        except Exception as exc:
+            cleanup_disposable_workspace(disposable_root, original_error=exc)
+        cleanup_disposable_workspace(disposable_root)
+        # This is a compiler receipt, not a claim the latest slot was replaced.
+        # Only the manifest inside the atomically published bundle is that claim.
+        receipt["latex_candidate_pdf"] = info
+        stored = write_receipt(cfg["receipt_root"], receipt, reader_gid=int(cfg["frontend_gid"]))
+        artifact = publish_latex_bundle(staged, info, stored, scratch_root)
+        staged = None
+        return stored, artifact
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
 
 def run_request(cfg, manifest, request, cancel_check=None):
@@ -1228,12 +1286,6 @@ def run_request(cfg, manifest, request, cancel_check=None):
     )
 
     latex_artifact = None
-    if resolved.get("latex_build") and result["exit_code"] == 0 and not (result["cancelled"] or result["timed_out"]):
-        try:
-            latex_artifact = publish_latex_pdf(disposable_root, scratch_root, worker_uid)
-        except Exception as exc:
-            cleanup_disposable_workspace(disposable_root, original_error=exc)
-
     receipt = {
         "schema": "workspace-shell-receipt.v1",
         "receipt_id": receipt_id,
@@ -1278,18 +1330,18 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "timed_out": result["timed_out"],
         "cancelled": result["cancelled"],
     }
-    try:
-        if latex_artifact is not None:
-            receipt["latex_artifact"] = latex_artifact
-        stored = write_receipt(
-            cfg["receipt_root"],
-            receipt,
-            reader_gid=int(cfg["frontend_gid"]),
+    if resolved.get("latex_build") and result["exit_code"] == 0 and not (result["cancelled"] or result["timed_out"]):
+        stored, latex_artifact = finish_latex_publication(
+            cfg, disposable_root, scratch_root, worker_uid, receipt
         )
-    except Exception as exc:
-        cleanup_disposable_workspace(job_root, original_error=exc)
-
-    cleanup_disposable_workspace(disposable_root)
+    else:
+        try:
+            stored = write_receipt(
+                cfg["receipt_root"], receipt, reader_gid=int(cfg["frontend_gid"]),
+            )
+        except Exception as exc:
+            cleanup_disposable_workspace(job_root, original_error=exc)
+        cleanup_disposable_workspace(disposable_root)
 
     return {
         "ok": True,
