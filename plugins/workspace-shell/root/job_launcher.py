@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import hashlib
+import tempfile
 import json
 import os
 import select
@@ -27,6 +29,15 @@ from runtime_common import (
 
 REQUEST_LIMIT = 65536
 RESPONSE_LIMIT = 1024 * 1024
+LATEX_TASK = "dqnguard-archival-recomposition-v1"
+LATEX_CWD = "papers/dqnguard_journal_extension/manuscript"
+LATEX_ARTIFACT_LIMIT = 16 * 1024 * 1024
+LATEX_ARTIFACT_NAME = "dqnguard-manuscript-latest.pdf"
+
+
+def assert_latex_build_scope(task_id, cwd):
+    if task_id != LATEX_TASK or cwd != LATEX_CWD:
+        fail("LATEX_BUILD_SCOPE_DENIED", "latex-build is limited to the DQNGuard paper task and manuscript directory")
 
 
 def peer_credentials(conn):
@@ -175,7 +186,7 @@ def validate_research(argv):
 def assert_target_profile(target, profile):
     allowed = {
         "workspace-control": {"git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"},
-        "PADataset": {"git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"},
+        "PADataset": {"git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded", "latex-build"},
     }
     if target not in allowed or profile not in allowed[target]:
         fail("TARGET_PROFILE_DENIED", f"profile {profile} is not authorized for target {target}")
@@ -196,6 +207,7 @@ def resolve_profile(manifest, profile, argv):
         "file-read": ("/usr/bin/head", False),
         "file-hash": ("/usr/bin/sha256sum", False),
         "research-bounded": ("/usr/bin/python3", True),
+        "latex-build": ("/usr/bin/python3", True),
     }
     if profile not in expected:
         fail("PROFILE_NOT_AUTHORIZED", "profile absent from frozen launcher grammar")
@@ -243,6 +255,11 @@ def resolve_profile(manifest, profile, argv):
         validate_file_hash(argv)
         resolved = argv
         env = {}
+    elif profile == "latex-build":
+        if argv != ["compile"]:
+            fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile")
+        resolved = ["-I", "-B", "/workspace-shell-latex-build.py"]
+        env = {}
     else:
         validate_research(argv)
         resolved = ["-B", *argv]
@@ -264,6 +281,7 @@ def resolve_profile(manifest, profile, argv):
         "write_scratch": bool(entry["write_scratch"]),
         "max_timeout_ms": min(int(entry.get("max_timeout_ms", 90000)), 90000),
         "env": env,
+        **({"latex_build": True} if profile == "latex-build" else {}),
     }
 
 
@@ -555,7 +573,7 @@ def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):
         "/home",
         "--dir",
         "/home/worker",
-        "--bind" if resolved["write_scratch"] else "--ro-bind",
+        "--bind" if resolved["write_scratch"] and not resolved.get("latex_build") else "--ro-bind",
         str(workspace_path),
         "/workspace",
         "--chdir",
@@ -573,6 +591,15 @@ def build_bwrap_command(cfg, workspace_path, cwd, resolved, evidence_root=None):
     for host_path in ("/usr", "/bin", "/lib", "/lib64"):
         if Path(host_path).exists():
             cmd.extend(["--ro-bind", host_path, host_path])
+    if resolved.get("latex_build"):
+        wrapper = Path(__file__).resolve().with_name("latex_build.py")
+        if not wrapper.is_file() or wrapper.is_symlink():
+            fail("LATEX_WRAPPER_MISSING", "trusted installed LaTeX build entry point is missing")
+        cmd.extend(["--ro-bind", str(wrapper), "/workspace-shell-latex-build.py"])
+        cmd.extend(["--bind", str(Path(workspace_path).parent / "latex-output"), "/latex-output"])
+        for host_path in ("/etc/texmf", "/var/lib/texmf"):
+            if Path(host_path).is_dir():
+                cmd.extend(["--ro-bind", host_path, host_path])
     cmd.extend(["--setenv", "HOME", "/home/worker"])
     cmd.extend(["--setenv", "PATH", "/usr/bin:/bin"])
     cmd.extend(["--setenv", "LANG", "C.UTF-8", "--setenv", "LC_ALL", "C.UTF-8", "--setenv", "TZ", "UTC"])
@@ -1018,6 +1045,58 @@ def run_worker_command(
     return started, result, cleanup
 
 
+def publish_latex_pdf(job_root, scratch_root, worker_uid):
+    """Publish one capped regular PDF after the supervisor proves worker cleanup."""
+    dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    read_flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-pdf-", delete=False) as output:
+            temporary = Path(output.name)
+            job_fd = os.open(job_root, dir_flags)
+            try:
+                out_fd = os.open("latex-output", dir_flags, dir_fd=job_fd)
+                try:
+                    pdf_fd = os.open("main.pdf", read_flags, dir_fd=out_fd)
+                    with os.fdopen(pdf_fd, "rb") as source:
+                        st = os.fstat(source.fileno())
+                        if (not stat.S_ISREG(st.st_mode) or st.st_uid != worker_uid
+                                or st.st_nlink != 1 or not 5 < st.st_size <= LATEX_ARTIFACT_LIMIT):
+                            fail("LATEX_ARTIFACT_INVALID", "PDF must be a bounded worker-owned regular file")
+                        first = source.read(5)
+                        if first != b"%PDF-":
+                            fail("LATEX_ARTIFACT_INVALID", "output does not have a PDF header")
+                        output.write(first)
+                        digest = hashlib.sha256(first)
+                        size = len(first)
+                        while True:
+                            chunk = source.read(65536)
+                            if not chunk:
+                                break
+                            size += len(chunk)
+                            if size > LATEX_ARTIFACT_LIMIT:
+                                fail("LATEX_ARTIFACT_INVALID", "PDF exceeds its output budget")
+                            output.write(chunk)
+                            digest.update(chunk)
+                        if size != st.st_size:
+                            fail("LATEX_ARTIFACT_INVALID", "PDF length changed during publication")
+                finally:
+                    os.close(out_fd)
+            finally:
+                os.close(job_fd)
+            output.flush()
+            os.fsync(output.fileno())
+        destination = Path(scratch_root) / LATEX_ARTIFACT_NAME
+        os.replace(temporary, destination)
+        temporary = None
+        return {"path": str(destination), "size_bytes": size, "sha256": digest.hexdigest()}
+    except OSError as exc:
+        fail("LATEX_ARTIFACT_IO", f"could not publish the bounded PDF: {exc}")
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def run_request(cfg, manifest, request, cancel_check=None):
     if request.get("schema") != "workspace-shell-job-request.v1":
         fail("JOB_SCHEMA_INVALID", "unexpected job request schema")
@@ -1038,6 +1117,8 @@ def run_request(cfg, manifest, request, cancel_check=None):
     assert_target_profile(request.get("target"), profile)
     resolved = resolve_profile(manifest, profile, request.get("argv"))
     cwd = safe_relative(request.get("cwd"), "cwd")
+    if resolved.get("latex_build"):
+        assert_latex_build_scope(request.get("task_id"), request.get("cwd"))
     timeout_ms = int(request.get("timeout_ms"))
     if not 1000 <= timeout_ms <= resolved["max_timeout_ms"]:
         fail("TIMEOUT_DENIED", "timeout exceeds profile ceiling")
@@ -1070,7 +1151,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     materialized_repository = materialized.get("repository")
 
     evidence_root = None
-    configured_evidence = cfg.get("evidence_roots", {}).get(request["target"])
+    configured_evidence = None if resolved.get("latex_build") else cfg.get("evidence_roots", {}).get(request["target"])
     if configured_evidence is not None:
         if not isinstance(configured_evidence, str):
             fail("EVIDENCE_ROOT_UNTRUSTED", "target evidence root is not pinned by launcher config")
@@ -1102,7 +1183,14 @@ def run_request(cfg, manifest, request, cancel_check=None):
             evidence_root=evidence_root,
         )
         if disposable_root is not None:
-            if resolved["write_scratch"]:
+            if resolved.get("latex_build"):
+                output_dir = disposable_root / "latex-output"
+                output_dir.mkdir(mode=0o700)
+                os.chown(disposable_root, 0, worker_gid)
+                os.chmod(disposable_root, 0o710)
+                os.chown(output_dir, worker_uid, worker_gid)
+                grant_readonly_workspace_access(workspace_path, worker_gid)
+            elif resolved["write_scratch"]:
                 chown_tree(disposable_root, worker_uid, worker_gid)
             else:
                 grant_readonly_workspace_access(disposable_root, worker_gid)
@@ -1138,6 +1226,13 @@ def run_request(cfg, manifest, request, cancel_check=None):
         timeout_ms,
         cancel_check=cancel_check,
     )
+
+    latex_artifact = None
+    if resolved.get("latex_build") and result["exit_code"] == 0 and not (result["cancelled"] or result["timed_out"]):
+        try:
+            latex_artifact = publish_latex_pdf(disposable_root, scratch_root, worker_uid)
+        except Exception as exc:
+            cleanup_disposable_workspace(disposable_root, original_error=exc)
 
     receipt = {
         "schema": "workspace-shell-receipt.v1",
@@ -1184,6 +1279,8 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "cancelled": result["cancelled"],
     }
     try:
+        if latex_artifact is not None:
+            receipt["latex_artifact"] = latex_artifact
         stored = write_receipt(
             cfg["receipt_root"],
             receipt,
@@ -1211,6 +1308,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "stderr_sha256": stored.get("stderr_sha256"),
         "cgroup_cleanup_status": cleanup,
         "source_dirty": bool(dirty),
+        **({"latex_artifact": latex_artifact} if latex_artifact is not None else {}),
     }
 
 

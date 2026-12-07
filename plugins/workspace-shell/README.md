@@ -109,3 +109,24 @@ Do not bypass the SHA gate, edit root-owned authority snapshots by hand, or weak
 ## Non-negotiable invariant
 
 **GitHub head, installed runtime, Workspace Shell authority snapshot, Workspace Shell execution snapshot, and the Workspace Control front-door task-state snapshot are separate provenance identities. Record and verify each one explicitly before claiming a repair is live.**
+
+## PADataset manuscript build
+
+`latex-build` is a task-mode-only PADataset profile for
+`dqnguard-archival-recomposition-v1`. Use its authorized exact SHA,
+`cwd=papers/dqnguard_journal_extension/manuscript`, and the sole argument
+`["compile"]` (maximum 75 seconds). It requires host pdfLaTeX and BibTeX and
+all manuscript inputs at the checkpoint. The trusted wrapper uses fixed
+commands with shell escape disabled, in the unprivileged networkless sandbox.
+The mounted source and TeX support trees are read-only; PADataset research
+evidence is not mounted. Only the build output is writable outside the
+sandbox's temporary filesystem.
+
+After compiler success and verified cgroup teardown, the launcher can publish
+only a bounded regular PDF from the fixed output name. The response and receipt
+record the SHA-256, size, and root-readable path in existing job scratch:
+`/var/lib/workspace-shell/jobs/dqnguard-manuscript-latest.pdf`. This is one
+replaceable slot, not a historical artifact store. Compare its digest with
+the receipt before copying it; a later successful build can replace the slot.
+Failed builds do not replace it. No host shell, caller-supplied paths,
+arbitrary flags, credentials, or automatic network upload are added.

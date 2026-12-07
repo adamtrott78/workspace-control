@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import {
   RequestAdmissionLimiter,
   assertTargetProfile,
+  assertLatexBuildScope,
   authorizeCandidateEvidence,
   authorizeTaskExecution,
   canonicalize,
@@ -259,4 +260,14 @@ test("receipt reader verifies owner group and immutable mode", () => {
     }),
     /RECEIPT_MODE_INVALID/,
   );
+});
+
+test("latex-build exposes one exact paper operation", () => {
+  assertTargetProfile("PADataset", "latex-build");
+  assert.throws(() => assertTargetProfile("workspace-control", "latex-build"), /TARGET_PROFILE_DENIED/);
+  assertLatexBuildScope("dqnguard-archival-recomposition-v1", "papers/dqnguard_journal_extension/manuscript");
+  assert.throws(() => assertLatexBuildScope("other-task", "papers/dqnguard_journal_extension/manuscript"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.throws(() => assertLatexBuildScope("dqnguard-archival-recomposition-v1", "."), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.deepEqual(resolveProfile("latex-build", ["compile"]).argv, ["-I", "-B", "/workspace-shell-latex-build.py"]);
+  assert.throws(() => resolveProfile("latex-build", ["compile", "-shell-escape"]), /PROFILE_ARGV_DENIED/);
 });
