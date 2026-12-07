@@ -139,7 +139,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 "duration_ms", "exit_code", "stdout_bytes_seen", "stderr_bytes_seen",
                 "timed_out", "cancelled", "stdout_truncated", "stderr_truncated",
             ), 0)
-            return 1, dict(result, signal=None, stdout=b"", stderr=b""), "COLLECTED"
+            stream_hash = hashlib.sha256(b"").hexdigest()
+            result.update(signal=None, stdout=b"", stderr=b"",
+                          stdout_sha256=stream_hash, stderr_sha256=stream_hash)
+            return 1, result, "COLLECTED"
 
         def receipt(_root, data, **kwargs):
             self.assertEqual(latest.read_bytes(), previous)
