@@ -187,11 +187,18 @@ export function assertTargetProfile(target, profile) {
   assertTarget(target);
   const allowed = target === "workspace-control"
     ? new Set(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash"])
-    : new Set(["git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded"]);
+    : new Set(["git-read", "candidate-pytest", "file-list", "file-read", "file-hash", "research-bounded", "latex-build"]);
   if (!allowed.has(profile)) {
     fail("TARGET_PROFILE_DENIED", `profile ${profile} is not authorized for target ${target}`);
   }
   return profile;
+}
+
+export function assertLatexBuildScope(taskId, cwd) {
+  if (taskId !== "dqnguard-archival-recomposition-v1"
+      || cwd !== "papers/dqnguard_journal_extension/manuscript") {
+    fail("LATEX_BUILD_SCOPE_DENIED", "latex-build is limited to the DQNGuard paper task and manuscript directory");
+  }
 }
 
 export function assertRelativePath(value, field = "path") {
@@ -386,6 +393,16 @@ export function resolveProfile(profile, argv) {
     case "file-hash":
       validateFileHash(argv);
       return { executable: "/usr/bin/sha256sum", argv, writeScratch: false, env: {} };
+    case "latex-build":
+      if (argv.length !== 1 || argv[0] !== "compile") {
+        fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile");
+      }
+      return {
+        executable: "/usr/bin/python3",
+        argv: ["-I", "-B", "/workspace-shell-latex-build.py"],
+        writeScratch: true,
+        env: {},
+      };
     case "research-bounded":
       validateResearch(argv);
       return {

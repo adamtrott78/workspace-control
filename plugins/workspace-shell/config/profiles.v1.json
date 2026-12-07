@@ -49,6 +49,12 @@
       "write_scratch": true,
       "network": "deny",
       "max_timeout_ms": 90000
+    },
+    "latex-build": {
+      "executable": "/usr/bin/python3",
+      "write_scratch": true,
+      "network": "deny",
+      "max_timeout_ms": 75000
     }
   }
 }

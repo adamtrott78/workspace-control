@@ -15,6 +15,7 @@ import {
   assertRelativePath,
   assertSha,
   assertTargetProfile,
+  assertLatexBuildScope,
   authorizeCandidateCapsule,
   authorizeTaskCapsule,
   buildFrontendRequest,
@@ -366,7 +367,7 @@ function createShellServer() {
         task_id: z.string().min(3).max(100),
         target: z.enum(["workspace-control", "PADataset"]),
         expected_sha: z.string().regex(/^[0-9a-f]{40}$/),
-        profile: z.enum(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded"]),
+        profile: z.enum(["git-read", "pytest-bounded", "candidate-pytest", "validation-bounded", "file-list", "file-read", "file-hash", "research-bounded", "latex-build"]),
         argv: z.array(z.string().max(512)).min(1).max(32),
         cwd: z.string().min(1).max(512),
         timeout_ms: z.number().int().min(1000).max(90000),
@@ -394,6 +395,7 @@ function createShellServer() {
             });
         assertRelativePath(args.cwd, "cwd");
         assertTargetProfile(args.target, args.profile);
+        if (args.profile === "latex-build") assertLatexBuildScope(args.task_id, args.cwd);
         resolveProfile(args.profile, args.argv);
         const response = await unixRpc(config.launcher_socket, {
           schema: "workspace-shell-job-request.v1",

@@ -1,0 +1,201 @@
+from contextlib import ExitStack
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+import zipfile
+from unittest.mock import patch
+
+PLUGIN = Path(__file__).resolve().parents[1] / "plugins" / "workspace-shell"
+sys.path.insert(0, str(PLUGIN / "root"))
+launcher = importlib.import_module("job_launcher")
+wrapper = importlib.import_module("latex_build")
+
+
+class WorkspaceShellLatexTests(unittest.TestCase):
+    def setUp(self):
+        self.manifest = json.loads((PLUGIN / "config" / "profiles.v1.json").read_text())
+
+    def test_fixed_task_directory_and_argv(self):
+        launcher.assert_target_profile("PADataset", "latex-build")
+        with self.assertRaisesRegex(Exception, "TARGET_PROFILE_DENIED"):
+            launcher.assert_target_profile("workspace-control", "latex-build")
+        launcher.assert_latex_build_scope(launcher.LATEX_TASK, launcher.LATEX_CWD)
+        with self.assertRaisesRegex(Exception, "LATEX_BUILD_SCOPE_DENIED"):
+            launcher.assert_latex_build_scope("another-task", launcher.LATEX_CWD)
+        with self.assertRaisesRegex(Exception, "LATEX_BUILD_SCOPE_DENIED"):
+            launcher.assert_latex_build_scope(launcher.LATEX_TASK, ".")
+        r = launcher.resolve_profile(self.manifest, "latex-build", ["compile"])
+        self.assertEqual(r["argv"], ["-I", "-B", "/workspace-shell-latex-build.py"])
+        self.assertEqual(r["max_timeout_ms"], 75000)
+        self.assertTrue(r["latex_build"])
+        with self.assertRaisesRegex(Exception, "PROFILE_ARGV_DENIED"):
+            launcher.resolve_profile(self.manifest, "latex-build", ["compile", "-shell-escape"])
+
+    def test_launcher_mounts_source_read_only_and_output_separately(self):
+        r = launcher.resolve_profile(self.manifest, "latex-build", ["compile"])
+        command = launcher.build_bwrap_command(
+            {"bwrap_path": sys.executable},
+            Path("/test/job/workspace"),
+            launcher.LATEX_CWD,
+            r,
+        )
+        parts = list(zip(command, command[1:], command[2:]))
+        self.assertIn(("--ro-bind", "/test/job/workspace", "/workspace"), parts)
+        self.assertIn(("--bind", "/test/job/latex-output", "/latex-output"), parts)
+        self.assertNotIn(("--bind", "/test/job/workspace", "/workspace"), parts)
+        self.assertIn("--unshare-all", command)
+        self.assertIn("--clearenv", command)
+
+    def test_fixed_compiler_order_and_no_shell_escape(self):
+        with tempfile.TemporaryDirectory() as td:
+            output = Path(td)
+            (output / "main.log").write_text("valid final pass\n")
+            with patch.object(wrapper, "OUTPUT", output), \
+                    patch.object(wrapper, "MANUSCRIPT", Path.cwd()), \
+                    patch.object(wrapper.os, "access", return_value=True), \
+                    patch.object(wrapper.resource, "setrlimit"), \
+                    patch.object(wrapper.subprocess, "run") as run:
+                wrapper.main()
+                calls = [c.args[0] for c in run.call_args_list]
+                self.assertEqual([c[0] for c in calls], [
+                    "/usr/bin/pdflatex", "/usr/bin/bibtex", "/usr/bin/pdflatex", "/usr/bin/pdflatex"
+                ])
+                self.assertTrue(all("-no-shell-escape" in c for c in calls if c[0].endswith("pdflatex")))
+                (output / "main.log").write_text("LaTeX Warning: There were undefined references.\n")
+                with self.assertRaisesRegex(RuntimeError, "unresolved"):
+                    wrapper.main()
+
+    def test_staging_rejects_nonregular_and_linked_outputs(self):
+        with tempfile.TemporaryDirectory() as td:
+            scratch = Path(td)
+            job = scratch / "job"
+            output = job / "latex-output"
+            output.mkdir(parents=True)
+            pdf = output / "main.pdf"
+            original = b"%PDF-1.4\nfixture\n"
+            pdf.write_bytes(original)
+            staged, info = launcher.stage_latex_pdf(job, scratch, os.getuid())
+            self.assertEqual(staged.read_bytes(), original)
+            self.assertEqual(info["sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual(staged.stat().st_mode & 0o777, 0o600)
+
+            pdf.unlink()
+            pdf.symlink_to(staged)
+            with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_IO"):
+                launcher.stage_latex_pdf(job, scratch, os.getuid())
+            pdf.unlink()
+            os.link(staged, pdf)
+            with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_INVALID"):
+                launcher.stage_latex_pdf(job, scratch, os.getuid())
+            pdf.unlink()
+            os.mkfifo(pdf)
+            with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_INVALID"):
+                launcher.stage_latex_pdf(job, scratch, os.getuid())
+            pdf.unlink()
+            pdf.write_bytes(b"not a PDF")
+            with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_INVALID"):
+                launcher.stage_latex_pdf(job, scratch, os.getuid())
+            pdf.write_bytes(original)
+            with patch.object(launcher, "LATEX_ARTIFACT_LIMIT", 8):
+                with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_INVALID"):
+                    launcher.stage_latex_pdf(job, scratch, os.getuid())
+            staged.unlink()
+            self.assertEqual(list(scratch.glob(".latex-pdf-*")), [])
+
+    def run_publication_request(self, scratch, failure=None):
+        source = scratch / "source"
+        source.mkdir()
+        latest = scratch / launcher.LATEX_ARTIFACT_NAME
+        with zipfile.ZipFile(latest, "w") as bundle:
+            bundle.writestr("main.pdf", b"%PDF-1.4\nprevious\n")
+        previous = latest.read_bytes()
+        cfg = {
+            "scratch_root": str(scratch), "receipt_root": str(scratch / "receipts"),
+            "worker_uid": os.getuid(), "worker_gid": os.getgid(), "frontend_gid": os.getgid(),
+        }
+        request = {
+            "schema": "workspace-shell-job-request.v1", "operation": "exec",
+            "target": "PADataset", "expected_sha": "a" * 40,
+            "authority_sha": "b" * 40, "profile": "latex-build", "argv": ["compile"],
+            "cwd": launcher.LATEX_CWD, "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
+        }
+        pdf = b"%PDF-1.4\nnew\n"
+        real_cleanup = launcher.cleanup_disposable_workspace
+
+        def cleanup(path, **kwargs):
+            self.assertEqual(latest.read_bytes(), previous)
+            if failure == "workspace cleanup":
+                raise RuntimeError("injected workspace cleanup")
+            real_cleanup(path, **kwargs)
+
+        def worker(_cfg, _unit, _command, job, _timeout, **kwargs):
+            (job / "latex-output" / "main.pdf").write_bytes(pdf)
+            result = dict.fromkeys((
+                "duration_ms", "exit_code", "stdout_bytes_seen", "stderr_bytes_seen",
+                "timed_out", "cancelled", "stdout_truncated", "stderr_truncated",
+            ), 0)
+            stream_hash = hashlib.sha256(b"").hexdigest()
+            result.update(signal=None, stdout=b"", stderr=b"",
+                          stdout_sha256=stream_hash, stderr_sha256=stream_hash)
+            return 1, result, "COLLECTED"
+
+        def receipt(_root, data, **kwargs):
+            self.assertEqual(latest.read_bytes(), previous)
+            self.assertEqual(list(scratch.glob("job-*")), [])
+            self.assertNotIn("latex_artifact", data)
+            self.assertEqual(data["latex_candidate_pdf"]["sha256"], hashlib.sha256(pdf).hexdigest())
+            if failure == "receipt write":
+                raise RuntimeError("injected receipt write")
+            return dict(data, receipt_sha256="d" * 64)
+
+        with ExitStack() as stack:
+            mocks = {
+                "require_secure_directory": {"return_value": scratch},
+                "candidate_materializer_rpc": {"return_value": (source, {})},
+                "verify_source_tree": {"return_value": source},
+                "hardened_git": {"side_effect": ["a" * 40, "c" * 40, ""]},
+                "grant_readonly_workspace_access": {},
+                "build_bwrap_command": {"return_value": []},
+                "build_systemd_run_command": {"return_value": []},
+                "run_worker_command": {"side_effect": worker},
+                "write_receipt": {"side_effect": receipt},
+                "cleanup_disposable_workspace": {"side_effect": cleanup},
+            }
+            for name, options in mocks.items():
+                stack.enter_context(patch.object(launcher, name, **options))
+            stack.enter_context(patch.object(launcher.os, "chown"))
+            if failure == "atomic replace":
+                stack.enter_context(patch.object(launcher.os, "replace", side_effect=OSError("injected atomic replace")))
+            if failure:
+                with self.assertRaisesRegex(Exception, "injected " + failure):
+                    launcher.run_request(cfg, self.manifest, request)
+                self.assertEqual(latest.read_bytes(), previous)
+            else:
+                result = launcher.run_request(cfg, self.manifest, request)
+                self.assertEqual(result["latex_artifact"]["path"], str(latest))
+                with zipfile.ZipFile(latest) as bundle:
+                    manifest = json.loads(bundle.read("publication-receipt.json"))
+                    self.assertEqual(bundle.read("main.pdf"), pdf)
+                self.assertEqual(manifest["build_receipt_id"], result["receipt_id"])
+                self.assertEqual(manifest["build_receipt_sha256"], "d" * 64)
+                self.assertEqual(manifest["git_sha"], request["expected_sha"])
+                self.assertEqual(manifest["pdf"]["sha256"], result["latex_artifact"]["sha256"])
+        self.assertEqual(list(scratch.glob(".latex-*")), [])
+
+    def test_request_preserves_previous_pdf_on_cleanup_or_receipt_failure(self):
+        for failure in ("workspace cleanup", "receipt write", "atomic replace"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
+                self.run_publication_request(Path(td), failure)
+
+    def test_success_publishes_pdf_and_commit_receipt_together(self):
+        with tempfile.TemporaryDirectory() as td:
+            self.run_publication_request(Path(td))
+
+
+if __name__ == "__main__":
+    unittest.main()
