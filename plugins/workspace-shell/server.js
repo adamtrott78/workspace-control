@@ -395,8 +395,8 @@ function createShellServer() {
             });
         assertRelativePath(args.cwd, "cwd");
         assertTargetProfile(args.target, args.profile);
-        if (args.profile === "latex-build") assertLatexBuildScope(args.task_id, args.cwd);
         resolveProfile(args.profile, args.argv);
+        if (args.profile === "latex-build") assertLatexBuildScope(args.task_id, args.cwd, args.argv[0]);
         const response = await unixRpc(config.launcher_socket, {
           schema: "workspace-shell-job-request.v1",
           request_id: randomUUID(),

@@ -114,7 +114,7 @@ Do not bypass the SHA gate, edit root-owned authority snapshots by hand, or weak
 
 `latex-build` is a task-mode-only PADataset profile for
 `dqnguard-archival-recomposition-v1`. Use its authorized exact SHA,
-`cwd=papers/dqnguard_journal_extension/manuscript`, and the sole argument
+`cwd=papers/dqnguard_journal_extension/manuscript`, and the argument
 `["compile"]` (maximum 75 seconds). It requires host pdfLaTeX and BibTeX and
 all manuscript inputs at the checkpoint. The trusted wrapper uses fixed
 commands with shell escape disabled, in the unprivileged networkless sandbox.
@@ -135,3 +135,16 @@ atomic replacement preserve the prior ZIP; if a response is interrupted,
 inspect the ZIP's embedded receipt to determine what was committed.
 No host shell, caller-supplied paths, arbitrary flags, credentials, or
 automatic network upload are added.
+
+### Standalone DQNGuard Figure 1
+
+For the same task and authorized exact PADataset SHA, use
+`cwd=papers/dqnguard_journal_extension/figures` and `argv=["compile-hero"]`.
+The installed wrapper verifies the accepted v4 TikZ source digest before
+running a single fixed pdfLaTeX command. The figure uses the same sandbox and
+publication checks, with no BibTeX step. It publishes
+`hero_dqnguard_geometry_pipeline_v4.pdf` and its commit-bound receipt in
+`/var/lib/workspace-shell/jobs/dqnguard-figure-1-latest.zip`, leaving the
+manuscript slot untouched. The caller still needs an authorized way to retrieve
+and visually inspect the bundle. This operation does not execute Python plot
+generators or upload files.

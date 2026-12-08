@@ -36,6 +36,48 @@ class WorkspaceShellLatexTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "PROFILE_ARGV_DENIED"):
             launcher.resolve_profile(self.manifest, "latex-build", ["compile", "-shell-escape"])
 
+    def test_hero_operation_binds_task_and_directory(self):
+        resolved = launcher.resolve_profile(self.manifest, "latex-build", ["compile-hero"])
+        self.assertTrue(resolved["latex_build"])
+        self.assertTrue(resolved["latex_hero"])
+        self.assertEqual(resolved["argv"], ["-I", "-B", "/workspace-shell-latex-build.py", "compile-hero"])
+        launcher.assert_latex_build_scope(launcher.LATEX_TASK, launcher.LATEX_HERO_CWD, hero=True)
+        for task, cwd, hero in (
+            ("other-task", launcher.LATEX_HERO_CWD, True),
+            (launcher.LATEX_TASK, launcher.LATEX_CWD, True),
+            (launcher.LATEX_TASK, launcher.LATEX_HERO_CWD, False),
+        ):
+            with self.assertRaisesRegex(Exception, "LATEX_BUILD_SCOPE_DENIED"):
+                launcher.assert_latex_build_scope(task, cwd, hero=hero)
+        for argv in (["compile-hero", "another.tex"], ["compile-hero", "-shell-escape"], ["plot"]):
+            with self.assertRaisesRegex(Exception, "PROFILE_ARGV_DENIED"):
+                launcher.resolve_profile(self.manifest, "latex-build", argv)
+
+    def test_hero_compiler_checks_source_before_invocation(self):
+        with tempfile.TemporaryDirectory() as td:
+            directory = Path(td)
+            source = directory / wrapper.HERO_NAME
+            accepted = b"accepted figure fixture"
+            source.write_bytes(accepted)
+            with patch.object(wrapper, "HERO_DIR", directory), \
+                    patch.object(wrapper, "HERO_SHA256", hashlib.sha256(accepted).hexdigest()), \
+                    patch.object(wrapper.Path, "cwd", return_value=directory), \
+                    patch.object(wrapper.os, "access", return_value=True), \
+                    patch.object(wrapper.resource, "setrlimit"), \
+                    patch.object(wrapper.subprocess, "run") as run:
+                wrapper.compile_hero()
+                run.assert_called_once()
+                command = run.call_args.args[0]
+                self.assertEqual(command[0], "/usr/bin/pdflatex")
+                self.assertIn("-no-shell-escape", command)
+                self.assertIn("-jobname=main", command)
+                self.assertEqual(command[-1], wrapper.HERO_NAME)
+                run.reset_mock()
+                source.write_bytes(b"changed figure")
+                with self.assertRaisesRegex(RuntimeError, "locked v4 digest"):
+                    wrapper.compile_hero()
+                run.assert_not_called()
+
     def test_launcher_mounts_source_read_only_and_output_separately(self):
         r = launcher.resolve_profile(self.manifest, "latex-build", ["compile"])
         command = launcher.build_bwrap_command(
@@ -107,12 +149,16 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             staged.unlink()
             self.assertEqual(list(scratch.glob(".latex-pdf-*")), [])
 
-    def run_publication_request(self, scratch, failure=None):
+    def run_publication_request(self, scratch, failure=None, *, hero=False):
         source = scratch / "source"
         source.mkdir()
-        latest = scratch / launcher.LATEX_ARTIFACT_NAME
+        manuscript = scratch / launcher.LATEX_ARTIFACT_NAME
+        latest = scratch / (launcher.LATEX_HERO_BUNDLE if hero else launcher.LATEX_ARTIFACT_NAME)
+        entry = launcher.LATEX_HERO_ENTRY if hero else "main.pdf"
+        if hero:
+            manuscript.write_bytes(b"unchanged manuscript slot")
         with zipfile.ZipFile(latest, "w") as bundle:
-            bundle.writestr("main.pdf", b"%PDF-1.4\nprevious\n")
+            bundle.writestr(entry, b"%PDF-1.4\nprevious\n")
         previous = latest.read_bytes()
         cfg = {
             "scratch_root": str(scratch), "receipt_root": str(scratch / "receipts"),
@@ -121,8 +167,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
         request = {
             "schema": "workspace-shell-job-request.v1", "operation": "exec",
             "target": "PADataset", "expected_sha": "a" * 40,
-            "authority_sha": "b" * 40, "profile": "latex-build", "argv": ["compile"],
-            "cwd": launcher.LATEX_CWD, "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
+            "authority_sha": "b" * 40, "profile": "latex-build",
+            "argv": ["compile-hero" if hero else "compile"],
+            "cwd": launcher.LATEX_HERO_CWD if hero else launcher.LATEX_CWD,
+            "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
         }
         pdf = b"%PDF-1.4\nnew\n"
         real_cleanup = launcher.cleanup_disposable_workspace
@@ -180,12 +228,15 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 self.assertEqual(result["latex_artifact"]["path"], str(latest))
                 with zipfile.ZipFile(latest) as bundle:
                     manifest = json.loads(bundle.read("publication-receipt.json"))
-                    self.assertEqual(bundle.read("main.pdf"), pdf)
+                    self.assertEqual(bundle.read(entry), pdf)
+                self.assertEqual(manifest["pdf"]["name"], entry)
                 self.assertEqual(manifest["build_receipt_id"], result["receipt_id"])
                 self.assertEqual(manifest["build_receipt_sha256"], "d" * 64)
                 self.assertEqual(manifest["git_sha"], request["expected_sha"])
                 self.assertEqual(manifest["pdf"]["sha256"], result["latex_artifact"]["sha256"])
         self.assertEqual(list(scratch.glob(".latex-*")), [])
+        if hero:
+            self.assertEqual(manuscript.read_bytes(), b"unchanged manuscript slot")
 
     def test_request_preserves_previous_pdf_on_cleanup_or_receipt_failure(self):
         for failure in ("workspace cleanup", "receipt write", "atomic replace"):
@@ -195,6 +246,11 @@ class WorkspaceShellLatexTests(unittest.TestCase):
     def test_success_publishes_pdf_and_commit_receipt_together(self):
         with tempfile.TemporaryDirectory() as td:
             self.run_publication_request(Path(td))
+
+    def test_hero_publishes_separately_and_preserves_prior_artifacts_on_failure(self):
+        for failure in (None, "workspace cleanup", "receipt write", "atomic replace"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
+                self.run_publication_request(Path(td), failure, hero=True)
 
 
 if __name__ == "__main__":

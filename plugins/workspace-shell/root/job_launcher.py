@@ -32,13 +32,16 @@ REQUEST_LIMIT = 65536
 RESPONSE_LIMIT = 1024 * 1024
 LATEX_TASK = "dqnguard-archival-recomposition-v1"
 LATEX_CWD = "papers/dqnguard_journal_extension/manuscript"
+LATEX_HERO_CWD = "papers/dqnguard_journal_extension/figures"
+LATEX_HERO_BUNDLE = "dqnguard-figure-1-latest.zip"
+LATEX_HERO_ENTRY = "hero_dqnguard_geometry_pipeline_v4.pdf"
 LATEX_ARTIFACT_LIMIT = 16 * 1024 * 1024
 LATEX_ARTIFACT_NAME = "dqnguard-manuscript-latest.zip"
 
 
-def assert_latex_build_scope(task_id, cwd):
-    if task_id != LATEX_TASK or cwd != LATEX_CWD:
-        fail("LATEX_BUILD_SCOPE_DENIED", "latex-build is limited to the DQNGuard paper task and manuscript directory")
+def assert_latex_build_scope(task_id, cwd, *, hero=False):
+    if task_id != LATEX_TASK or cwd != (LATEX_HERO_CWD if hero else LATEX_CWD):
+        fail("LATEX_BUILD_SCOPE_DENIED", "latex-build requires the DQNGuard paper task and the fixed directory for its operation")
 
 
 def peer_credentials(conn):
@@ -257,9 +260,11 @@ def resolve_profile(manifest, profile, argv):
         resolved = argv
         env = {}
     elif profile == "latex-build":
-        if argv != ["compile"]:
-            fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile")
+        if argv not in (["compile"], ["compile-hero"]):
+            fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile or compile-hero")
         resolved = ["-I", "-B", "/workspace-shell-latex-build.py"]
+        if argv == ["compile-hero"]:
+            resolved.append("compile-hero")
         env = {}
     else:
         validate_research(argv)
@@ -282,7 +287,7 @@ def resolve_profile(manifest, profile, argv):
         "write_scratch": bool(entry["write_scratch"]),
         "max_timeout_ms": min(int(entry.get("max_timeout_ms", 90000)), 90000),
         "env": env,
-        **({"latex_build": True} if profile == "latex-build" else {}),
+        **({"latex_build": True, "latex_hero": argv == ["compile-hero"]} if profile == "latex-build" else {}),
     }
 
 
@@ -1097,27 +1102,28 @@ def stage_latex_pdf(job_root, scratch_root, worker_uid):
             temporary.unlink(missing_ok=True)
 
 
-def publish_latex_bundle(staged, info, stored, scratch_root):
+def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False):
     """Use one atomic replacement to publish the PDF and its publication receipt."""
     receipt_digest = stored.get("receipt_sha256")
     if not receipt_digest or len(receipt_digest) != 64:
         fail("LATEX_RECEIPT_INVALID", "build receipt has no durable digest")
+    entry = LATEX_HERO_ENTRY if hero else "main.pdf"
     receipt = {
         "schema": "workspace-shell-latex-publication.v1",
         "build_receipt_id": stored["receipt_id"],
         "build_receipt_sha256": receipt_digest,
         "task_id": stored["task_id"],
         "git_sha": stored["observed_git_sha"],
-        "pdf": {"name": "main.pdf", **info},
+        "pdf": {"name": entry, **info},
     }
-    destination = Path(scratch_root) / LATEX_ARTIFACT_NAME
-    artifact = {"path": str(destination), "pdf_entry": "main.pdf", **info}
+    destination = Path(scratch_root) / (LATEX_HERO_BUNDLE if hero else LATEX_ARTIFACT_NAME)
+    artifact = {"path": str(destination), "pdf_entry": entry, **info}
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-bundle-", delete=False) as output:
             temporary = Path(output.name)
             with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as bundle:
-                bundle.write(staged, "main.pdf")
+                bundle.write(staged, entry)
                 bundle.writestr(
                     "publication-receipt.json",
                     json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n",
@@ -1135,7 +1141,7 @@ def publish_latex_bundle(staged, info, stored, scratch_root):
             temporary.unlink(missing_ok=True)
 
 
-def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt):
+def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt, *, hero=False):
     staged = None
     try:
         try:
@@ -1147,7 +1153,7 @@ def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, rec
         # Only the manifest inside the atomically published bundle is that claim.
         receipt["latex_candidate_pdf"] = info
         stored = write_receipt(cfg["receipt_root"], receipt, reader_gid=int(cfg["frontend_gid"]))
-        artifact = publish_latex_bundle(staged, info, stored, scratch_root)
+        artifact = publish_latex_bundle(staged, info, stored, scratch_root, hero=hero)
         staged = None
         return stored, artifact
     finally:
@@ -1176,7 +1182,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     resolved = resolve_profile(manifest, profile, request.get("argv"))
     cwd = safe_relative(request.get("cwd"), "cwd")
     if resolved.get("latex_build"):
-        assert_latex_build_scope(request.get("task_id"), request.get("cwd"))
+        assert_latex_build_scope(request.get("task_id"), request.get("cwd"), hero=resolved["latex_hero"])
     timeout_ms = int(request.get("timeout_ms"))
     if not 1000 <= timeout_ms <= resolved["max_timeout_ms"]:
         fail("TIMEOUT_DENIED", "timeout exceeds profile ceiling")
@@ -1332,7 +1338,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     }
     if resolved.get("latex_build") and result["exit_code"] == 0 and not (result["cancelled"] or result["timed_out"]):
         stored, latex_artifact = finish_latex_publication(
-            cfg, disposable_root, scratch_root, worker_uid, receipt
+            cfg, disposable_root, scratch_root, worker_uid, receipt, hero=resolved["latex_hero"]
         )
     else:
         try:

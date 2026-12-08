@@ -262,7 +262,7 @@ test("receipt reader verifies owner group and immutable mode", () => {
   );
 });
 
-test("latex-build exposes one exact paper operation", () => {
+test("latex-build exposes only the two fixed paper operations", () => {
   assertTargetProfile("PADataset", "latex-build");
   assert.throws(() => assertTargetProfile("workspace-control", "latex-build"), /TARGET_PROFILE_DENIED/);
   assertLatexBuildScope("dqnguard-archival-recomposition-v1", "papers/dqnguard_journal_extension/manuscript");
@@ -270,4 +270,13 @@ test("latex-build exposes one exact paper operation", () => {
   assert.throws(() => assertLatexBuildScope("dqnguard-archival-recomposition-v1", "."), /LATEX_BUILD_SCOPE_DENIED/);
   assert.deepEqual(resolveProfile("latex-build", ["compile"]).argv, ["-I", "-B", "/workspace-shell-latex-build.py"]);
   assert.throws(() => resolveProfile("latex-build", ["compile", "-shell-escape"]), /PROFILE_ARGV_DENIED/);
+  const task = "dqnguard-archival-recomposition-v1";
+  const figures = "papers/dqnguard_journal_extension/figures";
+  const manuscript = "papers/dqnguard_journal_extension/manuscript";
+  assertLatexBuildScope(task, figures, "compile-hero");
+  assert.throws(() => assertLatexBuildScope(task, manuscript, "compile-hero"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.throws(() => assertLatexBuildScope(task, figures, "compile"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.throws(() => assertLatexBuildScope("other-task", figures, "compile-hero"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.deepEqual(resolveProfile("latex-build", ["compile-hero"]).argv, ["-I", "-B", "/workspace-shell-latex-build.py", "compile-hero"]);
+  assert.throws(() => resolveProfile("latex-build", ["compile-hero", "other.tex"]), /PROFILE_ARGV_DENIED/);
 });
