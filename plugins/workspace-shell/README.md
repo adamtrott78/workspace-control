@@ -157,3 +157,15 @@ against `latex_artifact.sha256`; both artifact hashes are in the bundle's
 receipt. This returns only artifacts from the current authorized job, not an
 endpoint for reading host files or earlier bundles. This operation does not
 execute Python plot generators or upload files to an external service.
+
+### PADataset Figure 2
+
+For the same task and authorized exact PADataset SHA, use the fixed figures
+directory and `argv=["render-fig02"]`. The networkless worker invokes only
+`make_fig02_surrogate_dependence.py` from that checkout via system Python
+with a fixed scratch output directory. It requires system NumPy, Matplotlib,
+and `pdftoppm`. It checks the generated plotting CSV against the committed
+table before returning a preview and the vector PDF through the same bounded
+artifact return. Its bundle is `dqnguard-figure-2-latest.zip`; neither the
+Figure 1 nor manuscript slot is modified. No arbitrary Python path or
+command arguments are accepted.
