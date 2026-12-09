@@ -177,3 +177,11 @@ with `argv=["render-fig03"]`. Only `make_fig03_geometry_adaptive_regime.py`
 runs, with the same packaged Python configuration, fixed scratch directory,
 CSV comparison, and bounded PDF/preview return as Figure 2. The independent
 publication slot is `dqnguard-figure-3-latest.zip`; the other slots are unchanged.
+
+### PADataset Figure 4
+
+Use the same task, exact checkpoint and fixed figures directory with
+`argv=["render-fig04"]`. It runs only `make_fig04_residual_risk.py`,
+compares the generated plotting CSV to the committed table, and returns
+the bounded PDF and PNG from `dqnguard-figure-4-latest.zip`. Existing
+slots are unchanged.

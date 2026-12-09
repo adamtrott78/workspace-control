@@ -16,6 +16,8 @@ FIG02_STEM = "fig02_surrogate_dependence"
 FIG02_SCRIPT = "make_fig02_surrogate_dependence.py"
 FIG03_STEM = "fig03_geometry_adaptive_regime"
 FIG03_SCRIPT = "make_fig03_geometry_adaptive_regime.py"
+FIG04_STEM = "fig04_residual_risk"
+FIG04_SCRIPT = "make_fig04_residual_risk.py"
 HERO_NAME = "hero_dqnguard_geometry_pipeline_v4.tex"
 HERO_SHA256 = "e21d5466046036db706dfe4002d2f04276c01049354fdf869f00c8a1f65a802a"
 COMMAND = [
@@ -83,6 +85,10 @@ def render_figure_three():
     render_publication_plot(FIG03_SCRIPT, FIG03_STEM)
 
 
+def render_figure_four():
+    render_publication_plot(FIG04_SCRIPT, FIG04_STEM)
+
+
 def render_publication_plot(script_name, stem):
     if Path.cwd() != HERO_DIR:
         raise RuntimeError("unexpected publication figure directory")
@@ -122,6 +128,8 @@ if __name__ == "__main__":
             render_figure_two()
         elif sys.argv[1:] == ["render-fig03"]:
             render_figure_three()
+        elif sys.argv[1:] == ["render-fig04"]:
+            render_figure_four()
         elif not sys.argv[1:]:
             main()
         else:

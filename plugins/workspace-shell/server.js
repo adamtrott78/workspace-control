@@ -415,7 +415,7 @@ function createShellServer() {
         const reply = okResult({ result: response }, "Bounded Workspace Shell execution completed.");
         // Return the one fixed preview as MCP image content; do not duplicate
         // its bytes in structuredContent or accept a client-supplied media type.
-        if (args.profile === "latex-build" && ["compile-hero", "render-fig02", "render-fig03"].includes(args.argv[0])
+        if (args.profile === "latex-build" && ["compile-hero", "render-fig02", "render-fig03", "render-fig04"].includes(args.argv[0])
             && response.ok === true && response.exit_code === 0
             && typeof response.latex_artifact?.inline_preview_base64 === "string") {
           const imageData = response.latex_artifact.inline_preview_base64;
