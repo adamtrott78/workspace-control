@@ -85,7 +85,9 @@ def render_figure_two():
     env = dict(os.environ, MPLBACKEND="Agg", MPLCONFIGDIR="/tmp/dqnguard-mpl")
     # Match the existing bounded Python profile: the sandbox does not mount
     # the host ld.so cache that normally locates Ubuntu's BLAS alternatives.
-    plot_env = dict(env, LD_LIBRARY_PATH=(
+    # Ubuntu's system configuration under /etc is outside the sandbox.
+    # Use the distribution defaults already present on the read-only /usr mount.
+    plot_env = dict(env, MATPLOTLIBRC="/usr/share/matplotlib/matplotlib.conf/matplotlibrc", LD_LIBRARY_PATH=(
         "/usr/lib/x86_64-linux-gnu/blas:"
         "/usr/lib/x86_64-linux-gnu/lapack:"
         "/usr/lib/x86_64-linux-gnu:"
