@@ -101,7 +101,8 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             (figures / "data" / name).write_text("verified\n")
             built = out / "data" / name
             built.write_text("different\n")
-            with patch.object(wrapper, "HERO_DIR", figures), \
+            with patch.dict(os.environ, {}, clear=True), \
+                    patch.object(wrapper, "HERO_DIR", figures), \
                     patch.object(wrapper, "OUTPUT", out), \
                     patch.object(wrapper.Path, "cwd", return_value=figures), \
                     patch.object(wrapper.os, "access", return_value=True), \
@@ -118,6 +119,9 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                     "/usr/bin/python3", "-I", "-B", str(figures / wrapper.FIG02_SCRIPT),
                     "--output-dir", str(out),
                 ])
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["LD_LIBRARY_PATH"],
+                                 "/usr/lib/x86_64-linux-gnu/blas:/usr/lib/x86_64-linux-gnu/lapack:/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu")
+                self.assertNotIn("LD_LIBRARY_PATH", run.call_args_list[1].kwargs["env"])
                 self.assertEqual(calls[1][-2:], [
                     str(out / launcher.LATEX_FIG02_ENTRY), str(out / "preview"),
                 ])
