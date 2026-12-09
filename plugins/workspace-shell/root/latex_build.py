@@ -14,6 +14,8 @@ MANUSCRIPT = Path("/workspace/papers/dqnguard_journal_extension/manuscript")
 HERO_DIR = MANUSCRIPT.parent / "figures"
 FIG02_STEM = "fig02_surrogate_dependence"
 FIG02_SCRIPT = "make_fig02_surrogate_dependence.py"
+FIG03_STEM = "fig03_geometry_adaptive_regime"
+FIG03_SCRIPT = "make_fig03_geometry_adaptive_regime.py"
 HERO_NAME = "hero_dqnguard_geometry_pipeline_v4.tex"
 HERO_SHA256 = "e21d5466046036db706dfe4002d2f04276c01049354fdf869f00c8a1f65a802a"
 COMMAND = [
@@ -74,13 +76,21 @@ def preview(pdf, env):
 
 
 def render_figure_two():
+    render_publication_plot(FIG02_SCRIPT, FIG02_STEM)
+
+
+def render_figure_three():
+    render_publication_plot(FIG03_SCRIPT, FIG03_STEM)
+
+
+def render_publication_plot(script_name, stem):
     if Path.cwd() != HERO_DIR:
-        raise RuntimeError("unexpected Figure 2 directory")
+        raise RuntimeError("unexpected publication figure directory")
     if any(not os.access(exe, os.X_OK) for exe in ("/usr/bin/python3", "/usr/bin/pdftoppm")):
-        raise RuntimeError("Figure 2 requires system Python 3 and pdftoppm")
-    script = HERO_DIR / FIG02_SCRIPT
+        raise RuntimeError("publication figure requires system Python 3 and pdftoppm")
+    script = HERO_DIR / script_name
     if script.is_symlink() or not script.is_file():
-        raise RuntimeError("missing regular Figure 2 renderer")
+        raise RuntimeError("missing regular publication figure renderer")
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
     env = dict(os.environ, MPLBACKEND="Agg", MPLCONFIGDIR="/tmp/dqnguard-mpl")
     # Match the existing bounded Python profile: the sandbox does not mount
@@ -97,11 +107,11 @@ def render_figure_two():
         ["/usr/bin/python3", "-I", "-B", str(script), "--output-dir", str(OUTPUT)],
         env=plot_env, check=True,
     )
-    table = OUTPUT / "data" / f"{FIG02_STEM}.csv"
-    expected_table = HERO_DIR / "data" / f"{FIG02_STEM}.csv"
+    table = OUTPUT / "data" / f"{stem}.csv"
+    expected_table = HERO_DIR / "data" / f"{stem}.csv"
     if table.read_bytes() != expected_table.read_bytes():
-        raise RuntimeError("generated Figure 2 plotting CSV differs from the verified table")
-    preview(OUTPUT / f"{FIG02_STEM}.pdf", env)
+        raise RuntimeError("generated publication figure plotting CSV differs from the verified table")
+    preview(OUTPUT / f"{stem}.pdf", env)
 
 
 if __name__ == "__main__":
@@ -110,6 +120,8 @@ if __name__ == "__main__":
             compile_hero()
         elif sys.argv[1:] == ["render-fig02"]:
             render_figure_two()
+        elif sys.argv[1:] == ["render-fig03"]:
+            render_figure_three()
         elif not sys.argv[1:]:
             main()
         else:

@@ -200,20 +200,25 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             staged.unlink()
             self.assertEqual(list(scratch.glob(".latex-output-*")), [])
 
-    def run_publication_request(self, scratch, failure=None, *, hero=False, fig02=False):
+    def run_publication_request(self, scratch, failure=None, *, hero=False, fig02=False, fig03=False):
         source = scratch / "source"
         source.mkdir()
         manuscript = scratch / launcher.LATEX_ARTIFACT_NAME
         hero_bundle = scratch / launcher.LATEX_HERO_BUNDLE
+        fig02_bundle = scratch / launcher.LATEX_FIG02_BUNDLE
         latest = scratch / (
-            launcher.LATEX_FIG02_BUNDLE if fig02 else launcher.LATEX_HERO_BUNDLE if hero else launcher.LATEX_ARTIFACT_NAME
+            launcher.LATEX_FIG03_BUNDLE if fig03 else launcher.LATEX_FIG02_BUNDLE if fig02 else
+            launcher.LATEX_HERO_BUNDLE if hero else launcher.LATEX_ARTIFACT_NAME
         )
-        entry = launcher.LATEX_FIG02_ENTRY if fig02 else launcher.LATEX_HERO_ENTRY if hero else "main.pdf"
-        visual = hero or fig02
+        entry = (launcher.LATEX_FIG03_ENTRY if fig03 else launcher.LATEX_FIG02_ENTRY if fig02 else
+                 launcher.LATEX_HERO_ENTRY if hero else "main.pdf")
+        visual = hero or fig02 or fig03
         if visual:
             manuscript.write_bytes(b"unchanged manuscript slot")
-        if fig02:
+        if fig02 or fig03:
             hero_bundle.write_bytes(b"unchanged Figure 1 slot")
+        if fig03:
+            fig02_bundle.write_bytes(b"unchanged Figure 2 slot")
         with zipfile.ZipFile(latest, "w") as bundle:
             bundle.writestr(entry, b"%PDF-1.4\nprevious\n")
         previous = latest.read_bytes()
@@ -225,7 +230,7 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             "schema": "workspace-shell-job-request.v1", "operation": "exec",
             "target": "PADataset", "expected_sha": "a" * 40,
             "authority_sha": "b" * 40, "profile": "latex-build",
-            "argv": ["render-fig02" if fig02 else "compile-hero" if hero else "compile"],
+            "argv": ["render-fig03" if fig03 else "render-fig02" if fig02 else "compile-hero" if hero else "compile"],
             "cwd": launcher.LATEX_HERO_CWD if visual else launcher.LATEX_CWD,
             "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
         }
@@ -240,7 +245,8 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             real_cleanup(path, **kwargs)
 
         def worker(_cfg, _unit, _command, job, _timeout, **kwargs):
-            (job / "latex-output" / (launcher.LATEX_FIG02_ENTRY if fig02 else "main.pdf")).write_bytes(pdf)
+            filename = launcher.LATEX_FIG03_ENTRY if fig03 else launcher.LATEX_FIG02_ENTRY if fig02 else "main.pdf"
+            (job / "latex-output" / filename).write_bytes(pdf)
             if visual:
                 preview_file = job / "latex-output" / launcher.HERO_PREVIEW_NAME
                 if failure == "preview symlink":
@@ -328,8 +334,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
         self.assertEqual(list(scratch.glob(".latex-*")), [])
         if visual:
             self.assertEqual(manuscript.read_bytes(), b"unchanged manuscript slot")
-        if fig02:
+        if fig02 or fig03:
             self.assertEqual(hero_bundle.read_bytes(), b"unchanged Figure 1 slot")
+        if fig03:
+            self.assertEqual(fig02_bundle.read_bytes(), b"unchanged Figure 2 slot")
 
     def test_request_preserves_previous_pdf_on_cleanup_or_receipt_failure(self):
         for failure in ("workspace cleanup", "receipt write", "atomic replace"):
@@ -352,6 +360,21 @@ class WorkspaceShellLatexTests(unittest.TestCase):
         for failure in (None, "workspace cleanup", "receipt write", "atomic replace", "missing preview"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
                 self.run_publication_request(Path(td), failure, fig02=True)
+
+    def test_figure_three_uses_fixed_renderer_and_its_own_slot(self):
+        resolved = launcher.resolve_profile(self.manifest, "latex-build", ["render-fig03"])
+        self.assertTrue(resolved["latex_fig03"])
+        self.assertFalse(resolved["latex_fig02"])
+        self.assertEqual(resolved["argv"][-1], "render-fig03")
+        with self.assertRaisesRegex(Exception, "PROFILE_ARGV_DENIED"):
+            launcher.resolve_profile(self.manifest, "latex-build", ["render-fig03", "other.py"])
+        with patch.object(wrapper, "render_publication_plot") as plot:
+            wrapper.render_figure_three()
+            plot.assert_called_once_with("make_fig03_geometry_adaptive_regime.py",
+                                         "fig03_geometry_adaptive_regime")
+        for failure in (None, "workspace cleanup", "receipt write", "atomic replace", "missing preview"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
+                self.run_publication_request(Path(td), failure, fig03=True)
 
 
 if __name__ == "__main__":

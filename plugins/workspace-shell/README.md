@@ -169,3 +169,11 @@ table before returning a preview and the vector PDF through the same bounded
 artifact return. Its bundle is `dqnguard-figure-2-latest.zip`; neither the
 Figure 1 nor manuscript slot is modified. No arbitrary Python path or
 command arguments are accepted.
+
+### PADataset Figure 3
+
+Use the same task, authorized exact checkout, and fixed figures directory
+with `argv=["render-fig03"]`. Only `make_fig03_geometry_adaptive_regime.py`
+runs, with the same packaged Python configuration, fixed scratch directory,
+CSV comparison, and bounded PDF/preview return as Figure 2. The independent
+publication slot is `dqnguard-figure-3-latest.zip`; the other slots are unchanged.
