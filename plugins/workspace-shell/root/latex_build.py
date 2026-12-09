@@ -83,9 +83,16 @@ def render_figure_two():
         raise RuntimeError("missing regular Figure 2 renderer")
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
     env = dict(os.environ, MPLBACKEND="Agg", MPLCONFIGDIR="/tmp/dqnguard-mpl")
+    # Match the existing bounded Python profile: the sandbox does not mount
+    # the host ld.so cache that normally locates Ubuntu's BLAS alternatives.
+    plot_env = dict(env, LD_LIBRARY_PATH=(
+        "/usr/lib/x86_64-linux-gnu/blas:"
+        "/usr/lib/x86_64-linux-gnu/lapack:"
+        "/usr/lib/x86_64-linux-gnu:"
+    ))
     subprocess.run(
         ["/usr/bin/python3", "-I", "-B", str(script), "--output-dir", str(OUTPUT)],
-        env=env, check=True,
+        env=plot_env, check=True,
     )
     table = OUTPUT / "data" / f"{FIG02_STEM}.csv"
     expected_table = HERO_DIR / "data" / f"{FIG02_STEM}.csv"

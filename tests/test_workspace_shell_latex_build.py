@@ -118,6 +118,9 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                     "/usr/bin/python3", "-I", "-B", str(figures / wrapper.FIG02_SCRIPT),
                     "--output-dir", str(out),
                 ])
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["LD_LIBRARY_PATH"],
+                                 "/usr/lib/x86_64-linux-gnu/blas:/usr/lib/x86_64-linux-gnu/lapack:/usr/lib/x86_64-linux-gnu:")
+                self.assertNotIn("LD_LIBRARY_PATH", run.call_args_list[1].kwargs["env"])
                 self.assertEqual(calls[1][-2:], [
                     str(out / launcher.LATEX_FIG02_ENTRY), str(out / "preview"),
                 ])
