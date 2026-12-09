@@ -83,6 +83,45 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                     wrapper.compile_hero()
                 run.assert_not_called()
 
+    def test_figure_two_admits_only_the_fixed_renderer(self):
+        resolved = launcher.resolve_profile(self.manifest, "latex-build", ["render-fig02"])
+        self.assertTrue(resolved["latex_fig02"])
+        self.assertFalse(resolved["latex_hero"])
+        self.assertEqual(resolved["argv"], ["-I", "-B", "/workspace-shell-latex-build.py", "render-fig02"])
+        with self.assertRaisesRegex(Exception, "PROFILE_ARGV_DENIED"):
+            launcher.resolve_profile(self.manifest, "latex-build", ["render-fig02", "other.py"])
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            figures = d / "figures"
+            out = d / "output"
+            (figures / "data").mkdir(parents=True)
+            (out / "data").mkdir(parents=True)
+            name = f"{wrapper.FIG02_STEM}.csv"
+            (figures / wrapper.FIG02_SCRIPT).write_text("# fixture")
+            (figures / "data" / name).write_text("verified\n")
+            built = out / "data" / name
+            built.write_text("different\n")
+            with patch.object(wrapper, "HERO_DIR", figures), \
+                    patch.object(wrapper, "OUTPUT", out), \
+                    patch.object(wrapper.Path, "cwd", return_value=figures), \
+                    patch.object(wrapper.os, "access", return_value=True), \
+                    patch.object(wrapper.resource, "setrlimit"), \
+                    patch.object(wrapper.subprocess, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "plotting CSV differs"):
+                    wrapper.render_figure_two()
+                run.assert_called_once()
+                run.reset_mock()
+                built.write_text("verified\n")
+                wrapper.render_figure_two()
+                calls = [call.args[0] for call in run.call_args_list]
+                self.assertEqual(calls[0], [
+                    "/usr/bin/python3", "-I", "-B", str(figures / wrapper.FIG02_SCRIPT),
+                    "--output-dir", str(out),
+                ])
+                self.assertEqual(calls[1][-2:], [
+                    str(out / launcher.LATEX_FIG02_ENTRY), str(out / "preview"),
+                ])
+
     def test_launcher_mounts_source_read_only_and_output_separately(self):
         r = launcher.resolve_profile(self.manifest, "latex-build", ["compile"])
         command = launcher.build_bwrap_command(
@@ -154,14 +193,20 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             staged.unlink()
             self.assertEqual(list(scratch.glob(".latex-output-*")), [])
 
-    def run_publication_request(self, scratch, failure=None, *, hero=False):
+    def run_publication_request(self, scratch, failure=None, *, hero=False, fig02=False):
         source = scratch / "source"
         source.mkdir()
         manuscript = scratch / launcher.LATEX_ARTIFACT_NAME
-        latest = scratch / (launcher.LATEX_HERO_BUNDLE if hero else launcher.LATEX_ARTIFACT_NAME)
-        entry = launcher.LATEX_HERO_ENTRY if hero else "main.pdf"
-        if hero:
+        hero_bundle = scratch / launcher.LATEX_HERO_BUNDLE
+        latest = scratch / (
+            launcher.LATEX_FIG02_BUNDLE if fig02 else launcher.LATEX_HERO_BUNDLE if hero else launcher.LATEX_ARTIFACT_NAME
+        )
+        entry = launcher.LATEX_FIG02_ENTRY if fig02 else launcher.LATEX_HERO_ENTRY if hero else "main.pdf"
+        visual = hero or fig02
+        if visual:
             manuscript.write_bytes(b"unchanged manuscript slot")
+        if fig02:
+            hero_bundle.write_bytes(b"unchanged Figure 1 slot")
         with zipfile.ZipFile(latest, "w") as bundle:
             bundle.writestr(entry, b"%PDF-1.4\nprevious\n")
         previous = latest.read_bytes()
@@ -173,8 +218,8 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             "schema": "workspace-shell-job-request.v1", "operation": "exec",
             "target": "PADataset", "expected_sha": "a" * 40,
             "authority_sha": "b" * 40, "profile": "latex-build",
-            "argv": ["compile-hero" if hero else "compile"],
-            "cwd": launcher.LATEX_HERO_CWD if hero else launcher.LATEX_CWD,
+            "argv": ["render-fig02" if fig02 else "compile-hero" if hero else "compile"],
+            "cwd": launcher.LATEX_HERO_CWD if visual else launcher.LATEX_CWD,
             "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
         }
         pdf = b"%PDF-1.4\nnew\n"
@@ -188,8 +233,8 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             real_cleanup(path, **kwargs)
 
         def worker(_cfg, _unit, _command, job, _timeout, **kwargs):
-            (job / "latex-output" / "main.pdf").write_bytes(pdf)
-            if hero:
+            (job / "latex-output" / (launcher.LATEX_FIG02_ENTRY if fig02 else "main.pdf")).write_bytes(pdf)
+            if visual:
                 preview_file = job / "latex-output" / launcher.HERO_PREVIEW_NAME
                 if failure == "preview symlink":
                     preview_file.symlink_to(job / "latex-output" / "main.pdf")
@@ -213,7 +258,7 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             self.assertEqual(list(scratch.glob("job-*")), [])
             self.assertNotIn("latex_artifact", data)
             self.assertEqual(data["latex_candidate_pdf"]["sha256"], hashlib.sha256(pdf).hexdigest())
-            if hero:
+            if visual:
                 self.assertEqual(data["latex_candidate_preview"]["sha256"], hashlib.sha256(png).hexdigest())
             else:
                 self.assertNotIn("latex_candidate_preview", data)
@@ -255,13 +300,13 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 with zipfile.ZipFile(latest) as bundle:
                     manifest = json.loads(bundle.read("publication-receipt.json"))
                     self.assertEqual(bundle.read(entry), pdf)
-                    if hero:
+                    if visual:
                         self.assertEqual(bundle.read(launcher.HERO_PREVIEW_NAME), png)
                     else:
                         self.assertEqual(set(bundle.namelist()), {"main.pdf", "publication-receipt.json"})
                 self.assertEqual(manifest["pdf"]["name"], entry)
                 artifact = result["latex_artifact"]
-                if hero:
+                if visual:
                     self.assertEqual(base64.b64decode(artifact["inline_pdf_base64"], validate=True), pdf)
                     self.assertEqual(base64.b64decode(artifact["inline_preview_base64"], validate=True), png)
                     self.assertEqual(artifact["preview"], manifest["preview"])
@@ -274,8 +319,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 self.assertEqual(manifest["git_sha"], request["expected_sha"])
                 self.assertEqual(manifest["pdf"]["sha256"], result["latex_artifact"]["sha256"])
         self.assertEqual(list(scratch.glob(".latex-*")), [])
-        if hero:
+        if visual:
             self.assertEqual(manuscript.read_bytes(), b"unchanged manuscript slot")
+        if fig02:
+            self.assertEqual(hero_bundle.read_bytes(), b"unchanged Figure 1 slot")
 
     def test_request_preserves_previous_pdf_on_cleanup_or_receipt_failure(self):
         for failure in ("workspace cleanup", "receipt write", "atomic replace"):
@@ -293,6 +340,11 @@ class WorkspaceShellLatexTests(unittest.TestCase):
         ):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
                 self.run_publication_request(Path(td), failure, hero=True)
+
+    def test_figure_two_has_a_separate_publication_slot(self):
+        for failure in (None, "workspace cleanup", "receipt write", "atomic replace", "missing preview"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
+                self.run_publication_request(Path(td), failure, fig02=True)
 
 
 if __name__ == "__main__":

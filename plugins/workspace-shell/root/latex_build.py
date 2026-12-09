@@ -12,6 +12,8 @@ import sys
 OUTPUT = Path("/latex-output")
 MANUSCRIPT = Path("/workspace/papers/dqnguard_journal_extension/manuscript")
 HERO_DIR = MANUSCRIPT.parent / "figures"
+FIG02_STEM = "fig02_surrogate_dependence"
+FIG02_SCRIPT = "make_fig02_surrogate_dependence.py"
 HERO_NAME = "hero_dqnguard_geometry_pipeline_v4.tex"
 HERO_SHA256 = "e21d5466046036db706dfe4002d2f04276c01049354fdf869f00c8a1f65a802a"
 COMMAND = [
@@ -61,16 +63,43 @@ def compile_hero():
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
     env = dict(os.environ, TEXMFOUTPUT=str(OUTPUT), TEXMFVAR="/tmp/texmf-var", openout_any="p")
     subprocess.run([*COMMAND[:-1], "-jobname=main", HERO_NAME], env=env, check=True)
+    preview(OUTPUT / "main.pdf", env)
+
+
+def preview(pdf, env):
     subprocess.run([
         "/usr/bin/pdftoppm", "-f", "1", "-l", "1", "-scale-to", "1400", "-png", "-singlefile",
-        str(OUTPUT / "main.pdf"), str(OUTPUT / "preview"),
+        str(pdf), str(OUTPUT / "preview"),
     ], env=env, check=True)
+
+
+def render_figure_two():
+    if Path.cwd() != HERO_DIR:
+        raise RuntimeError("unexpected Figure 2 directory")
+    if any(not os.access(exe, os.X_OK) for exe in ("/usr/bin/python3", "/usr/bin/pdftoppm")):
+        raise RuntimeError("Figure 2 requires system Python 3 and pdftoppm")
+    script = HERO_DIR / FIG02_SCRIPT
+    if script.is_symlink() or not script.is_file():
+        raise RuntimeError("missing regular Figure 2 renderer")
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    env = dict(os.environ, MPLBACKEND="Agg", MPLCONFIGDIR="/tmp/dqnguard-mpl")
+    subprocess.run(
+        ["/usr/bin/python3", "-I", "-B", str(script), "--output-dir", str(OUTPUT)],
+        env=env, check=True,
+    )
+    table = OUTPUT / "data" / f"{FIG02_STEM}.csv"
+    expected_table = HERO_DIR / "data" / f"{FIG02_STEM}.csv"
+    if table.read_bytes() != expected_table.read_bytes():
+        raise RuntimeError("generated Figure 2 plotting CSV differs from the verified table")
+    preview(OUTPUT / f"{FIG02_STEM}.pdf", env)
 
 
 if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["compile-hero"]:
             compile_hero()
+        elif sys.argv[1:] == ["render-fig02"]:
+            render_figure_two()
         elif not sys.argv[1:]:
             main()
         else:

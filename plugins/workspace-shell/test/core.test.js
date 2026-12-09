@@ -262,7 +262,7 @@ test("receipt reader verifies owner group and immutable mode", () => {
   );
 });
 
-test("latex-build exposes only the two fixed paper operations", () => {
+test("latex-build exposes only fixed paper operations", () => {
   assertTargetProfile("PADataset", "latex-build");
   assert.throws(() => assertTargetProfile("workspace-control", "latex-build"), /TARGET_PROFILE_DENIED/);
   assertLatexBuildScope("dqnguard-archival-recomposition-v1", "papers/dqnguard_journal_extension/manuscript");
@@ -279,4 +279,14 @@ test("latex-build exposes only the two fixed paper operations", () => {
   assert.throws(() => assertLatexBuildScope("other-task", figures, "compile-hero"), /LATEX_BUILD_SCOPE_DENIED/);
   assert.deepEqual(resolveProfile("latex-build", ["compile-hero"]).argv, ["-I", "-B", "/workspace-shell-latex-build.py", "compile-hero"]);
   assert.throws(() => resolveProfile("latex-build", ["compile-hero", "other.tex"]), /PROFILE_ARGV_DENIED/);
+});
+
+
+test("Figure 2 runs only from its fixed figures directory", () => {
+  const task = "dqnguard-archival-recomposition-v1";
+  assertLatexBuildScope(task, "papers/dqnguard_journal_extension/figures", "render-fig02");
+  assert.throws(() => assertLatexBuildScope(task, ".", "render-fig02"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.deepEqual(resolveProfile("latex-build", ["render-fig02"]).argv,
+    ["-I", "-B", "/workspace-shell-latex-build.py", "render-fig02"]);
+  assert.throws(() => resolveProfile("latex-build", ["render-fig02", "other.py"]), /PROFILE_ARGV_DENIED/);
 });
