@@ -38,6 +38,8 @@ LATEX_HERO_BUNDLE = "dqnguard-figure-1-latest.zip"
 LATEX_HERO_ENTRY = "hero_dqnguard_geometry_pipeline_v4.pdf"
 LATEX_FIG02_ENTRY = "fig02_surrogate_dependence.pdf"
 LATEX_FIG02_BUNDLE = "dqnguard-figure-2-latest.zip"
+LATEX_FIG03_ENTRY = "fig03_geometry_adaptive_regime.pdf"
+LATEX_FIG03_BUNDLE = "dqnguard-figure-3-latest.zip"
 HERO_PDF_LIMIT = 128 * 1024
 HERO_PREVIEW_LIMIT = 192 * 1024
 HERO_PREVIEW_NAME = "preview.png"
@@ -267,8 +269,8 @@ def resolve_profile(manifest, profile, argv):
         resolved = argv
         env = {}
     elif profile == "latex-build":
-        if argv not in (["compile"], ["compile-hero"], ["render-fig02"]):
-            fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile, compile-hero, or render-fig02")
+        if argv not in (["compile"], ["compile-hero"], ["render-fig02"], ["render-fig03"]):
+            fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile, compile-hero, render-fig02, or render-fig03")
         resolved = ["-I", "-B", "/workspace-shell-latex-build.py"]
         if argv != ["compile"]:
             resolved.extend(argv)
@@ -294,7 +296,7 @@ def resolve_profile(manifest, profile, argv):
         "write_scratch": bool(entry["write_scratch"]),
         "max_timeout_ms": min(int(entry.get("max_timeout_ms", 90000)), 90000),
         "env": env,
-        **({"latex_build": True, "latex_hero": argv == ["compile-hero"], "latex_fig02": argv == ["render-fig02"]} if profile == "latex-build" else {}),
+        **({"latex_build": True, "latex_hero": argv == ["compile-hero"], "latex_fig02": argv == ["render-fig02"], "latex_fig03": argv == ["render-fig03"]} if profile == "latex-build" else {}),
     }
 
 
@@ -1109,20 +1111,20 @@ def stage_latex_output(job_root, scratch_root, worker_uid, *, name, header, limi
             temporary.unlink(missing_ok=True)
 
 
-def stage_latex_pdf(job_root, scratch_root, worker_uid, *, hero=False, fig02=False):
+def stage_latex_pdf(job_root, scratch_root, worker_uid, *, hero=False, fig02=False, fig03=False):
     return stage_latex_output(
         job_root, scratch_root, worker_uid,
-        name=LATEX_FIG02_ENTRY if fig02 else "main.pdf", header=b"%PDF-",
-        limit=HERO_PDF_LIMIT if hero or fig02 else LATEX_ARTIFACT_LIMIT,
+        name=LATEX_FIG03_ENTRY if fig03 else LATEX_FIG02_ENTRY if fig02 else "main.pdf", header=b"%PDF-",
+        limit=HERO_PDF_LIMIT if hero or fig02 or fig03 else LATEX_ARTIFACT_LIMIT,
     )
 
 
-def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig02=False, preview=None):
+def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig02=False, fig03=False, preview=None):
     """Use one atomic replacement to publish the PDF and its publication receipt."""
     receipt_digest = stored.get("receipt_sha256")
     if not receipt_digest or len(receipt_digest) != 64:
         fail("LATEX_RECEIPT_INVALID", "build receipt has no durable digest")
-    entry = LATEX_FIG02_ENTRY if fig02 else LATEX_HERO_ENTRY if hero else "main.pdf"
+    entry = LATEX_FIG03_ENTRY if fig03 else LATEX_FIG02_ENTRY if fig02 else LATEX_HERO_ENTRY if hero else "main.pdf"
     receipt = {
         "schema": "workspace-shell-latex-publication.v1",
         "build_receipt_id": stored["receipt_id"],
@@ -1132,10 +1134,10 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig0
         "pdf": {"name": entry, **info},
     }
     destination = Path(scratch_root) / (
-        LATEX_FIG02_BUNDLE if fig02 else LATEX_HERO_BUNDLE if hero else LATEX_ARTIFACT_NAME
+        LATEX_FIG03_BUNDLE if fig03 else LATEX_FIG02_BUNDLE if fig02 else LATEX_HERO_BUNDLE if hero else LATEX_ARTIFACT_NAME
     )
     artifact = {"path": str(destination), "pdf_entry": entry, **info}
-    if hero or fig02:
+    if hero or fig02 or fig03:
         path, preview_info = preview
         preview_meta = {"name": HERO_PREVIEW_NAME, **preview_info}
         receipt["preview"] = preview_meta
@@ -1150,7 +1152,7 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig0
             temporary = Path(output.name)
             with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as bundle:
                 bundle.write(staged, entry)
-                if hero or fig02:
+                if hero or fig02 or fig03:
                     bundle.write(path, HERO_PREVIEW_NAME)
                 bundle.writestr(
                     "publication-receipt.json",
@@ -1159,7 +1161,7 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig0
             output.flush()
             os.fsync(output.fileno())
         staged.unlink()
-        if hero or fig02:
+        if hero or fig02 or fig03:
             path.unlink()
         # Last fallible operation on the success path: both entries become
         # visible together, and pre-commit failures leave the prior ZIP alone.
@@ -1171,12 +1173,12 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, fig0
             temporary.unlink(missing_ok=True)
 
 
-def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt, *, hero=False, fig02=False):
+def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt, *, hero=False, fig02=False, fig03=False):
     staged = preview = None
     try:
         try:
-            staged, info = stage_latex_pdf(disposable_root, scratch_root, worker_uid, hero=hero, fig02=fig02)
-            if hero or fig02:
+            staged, info = stage_latex_pdf(disposable_root, scratch_root, worker_uid, hero=hero, fig02=fig02, fig03=fig03)
+            if hero or fig02 or fig03:
                 preview = stage_latex_output(
                     disposable_root, scratch_root, worker_uid, name=HERO_PREVIEW_NAME,
                     header=HERO_PREVIEW_HEADER, limit=HERO_PREVIEW_LIMIT,
@@ -1190,7 +1192,7 @@ def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, rec
         if preview is not None:
             receipt["latex_candidate_preview"] = preview[1]
         stored = write_receipt(cfg["receipt_root"], receipt, reader_gid=int(cfg["frontend_gid"]))
-        artifact = publish_latex_bundle(staged, info, stored, scratch_root, hero=hero, fig02=fig02, preview=preview)
+        artifact = publish_latex_bundle(staged, info, stored, scratch_root, hero=hero, fig02=fig02, fig03=fig03, preview=preview)
         staged = preview = None
         return stored, artifact
     finally:
@@ -1222,7 +1224,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     cwd = safe_relative(request.get("cwd"), "cwd")
     if resolved.get("latex_build"):
         assert_latex_build_scope(
-            request.get("task_id"), request.get("cwd"), hero=resolved["latex_hero"] or resolved["latex_fig02"],
+            request.get("task_id"), request.get("cwd"), hero=resolved["latex_hero"] or resolved["latex_fig02"] or resolved["latex_fig03"],
         )
     timeout_ms = int(request.get("timeout_ms"))
     if not 1000 <= timeout_ms <= resolved["max_timeout_ms"]:
@@ -1380,7 +1382,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     if resolved.get("latex_build") and result["exit_code"] == 0 and not (result["cancelled"] or result["timed_out"]):
         stored, latex_artifact = finish_latex_publication(
             cfg, disposable_root, scratch_root, worker_uid, receipt,
-            hero=resolved["latex_hero"], fig02=resolved["latex_fig02"],
+            hero=resolved["latex_hero"], fig02=resolved["latex_fig02"], fig03=resolved["latex_fig03"],
         )
     else:
         try:
@@ -1394,7 +1396,7 @@ def run_request(cfg, manifest, request, cancel_check=None):
     stdout, stderr = decode_output(result["stdout"]), decode_output(result["stderr"])
     # The fixed hero artifacts use part of the RPC budget. Full raw log
     # digests and byte counts remain available in the durable job receipt.
-    inline_hero = (resolved.get("latex_hero") or resolved.get("latex_fig02")) and latex_artifact is not None
+    inline_hero = (resolved.get("latex_hero") or resolved.get("latex_fig02") or resolved.get("latex_fig03")) and latex_artifact is not None
     return {
         "ok": True,
         "receipt_id": receipt_id,

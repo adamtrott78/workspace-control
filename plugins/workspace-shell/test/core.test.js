@@ -290,3 +290,12 @@ test("Figure 2 runs only from its fixed figures directory", () => {
     ["-I", "-B", "/workspace-shell-latex-build.py", "render-fig02"]);
   assert.throws(() => resolveProfile("latex-build", ["render-fig02", "other.py"]), /PROFILE_ARGV_DENIED/);
 });
+
+test("Figure 3 admits only the fixed operation in the figures directory", () => {
+  const task = "dqnguard-archival-recomposition-v1";
+  assertLatexBuildScope(task, "papers/dqnguard_journal_extension/figures", "render-fig03");
+  assert.throws(() => assertLatexBuildScope(task, ".", "render-fig03"), /LATEX_BUILD_SCOPE_DENIED/);
+  assert.deepEqual(resolveProfile("latex-build", ["render-fig03"]).argv,
+    ["-I", "-B", "/workspace-shell-latex-build.py", "render-fig03"]);
+  assert.throws(() => resolveProfile("latex-build", ["render-fig03", "another.py"]), /PROFILE_ARGV_DENIED/);
+});
