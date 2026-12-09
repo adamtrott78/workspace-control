@@ -195,7 +195,7 @@ export function assertTargetProfile(target, profile) {
 }
 
 export function assertLatexBuildScope(taskId, cwd, operation = "compile") {
-  const expectedDirectory = ["compile-hero", "render-fig02", "render-fig03"].includes(operation) ? "figures" : "manuscript";
+  const expectedDirectory = ["compile-hero", "render-fig02", "render-fig03", "render-fig04"].includes(operation) ? "figures" : "manuscript";
   if (taskId !== "dqnguard-archival-recomposition-v1"
       || cwd !== `papers/dqnguard_journal_extension/${expectedDirectory}`) {
     fail("LATEX_BUILD_SCOPE_DENIED", "latex-build requires the DQNGuard paper task and the fixed directory for its operation");
@@ -395,8 +395,8 @@ export function resolveProfile(profile, argv) {
       validateFileHash(argv);
       return { executable: "/usr/bin/sha256sum", argv, writeScratch: false, env: {} };
     case "latex-build":
-      if (argv.length !== 1 || !["compile", "compile-hero", "render-fig02", "render-fig03"].includes(argv[0])) {
-        fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile, compile-hero, render-fig02, or render-fig03");
+      if (argv.length !== 1 || !["compile", "compile-hero", "render-fig02", "render-fig03", "render-fig04"].includes(argv[0])) {
+        fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile, compile-hero, render-fig02, render-fig03, or render-fig04");
       }
       return {
         executable: "/usr/bin/python3",
