@@ -24,7 +24,7 @@ Recompose the reviewed DQNGuard extension into a substantially stronger archival
 
 - Intent: mutate
 - Remote branch: mth602-final-multisurrogate-dqnguard-v1
-- Remote checkpoint: 35ed71b9417830d896d77acff94bd9f414933250
+- Remote checkpoint: 2e1f4480e5d485a3483d2d9de572249dad224440
 - Remote verified: true
 
 ### workspace-control
