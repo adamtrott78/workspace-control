@@ -1,5 +1,6 @@
 """Trusted entry point for the PADataset paper's unprivileged build profile."""
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -10,6 +11,9 @@ import sys
 
 OUTPUT = Path("/latex-output")
 MANUSCRIPT = Path("/workspace/papers/dqnguard_journal_extension/manuscript")
+HERO_DIR = MANUSCRIPT.parent / "figures"
+HERO_NAME = "hero_dqnguard_geometry_pipeline_v4.tex"
+HERO_SHA256 = "e21d5466046036db706dfe4002d2f04276c01049354fdf869f00c8a1f65a802a"
 COMMAND = [
     "/usr/bin/pdflatex",
     "-no-shell-escape",
@@ -44,9 +48,29 @@ def main():
         print("Review: final LaTeX pass reports an overfull box.", file=sys.stderr)
 
 
+def compile_hero():
+    if Path.cwd() != HERO_DIR:
+        raise RuntimeError("unexpected Figure 1 directory")
+    if not os.access(COMMAND[0], os.X_OK):
+        raise RuntimeError("Lambda must already provide /usr/bin/pdflatex")
+    source = HERO_DIR / HERO_NAME
+    if source.is_symlink() or not source.is_file() or source.stat().st_size > 64 * 1024:
+        raise RuntimeError("Figure 1 source must be a regular file within its size budget")
+    if hashlib.sha256(source.read_bytes()).hexdigest() != HERO_SHA256:
+        raise RuntimeError("Figure 1 source does not match the locked v4 digest")
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    env = dict(os.environ, TEXMFOUTPUT=str(OUTPUT), TEXMFVAR="/tmp/texmf-var", openout_any="p")
+    subprocess.run([*COMMAND[:-1], "-jobname=main", HERO_NAME], env=env, check=True)
+
+
 if __name__ == "__main__":
     try:
-        main()
+        if sys.argv[1:] == ["compile-hero"]:
+            compile_hero()
+        elif not sys.argv[1:]:
+            main()
+        else:
+            raise RuntimeError("unknown fixed LaTeX operation")
     except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"LATEX_BUILD_FAILED: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc

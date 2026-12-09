@@ -194,10 +194,11 @@ export function assertTargetProfile(target, profile) {
   return profile;
 }
 
-export function assertLatexBuildScope(taskId, cwd) {
+export function assertLatexBuildScope(taskId, cwd, operation = "compile") {
+  const expectedDirectory = operation === "compile-hero" ? "figures" : "manuscript";
   if (taskId !== "dqnguard-archival-recomposition-v1"
-      || cwd !== "papers/dqnguard_journal_extension/manuscript") {
-    fail("LATEX_BUILD_SCOPE_DENIED", "latex-build is limited to the DQNGuard paper task and manuscript directory");
+      || cwd !== `papers/dqnguard_journal_extension/${expectedDirectory}`) {
+    fail("LATEX_BUILD_SCOPE_DENIED", "latex-build requires the DQNGuard paper task and the fixed directory for its operation");
   }
 }
 
@@ -394,12 +395,12 @@ export function resolveProfile(profile, argv) {
       validateFileHash(argv);
       return { executable: "/usr/bin/sha256sum", argv, writeScratch: false, env: {} };
     case "latex-build":
-      if (argv.length !== 1 || argv[0] !== "compile") {
-        fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile");
+      if (argv.length !== 1 || !["compile", "compile-hero"].includes(argv[0])) {
+        fail("PROFILE_ARGV_DENIED", "latex-build accepts only compile or compile-hero");
       }
       return {
         executable: "/usr/bin/python3",
-        argv: ["-I", "-B", "/workspace-shell-latex-build.py"],
+        argv: ["-I", "-B", "/workspace-shell-latex-build.py", ...(argv[0] === "compile-hero" ? argv : [])],
         writeScratch: true,
         env: {},
       };
