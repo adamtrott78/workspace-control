@@ -121,6 +121,9 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 ])
                 self.assertEqual(run.call_args_list[0].kwargs["env"]["LD_LIBRARY_PATH"],
                                  "/usr/lib/x86_64-linux-gnu/blas:/usr/lib/x86_64-linux-gnu/lapack:/usr/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu")
+                self.assertEqual(run.call_args_list[0].kwargs["env"]["MATPLOTLIBRC"],
+                                 "/usr/share/matplotlib/matplotlib.conf/matplotlibrc")
+                self.assertNotIn("MATPLOTLIBRC", run.call_args_list[1].kwargs["env"])
                 self.assertNotIn("LD_LIBRARY_PATH", run.call_args_list[1].kwargs["env"])
                 self.assertEqual(calls[1][-2:], [
                     str(out / launcher.LATEX_FIG02_ENTRY), str(out / "preview"),
