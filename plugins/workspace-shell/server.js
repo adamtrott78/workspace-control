@@ -412,7 +412,17 @@ function createShellServer() {
           cwd: args.cwd,
           timeout_ms: args.timeout_ms,
         }, { timeoutMs: Math.min(95000, args.timeout_ms + 5000), maxResponseBytes: 1024 * 1024, signal: extra.signal });
-        return okResult({ result: response }, "Bounded Workspace Shell execution completed.");
+        const reply = okResult({ result: response }, "Bounded Workspace Shell execution completed.");
+        // Return the one fixed preview as MCP image content; do not duplicate
+        // its bytes in structuredContent or accept a client-supplied media type.
+        if (args.profile === "latex-build" && args.argv[0] === "compile-hero"
+            && response.ok === true && response.exit_code === 0
+            && typeof response.latex_artifact?.inline_preview_base64 === "string") {
+          const imageData = response.latex_artifact.inline_preview_base64;
+          delete response.latex_artifact.inline_preview_base64;
+          reply.content.push({ type: "image", data: imageData, mimeType: "image/png" });
+        }
+        return reply;
       } catch (error) {
         return toolError(error);
       }

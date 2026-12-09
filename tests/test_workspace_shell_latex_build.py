@@ -1,4 +1,5 @@
 from contextlib import ExitStack
+import base64
 import hashlib
 import importlib
 import json
@@ -66,8 +67,12 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                     patch.object(wrapper.resource, "setrlimit"), \
                     patch.object(wrapper.subprocess, "run") as run:
                 wrapper.compile_hero()
-                run.assert_called_once()
-                command = run.call_args.args[0]
+                self.assertEqual(run.call_count, 2)
+                command, conversion = [c.args[0] for c in run.call_args_list]
+                self.assertEqual(conversion, [
+                    "/usr/bin/pdftoppm", "-f", "1", "-l", "1", "-scale-to", "1400",
+                    "-png", "-singlefile", "/latex-output/main.pdf", "/latex-output/preview",
+                ])
                 self.assertEqual(command[0], "/usr/bin/pdflatex")
                 self.assertIn("-no-shell-escape", command)
                 self.assertIn("-jobname=main", command)
@@ -147,7 +152,7 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 with self.assertRaisesRegex(Exception, "LATEX_ARTIFACT_INVALID"):
                     launcher.stage_latex_pdf(job, scratch, os.getuid())
             staged.unlink()
-            self.assertEqual(list(scratch.glob(".latex-pdf-*")), [])
+            self.assertEqual(list(scratch.glob(".latex-output-*")), [])
 
     def run_publication_request(self, scratch, failure=None, *, hero=False):
         source = scratch / "source"
@@ -173,6 +178,7 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             "task_id": launcher.LATEX_TASK, "timeout_ms": 5000,
         }
         pdf = b"%PDF-1.4\nnew\n"
+        png = launcher.HERO_PREVIEW_HEADER + b"test preview"
         real_cleanup = launcher.cleanup_disposable_workspace
 
         def cleanup(path, **kwargs):
@@ -183,6 +189,16 @@ class WorkspaceShellLatexTests(unittest.TestCase):
 
         def worker(_cfg, _unit, _command, job, _timeout, **kwargs):
             (job / "latex-output" / "main.pdf").write_bytes(pdf)
+            if hero:
+                preview_file = job / "latex-output" / launcher.HERO_PREVIEW_NAME
+                if failure == "preview symlink":
+                    preview_file.symlink_to(job / "latex-output" / "main.pdf")
+                elif failure == "invalid preview":
+                    preview_file.write_bytes(b"not a PNG")
+                elif failure == "oversized preview":
+                    preview_file.write_bytes(png + bytes(launcher.HERO_PREVIEW_LIMIT))
+                elif failure != "missing preview":
+                    preview_file.write_bytes(png)
             result = dict.fromkeys((
                 "duration_ms", "exit_code", "stdout_bytes_seen", "stderr_bytes_seen",
                 "timed_out", "cancelled", "stdout_truncated", "stderr_truncated",
@@ -197,6 +213,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             self.assertEqual(list(scratch.glob("job-*")), [])
             self.assertNotIn("latex_artifact", data)
             self.assertEqual(data["latex_candidate_pdf"]["sha256"], hashlib.sha256(pdf).hexdigest())
+            if hero:
+                self.assertEqual(data["latex_candidate_preview"]["sha256"], hashlib.sha256(png).hexdigest())
+            else:
+                self.assertNotIn("latex_candidate_preview", data)
             if failure == "receipt write":
                 raise RuntimeError("injected receipt write")
             return dict(data, receipt_sha256="d" * 64)
@@ -220,7 +240,13 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             if failure == "atomic replace":
                 stack.enter_context(patch.object(launcher.os, "replace", side_effect=OSError("injected atomic replace")))
             if failure:
-                with self.assertRaisesRegex(Exception, "injected " + failure):
+                expected = {
+                    "missing preview": "LATEX_ARTIFACT_IO",
+                    "preview symlink": "LATEX_ARTIFACT_IO",
+                    "invalid preview": "LATEX_ARTIFACT_INVALID",
+                    "oversized preview": "LATEX_ARTIFACT_INVALID",
+                }.get(failure, "injected " + failure)
+                with self.assertRaisesRegex(Exception, expected):
                     launcher.run_request(cfg, self.manifest, request)
                 self.assertEqual(latest.read_bytes(), previous)
             else:
@@ -229,7 +255,20 @@ class WorkspaceShellLatexTests(unittest.TestCase):
                 with zipfile.ZipFile(latest) as bundle:
                     manifest = json.loads(bundle.read("publication-receipt.json"))
                     self.assertEqual(bundle.read(entry), pdf)
+                    if hero:
+                        self.assertEqual(bundle.read(launcher.HERO_PREVIEW_NAME), png)
+                    else:
+                        self.assertEqual(set(bundle.namelist()), {"main.pdf", "publication-receipt.json"})
                 self.assertEqual(manifest["pdf"]["name"], entry)
+                artifact = result["latex_artifact"]
+                if hero:
+                    self.assertEqual(base64.b64decode(artifact["inline_pdf_base64"], validate=True), pdf)
+                    self.assertEqual(base64.b64decode(artifact["inline_preview_base64"], validate=True), png)
+                    self.assertEqual(artifact["preview"], manifest["preview"])
+                else:
+                    self.assertNotIn("inline_pdf_base64", artifact)
+                    self.assertNotIn("inline_preview_base64", artifact)
+                    self.assertNotIn("preview", manifest)
                 self.assertEqual(manifest["build_receipt_id"], result["receipt_id"])
                 self.assertEqual(manifest["build_receipt_sha256"], "d" * 64)
                 self.assertEqual(manifest["git_sha"], request["expected_sha"])
@@ -248,7 +287,10 @@ class WorkspaceShellLatexTests(unittest.TestCase):
             self.run_publication_request(Path(td))
 
     def test_hero_publishes_separately_and_preserves_prior_artifacts_on_failure(self):
-        for failure in (None, "workspace cleanup", "receipt write", "atomic replace"):
+        for failure in (
+            None, "workspace cleanup", "receipt write", "atomic replace",
+            "missing preview", "preview symlink", "invalid preview", "oversized preview",
+        ):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as td:
                 self.run_publication_request(Path(td), failure, hero=True)
 

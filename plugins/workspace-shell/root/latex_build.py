@@ -51,8 +51,8 @@ def main():
 def compile_hero():
     if Path.cwd() != HERO_DIR:
         raise RuntimeError("unexpected Figure 1 directory")
-    if not os.access(COMMAND[0], os.X_OK):
-        raise RuntimeError("Lambda must already provide /usr/bin/pdflatex")
+    if any(not os.access(exe, os.X_OK) for exe in (COMMAND[0], "/usr/bin/pdftoppm")):
+        raise RuntimeError("Figure 1 requires /usr/bin/pdflatex and /usr/bin/pdftoppm")
     source = HERO_DIR / HERO_NAME
     if source.is_symlink() or not source.is_file() or source.stat().st_size > 64 * 1024:
         raise RuntimeError("Figure 1 source must be a regular file within its size budget")
@@ -61,6 +61,10 @@ def compile_hero():
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
     env = dict(os.environ, TEXMFOUTPUT=str(OUTPUT), TEXMFVAR="/tmp/texmf-var", openout_any="p")
     subprocess.run([*COMMAND[:-1], "-jobname=main", HERO_NAME], env=env, check=True)
+    subprocess.run([
+        "/usr/bin/pdftoppm", "-f", "1", "-l", "1", "-scale-to", "1400", "-png", "-singlefile",
+        str(OUTPUT / "main.pdf"), str(OUTPUT / "preview"),
+    ], env=env, check=True)
 
 
 if __name__ == "__main__":
