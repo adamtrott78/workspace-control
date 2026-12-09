@@ -141,10 +141,19 @@ automatic network upload are added.
 For the same task and authorized exact PADataset SHA, use
 `cwd=papers/dqnguard_journal_extension/figures` and `argv=["compile-hero"]`.
 The installed wrapper verifies the accepted v4 TikZ source digest before
-running a single fixed pdfLaTeX command. The figure uses the same sandbox and
-publication checks, with no BibTeX step. It publishes
-`hero_dqnguard_geometry_pipeline_v4.pdf` and its commit-bound receipt in
-`/var/lib/workspace-shell/jobs/dqnguard-figure-1-latest.zip`, leaving the
-manuscript slot untouched. The caller still needs an authorized way to retrieve
-and visually inspect the bundle. This operation does not execute Python plot
-generators or upload files.
+running fixed pdfLaTeX and Poppler `pdftoppm` commands in the same sandbox,
+with no BibTeX step. The compiler produces the original vector PDF and a
+first-page PNG preview with a 1400-pixel maximum edge. The supervisor stages
+the two fixed outputs after worker teardown, then atomically publishes both
+and their commit-bound receipt to
+`/var/lib/workspace-shell/jobs/dqnguard-figure-1-latest.zip`. The manuscript
+slot is untouched. A missing, invalid, or oversized preview fails before
+publication and preserves both previous ZIPs.
+
+A successful invocation also returns the preview as an MCP image and the
+exact vector PDF as `latex_artifact.inline_pdf_base64` (PDF cap: 128 KiB;
+PNG cap: 192 KiB before base64). Consumers can verify the decoded PDF
+against `latex_artifact.sha256`; both artifact hashes are in the bundle's
+receipt. This returns only artifacts from the current authorized job, not an
+endpoint for reading host files or earlier bundles. This operation does not
+execute Python plot generators or upload files to an external service.

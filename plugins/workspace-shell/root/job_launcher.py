@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import base64
 import hashlib
 import tempfile
 import json
@@ -35,6 +36,10 @@ LATEX_CWD = "papers/dqnguard_journal_extension/manuscript"
 LATEX_HERO_CWD = "papers/dqnguard_journal_extension/figures"
 LATEX_HERO_BUNDLE = "dqnguard-figure-1-latest.zip"
 LATEX_HERO_ENTRY = "hero_dqnguard_geometry_pipeline_v4.pdf"
+HERO_PDF_LIMIT = 128 * 1024
+HERO_PREVIEW_LIMIT = 192 * 1024
+HERO_PREVIEW_NAME = "preview.png"
+HERO_PREVIEW_HEADER = b"\x89PNG\r\n\x1a\n"
 LATEX_ARTIFACT_LIMIT = 16 * 1024 * 1024
 LATEX_ARTIFACT_NAME = "dqnguard-manuscript-latest.zip"
 
@@ -1051,27 +1056,27 @@ def run_worker_command(
     return started, result, cleanup
 
 
-def stage_latex_pdf(job_root, scratch_root, worker_uid):
-    """Copy one capped regular PDF into root-only staging after worker cleanup."""
+def stage_latex_output(job_root, scratch_root, worker_uid, *, name, header, limit):
+    """Stage one fixed-name, capped worker output after cgroup cleanup."""
     dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
     read_flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-pdf-", delete=False) as output:
+        with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-output-", delete=False) as output:
             temporary = Path(output.name)
             job_fd = os.open(job_root, dir_flags)
             try:
                 out_fd = os.open("latex-output", dir_flags, dir_fd=job_fd)
                 try:
-                    pdf_fd = os.open("main.pdf", read_flags, dir_fd=out_fd)
-                    with os.fdopen(pdf_fd, "rb") as source:
+                    output_fd = os.open(name, read_flags, dir_fd=out_fd)
+                    with os.fdopen(output_fd, "rb") as source:
                         st = os.fstat(source.fileno())
                         if (not stat.S_ISREG(st.st_mode) or st.st_uid != worker_uid
-                                or st.st_nlink != 1 or not 5 < st.st_size <= LATEX_ARTIFACT_LIMIT):
-                            fail("LATEX_ARTIFACT_INVALID", "PDF must be a bounded worker-owned regular file")
-                        first = source.read(5)
-                        if first != b"%PDF-":
-                            fail("LATEX_ARTIFACT_INVALID", "output does not have a PDF header")
+                                or st.st_nlink != 1 or not len(header) < st.st_size <= limit):
+                            fail("LATEX_ARTIFACT_INVALID", "output must be a bounded worker-owned regular file")
+                        first = source.read(len(header))
+                        if first != header:
+                            fail("LATEX_ARTIFACT_INVALID", "output does not have the expected file header")
                         output.write(first)
                         digest = hashlib.sha256(first)
                         size = len(first)
@@ -1080,12 +1085,12 @@ def stage_latex_pdf(job_root, scratch_root, worker_uid):
                             if not chunk:
                                 break
                             size += len(chunk)
-                            if size > LATEX_ARTIFACT_LIMIT:
-                                fail("LATEX_ARTIFACT_INVALID", "PDF exceeds its output budget")
+                            if size > limit:
+                                fail("LATEX_ARTIFACT_INVALID", "file exceeds its output budget")
                             output.write(chunk)
                             digest.update(chunk)
                         if size != st.st_size:
-                            fail("LATEX_ARTIFACT_INVALID", "PDF length changed during publication")
+                            fail("LATEX_ARTIFACT_INVALID", "file length changed during publication")
                 finally:
                     os.close(out_fd)
             finally:
@@ -1096,13 +1101,20 @@ def stage_latex_pdf(job_root, scratch_root, worker_uid):
         temporary = None
         return staged, {"size_bytes": size, "sha256": digest.hexdigest()}
     except OSError as exc:
-        fail("LATEX_ARTIFACT_IO", f"could not stage the bounded PDF: {exc}")
+        fail("LATEX_ARTIFACT_IO", f"could not stage the bounded output: {exc}")
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 
-def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False):
+def stage_latex_pdf(job_root, scratch_root, worker_uid, *, hero=False):
+    return stage_latex_output(
+        job_root, scratch_root, worker_uid, name="main.pdf", header=b"%PDF-",
+        limit=HERO_PDF_LIMIT if hero else LATEX_ARTIFACT_LIMIT,
+    )
+
+
+def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False, preview=None):
     """Use one atomic replacement to publish the PDF and its publication receipt."""
     receipt_digest = stored.get("receipt_sha256")
     if not receipt_digest or len(receipt_digest) != 64:
@@ -1118,12 +1130,23 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False):
     }
     destination = Path(scratch_root) / (LATEX_HERO_BUNDLE if hero else LATEX_ARTIFACT_NAME)
     artifact = {"path": str(destination), "pdf_entry": entry, **info}
+    if hero:
+        path, preview_info = preview
+        preview_meta = {"name": HERO_PREVIEW_NAME, **preview_info}
+        receipt["preview"] = preview_meta
+        artifact["preview"] = preview_meta
+        # Encode only these two staged outputs, within their individual caps.
+        # Do all artifact I/O before the atomic replacement.
+        artifact["inline_pdf_base64"] = base64.b64encode(staged.read_bytes()).decode("ascii")
+        artifact["inline_preview_base64"] = base64.b64encode(path.read_bytes()).decode("ascii")
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(dir=scratch_root, prefix=".latex-bundle-", delete=False) as output:
             temporary = Path(output.name)
             with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as bundle:
                 bundle.write(staged, entry)
+                if hero:
+                    bundle.write(path, HERO_PREVIEW_NAME)
                 bundle.writestr(
                     "publication-receipt.json",
                     json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n",
@@ -1131,6 +1154,8 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False):
             output.flush()
             os.fsync(output.fileno())
         staged.unlink()
+        if hero:
+            path.unlink()
         # Last fallible operation on the success path: both entries become
         # visible together, and pre-commit failures leave the prior ZIP alone.
         os.replace(temporary, destination)
@@ -1142,23 +1167,32 @@ def publish_latex_bundle(staged, info, stored, scratch_root, *, hero=False):
 
 
 def finish_latex_publication(cfg, disposable_root, scratch_root, worker_uid, receipt, *, hero=False):
-    staged = None
+    staged = preview = None
     try:
         try:
-            staged, info = stage_latex_pdf(disposable_root, scratch_root, worker_uid)
+            staged, info = stage_latex_pdf(disposable_root, scratch_root, worker_uid, hero=hero)
+            if hero:
+                preview = stage_latex_output(
+                    disposable_root, scratch_root, worker_uid, name=HERO_PREVIEW_NAME,
+                    header=HERO_PREVIEW_HEADER, limit=HERO_PREVIEW_LIMIT,
+                )
         except Exception as exc:
             cleanup_disposable_workspace(disposable_root, original_error=exc)
         cleanup_disposable_workspace(disposable_root)
         # This is a compiler receipt, not a claim the latest slot was replaced.
         # Only the manifest inside the atomically published bundle is that claim.
         receipt["latex_candidate_pdf"] = info
+        if preview is not None:
+            receipt["latex_candidate_preview"] = preview[1]
         stored = write_receipt(cfg["receipt_root"], receipt, reader_gid=int(cfg["frontend_gid"]))
-        artifact = publish_latex_bundle(staged, info, stored, scratch_root, hero=hero)
-        staged = None
+        artifact = publish_latex_bundle(staged, info, stored, scratch_root, hero=hero, preview=preview)
+        staged = preview = None
         return stored, artifact
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)
+        if preview is not None:
+            preview[0].unlink(missing_ok=True)
 
 
 def run_request(cfg, manifest, request, cancel_check=None):
@@ -1349,6 +1383,10 @@ def run_request(cfg, manifest, request, cancel_check=None):
             cleanup_disposable_workspace(job_root, original_error=exc)
         cleanup_disposable_workspace(disposable_root)
 
+    stdout, stderr = decode_output(result["stdout"]), decode_output(result["stderr"])
+    # The fixed hero artifacts use part of the RPC budget. Full raw log
+    # digests and byte counts remain available in the durable job receipt.
+    inline_hero = resolved.get("latex_hero") and latex_artifact is not None
     return {
         "ok": True,
         "receipt_id": receipt_id,
@@ -1356,12 +1394,12 @@ def run_request(cfg, manifest, request, cancel_check=None):
         "signal": result["signal"],
         "timed_out": result["timed_out"],
         "cancelled": result["cancelled"],
-        "stdout": decode_output(result["stdout"]),
-        "stderr": decode_output(result["stderr"]),
+        "stdout": stdout[-8192:] if inline_hero else stdout,
+        "stderr": stderr[-8192:] if inline_hero else stderr,
         "stdout_bytes_seen": result["stdout_bytes_seen"],
         "stderr_bytes_seen": result["stderr_bytes_seen"],
-        "stdout_truncated": result["stdout_truncated"],
-        "stderr_truncated": result["stderr_truncated"],
+        "stdout_truncated": bool(result["stdout_truncated"] or (inline_hero and len(stdout) > 8192)),
+        "stderr_truncated": bool(result["stderr_truncated"] or (inline_hero and len(stderr) > 8192)),
         "stdout_sha256": stored.get("stdout_sha256"),
         "stderr_sha256": stored.get("stderr_sha256"),
         "cgroup_cleanup_status": cleanup,
