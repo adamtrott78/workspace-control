@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "benchmark": "INSTANT_MULTI_WORKER_SCALE_V1",
+  "base_main_sha": "d47a7922aa8d47d3a22b55c19ce4d6af7309a964",
+  "shared_branch": "instant-multi-worker-scale-v1-20261101",
+  "state_version": 19,
+  "worker_count": 4,
+  "invariant": "each action has at most one owner; every completion preserves all peer state; workers choose lexicographically smallest PENDING action",
+  "actions": {
+    "A": {
+      "state": "COMPLETE",
+      "owner": "W1",
+      "execution_branch": "instant-multi-worker-scale-v1-w1-a",
+      "pr": 582,
+      "validated_head": "f03f4bb05a450d5c7ddd966f1bc9f9ea09834e38",
+      "validation_run": 41369523943,
+      "task": {
+        "files": [
+          "scripts/instant_scale_a.py",
+          "tests/test_instant_scale_a.py"
+        ],
+        "function": "normalize_worker_slot(value) -> int",
+        "contract": [
+          "value must be an exact Python int; bool is rejected",
+          "allowed range is 1 through 4 inclusive",
+          "valid values are returned unchanged",
+          "all other inputs raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "B": {
+      "state": "COMPLETE",
+      "owner": "W2",
+      "execution_branch": "instant-multi-worker-scale-v1-w2-b",
+      "pr": 583,
+      "validated_head": "f819530af2b342525f039654e0aab2ec280e0da1",
+      "validation_run": 41369537934,
+      "task": {
+        "files": [
+          "scripts/instant_scale_b.py",
+          "tests/test_instant_scale_b.py"
+        ],
+        "function": "normalize_retry_count(value) -> int",
+        "contract": [
+          "value must be an exact Python int; bool is rejected",
+          "allowed range is 0 through 3 inclusive",
+          "valid values are returned unchanged",
+          "all other inputs raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "C": {
+      "state": "COMPLETE",
+      "owner": "W3",
+      "execution_branch": "instant-multi-worker-scale-v1-w3-c",
+      "pr": 584,
+      "validated_head": "8ccf03b04d859c45a7899f726cf6f3076ecc1387",
+      "validation_run": 41369640488,
+      "task": {
+        "files": [
+          "scripts/instant_scale_c.py",
+          "tests/test_instant_scale_c.py"
+        ],
+        "function": "normalize_priority(value) -> str",
+        "contract": [
+          "value must be a str exactly equal to one of: LOW, MEDIUM, HIGH",
+          "return the valid value unchanged",
+          "lowercase/mixed-case variants and all non-strings raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "D": {
+      "state": "COMPLETE",
+      "owner": "W1",
+      "execution_branch": "instant-multi-worker-scale-v1-w1-d",
+      "pr": 585,
+      "validated_head": "767005e1d43baebcd771bdfba08e4b52955257f7",
+      "validation_run": 41369696016,
+      "task": {
+        "files": [
+          "scripts/instant_scale_d.py",
+          "tests/test_instant_scale_d.py"
+        ],
+        "function": "normalize_result(value) -> str",
+        "contract": [
+          "value must be a str exactly equal to one of: PASS, FAIL, PENDING",
+          "return the valid value unchanged",
+          "lowercase/mixed-case variants and all non-strings raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "E": {
+      "state": "COMPLETE",
+      "owner": "W2",
+      "execution_branch": "instant-multi-worker-scale-v1-w2-e",
+      "pr": 586,
+      "validated_head": "a2ef2885e96a407e0498078481c20e81ce70e7c1",
+      "validation_run": 41369699896,
+      "task": {
+        "files": [
+          "scripts/instant_scale_e.py",
+          "tests/test_instant_scale_e.py"
+        ],
+        "function": "normalize_epoch(value) -> int",
+        "contract": [
+          "value must be an exact Python int; bool is rejected",
+          "allowed range is 0 through 9 inclusive",
+          "valid values are returned unchanged",
+          "all other inputs raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "F": {
+      "state": "COMPLETE",
+      "owner": "W3",
+      "execution_branch": "instant-multi-worker-scale-v1-w3-f",
+      "pr": 587,
+      "validated_head": "6d3ab88014b19a80e4c05bdddeb769ab33939bc6",
+      "validation_run": 41369801135,
+      "task": {
+        "files": [
+          "scripts/instant_scale_f.py",
+          "tests/test_instant_scale_f.py"
+        ],
+        "function": "normalize_mode(value) -> str",
+        "contract": [
+          "value must be a str exactly equal to one of: READ, WRITE",
+          "return the valid value unchanged",
+          "lowercase/mixed-case variants and all non-strings raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "G": {
+      "state": "COMPLETE",
+      "owner": "W1",
+      "execution_branch": "instant-multi-worker-scale-v1-w1-g",
+      "pr": 588,
+      "validated_head": "e174c0d1372d688370dab5a19d0db72563425b83",
+      "validation_run": 41369832915,
+      "task": {
+        "files": [
+          "scripts/instant_scale_g.py",
+          "tests/test_instant_scale_g.py"
+        ],
+        "function": "normalize_batch_size(value) -> int",
+        "contract": [
+          "value must be an exact Python int; bool is rejected",
+          "allowed range is 1 through 16 inclusive",
+          "valid values are returned unchanged",
+          "all other inputs raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    },
+    "H": {
+      "state": "COMPLETE",
+      "owner": "W2",
+      "execution_branch": "instant-multi-worker-scale-v1-w2-h",
+      "pr": 589,
+      "validated_head": "cb9330d1042a7aadc6533ae03ef45d1e544dc112",
+      "validation_run": 41369879169,
+      "task": {
+        "files": [
+          "scripts/instant_scale_h.py",
+          "tests/test_instant_scale_h.py"
+        ],
+        "function": "normalize_decision(value) -> str",
+        "contract": [
+          "value must be a str exactly equal to one of: EXECUTE, DECOMPOSE, ESCALATE",
+          "return the valid value unchanged",
+          "lowercase/mixed-case variants and all non-strings raise ValueError",
+          "tests use unittest, not pytest"
+        ]
+      }
+    }
+  },
+  "protocols": {
+    "selection": "lexicographically smallest PENDING action",
+    "claim": "reread exact shared branch; prepare candidate preserving all peer state; set selected action CLAIMED by caller; increment state_version; exact-head update_ref expected_sha with force=false",
+    "claim_conflict": "reread shared state and recompute selection; never overwrite peer state",
+    "execution": "create per-action execution branch from frozen base_main_sha; modify exactly the two files named by the action; draft PR; automatic Workspace Control Validation",
+    "completion": "after exact-head validation success, reread shared branch; preserve all peer state; set owned action COMPLETE with branch/PR/head/run; increment state_version; exact-head CAS",
+    "completion_conflict": "reread shared state, preserve valid peer transitions, retry own completion",
+    "worker_loop": "after successful completion, immediately attempt next eligible action; yield only for async validation, retryable tool/read barrier, no eligible work, or terminal failure",
+    "max_claim_cas_attempts_per_action": 3,
+    "max_completion_cas_attempts_per_action": 3,
+    "max_code_repair_iterations_per_action": 3,
+    "worker_registration": "fresh worker atomically claims lexicographically smallest FREE worker slot by exact-head CAS before action selection; preserve all peer state; once registered, retain that worker_id for the chat",
+    "worker_registration_conflict": "reread shared state and retry next FREE worker slot; stop if no FREE slot remains"
+  },
+  "safety": {
+    "modify_main": false,
+    "merge_pr": false,
+    "manual_workflow_dispatch": false,
+    "workspace_shell": false,
+    "privileged_execution": false,
+    "authoritative_task_state": false
+  },
+  "claim_history": [
+    {
+      "worker": "W1",
+      "action": "A",
+      "expected_shared_head": "1046d81f965b1cc69f56be4b34f908212b30eb03",
+      "attempt": 2
+    },
+    {
+      "worker": "W2",
+      "action": "B",
+      "expected_shared_head": "17462abfef6475a20cc14e892a3e00dc9958befc",
+      "attempt": 2
+    },
+    {
+      "worker": "W3",
+      "action": "C",
+      "expected_shared_head": "9d658bd05a0824e2575a5837a0fd54e3a20d6264",
+      "attempt": 1
+    },
+    {
+      "worker": "W1",
+      "action": "D",
+      "expected_shared_head": "3a32e5ce8a0ab0846c94c9dd5b692201c319319b",
+      "attempt": 2
+    },
+    {
+      "worker": "W2",
+      "action": "E",
+      "expected_shared_head": "61190684f0ad685aab7b953d14c19b3a3f297053",
+      "attempt": 2
+    },
+    {
+      "worker": "W3",
+      "action": "F",
+      "expected_shared_head": "d09e66db5b2dc344b3fbf9dd93ea1855a593caf7",
+      "attempt": 1
+    },
+    {
+      "worker": "W1",
+      "action": "G",
+      "expected_shared_head": "0c911dc2fb042634e8656201cc310b88da3e1a34",
+      "attempt": 1
+    },
+    {
+      "worker": "W2",
+      "action": "H",
+      "expected_shared_head": "b94f999988a84c49921fe563105847428880d790",
+      "attempt": 1
+    }
+  ],
+  "completion_history": [
+    {
+      "worker": "W1",
+      "action": "A",
+      "expected_shared_head": "1aa5b44db1e7afbc72de0e982ed2014793702e3a",
+      "validated_head": "f03f4bb05a450d5c7ddd966f1bc9f9ea09834e38",
+      "validation_run": 41369523943
+    },
+    {
+      "worker": "W2",
+      "action": "B",
+      "expected_shared_head": "36e0311878046d1888710993334997fc51e7863a",
+      "validated_head": "f819530af2b342525f039654e0aab2ec280e0da1",
+      "validation_run": 41369537934
+    },
+    {
+      "worker": "W3",
+      "action": "C",
+      "expected_shared_head": "40f147dd0f16e255d5f6e28edb17bccad52b8190",
+      "validated_head": "8ccf03b04d859c45a7899f726cf6f3076ecc1387",
+      "validation_run": 41369640488
+    },
+    {
+      "worker": "W2",
+      "action": "E",
+      "expected_shared_head": "6772a6ad3563425705b650a31fafc3482c81f061",
+      "validated_head": "a2ef2885e96a407e0498078481c20e81ce70e7c1",
+      "validation_run": 41369699896
+    },
+    {
+      "worker": "W1",
+      "action": "D",
+      "expected_shared_head": "e2d70bcafbf1f057dcea24698a5dd4f50695f8d8",
+      "validated_head": "767005e1d43baebcd771bdfba08e4b52955257f7",
+      "validation_run": 41369696016
+    },
+    {
+      "worker": "W1",
+      "action": "G",
+      "expected_shared_head": "8a957b86a8a1e5937e51d1af672663ff5bafa283",
+      "validated_head": "e174c0d1372d688370dab5a19d0db72563425b83",
+      "validation_run": 41369832915
+    },
+    {
+      "worker": "W3",
+      "action": "F",
+      "expected_shared_head": "16efbd27d1195e4d0a68f01b3129a65bfbdcaa30",
+      "validated_head": "6d3ab88014b19a80e4c05bdddeb769ab33939bc6",
+      "validation_run": 41369801135
+    },
+    {
+      "worker": "W2",
+      "action": "H",
+      "expected_shared_head": "e348ca005bc1b51db642ab0ed6e655a95cf7ba5f",
+      "validated_head": "cb9330d1042a7aadc6533ae03ef45d1e544dc112",
+      "validation_run": 41369879169
+    }
+  ],
+  "worker_slots": {
+    "W1": {
+      "state": "ACTIVE",
+      "session_owner": "W1"
+    },
+    "W2": {
+      "state": "ACTIVE",
+      "session_owner": "W2"
+    },
+    "W3": {
+      "state": "ACTIVE",
+      "session_owner": "W3"
+    },
+    "W4": {
+      "state": "FREE",
+      "session_owner": null
+    }
+  },
+  "worker_history": [
+    {
+      "worker_id": "W1",
+      "event": "REGISTERED",
+      "expected_shared_head": "5eb36b81100604e34e61641dee7a0c50bc01b53f"
+    },
+    {
+      "worker_id": "W2",
+      "event": "REGISTERED",
+      "expected_shared_head": "98937a3bbc862f36c150ef144359e1b909e5b2d1"
+    },
+    {
+      "worker_id": "W3",
+      "event": "REGISTERED",
+      "expected_shared_head": "dc2d100efc1e0059edf1bed2712b78f6f4e87bd5"
+    }
+  ]
+}

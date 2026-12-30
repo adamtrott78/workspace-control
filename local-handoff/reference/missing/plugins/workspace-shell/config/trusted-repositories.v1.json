@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "registry_version": "workspace-shell-trusted-repositories.v1",
+  "repositories": {
+    "workspace-control": {
+      "repository": "adamtrott78/workspace-control",
+      "transport": "public_https",
+      "url": "https://github.com/adamtrott78/workspace-control.git",
+      "profiles": [
+        "git-read",
+        "pytest-bounded",
+        "candidate-pytest",
+        "validation-bounded",
+        "file-list",
+        "file-read",
+        "file-hash"
+      ]
+    },
+    "PADataset": {
+      "repository": "adamtrott78/PADataset",
+      "transport": "public_https",
+      "url": "https://github.com/adamtrott78/PADataset.git",
+      "profiles": [
+        "git-read",
+        "candidate-pytest",
+        "file-list",
+        "file-read",
+        "file-hash",
+        "research-bounded"
+      ]
+    },
+    "research-engine": {
+      "repository": "adamtrott78/research-engine",
+      "transport": "public_https",
+      "url": "https://github.com/adamtrott78/research-engine.git",
+      "profiles": [
+        "git-read",
+        "pytest-bounded",
+        "candidate-pytest",
+        "file-list",
+        "file-read",
+        "file-hash"
+      ]
+    }
+  }
+}

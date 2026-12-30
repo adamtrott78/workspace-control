@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "benchmark": "INSTANT_CONCURRENT_EXECUTION_V1",
+  "base_main_sha": "d47a7922aa8d47d3a22b55c19ce4d6af7309a964",
+  "shared_branch": "instant-concurrent-execution-v1-20261101",
+  "state_version": 4,
+  "invariant": "each action has at most one owner; completion preserves peer state",
+  "actions": {
+    "X": {
+      "state": "COMPLETE",
+      "owner": "W2",
+      "execution_branch": "instant-concurrent-execution-v1-w2-x",
+      "pr": 578,
+      "validated_head": "ad3479da49ec277d164c4eb5dc217274a3bf5352",
+      "validation_run": 41365696966,
+      "task": {
+        "files": [
+          "scripts/instant_concurrent_x.py",
+          "tests/test_instant_concurrent_x.py"
+        ],
+        "function": "normalize_slot(value) -> int",
+        "contract": [
+          "value must be an exact Python int; bool is rejected",
+          "allowed range is 1 through 8 inclusive",
+          "valid values are returned unchanged",
+          "all other inputs raise ValueError",
+          "tests must use unittest, not pytest"
+        ]
+      }
+    },
+    "Y": {
+      "state": "COMPLETE",
+      "owner": "W1",
+      "execution_branch": "instant-concurrent-execution-v1-w1-y",
+      "pr": 579,
+      "validated_head": "4ccb6804cc453f3e4ec3af5855e0948afd82976a",
+      "validation_run": 41365779932,
+      "task": {
+        "files": [
+          "scripts/instant_concurrent_y.py",
+          "tests/test_instant_concurrent_y.py"
+        ],
+        "function": "normalize_priority(value) -> str",
+        "contract": [
+          "value must be exactly one of LOW, MEDIUM, HIGH",
+          "input must be str",
+          "return canonical uppercase value unchanged",
+          "lowercase/mixed case and all non-strings raise ValueError",
+          "tests must use unittest, not pytest"
+        ]
+      }
+    }
+  },
+  "protocols": {
+    "claim_selection": "lexicographically smallest PENDING action",
+    "claim_cas": "update_ref shared branch with exact expected_sha and force=false",
+    "completion_cas": "reread shared branch, preserve peer state, update own action to COMPLETE, update_ref with exact expected_sha and force=false",
+    "on_cas_conflict": "reread shared branch; preserve valid peer transitions; retry from new exact head",
+    "max_claim_attempts": 3,
+    "max_completion_attempts": 3,
+    "max_code_repair_iterations": 3
+  },
+  "safety": {
+    "modify_main": false,
+    "merge_pr": false,
+    "manual_workflow_dispatch": false,
+    "workspace_shell": false,
+    "privileged_execution": false,
+    "authoritative_task_state": false
+  },
+  "claim_history": [
+    {
+      "worker": "W2",
+      "action": "X",
+      "attempt": 1,
+      "expected_shared_head": "5d828dc23c7ed3ab3b78489fe82f6a35de35943e"
+    },
+    {
+      "worker": "W1",
+      "action": "Y",
+      "attempt": 2,
+      "expected_shared_head": "634db7018d7b6d717e0bb9ab43b13e23caf09c82"
+    }
+  ],
+  "completion_history": [
+    {
+      "worker": "W2",
+      "action": "X",
+      "expected_shared_head": "a9b02b12854faa40ece592a41b8190f671ee7a80"
+    },
+    {
+      "worker": "W1",
+      "action": "Y",
+      "expected_shared_head": "626a710ac961d52d96a2756548e3a9278e83fe2f"
+    }
+  ]
+}
