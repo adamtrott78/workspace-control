@@ -1,0 +1,49 @@
+{
+  "schema_version": "task_capsule.v3",
+  "task_id": "research-engine-core",
+  "layer0_invariants": [
+    "invariants/UNIVERSAL_INVARIANTS.md",
+    "invariants/EXECUTOR_ROLES.md"
+  ],
+  "layer1_state": {
+    "status": "PRESENT",
+    "depends_on": [],
+    "blocks": ["research-engine-gui"],
+    "repo": {
+      "path": "/home/atrott/adamArchives/Adam/research-engine",
+      "branch": "local-llama-backend",
+      "allow_dirty": false
+    },
+    "restore_point": {
+      "id": "restore-point:latest",
+      "evidence": "Phase A committed; agent-sabotage-audit-v2 stalled at EXTRACT (9/10 verified, 1 CANCELLED)",
+      "updated_at": "2026-12-31T12:31:00-05:00",
+      "checkpoints": [
+        {"kind": "git", "ref": "local-llama-backend", "state": "3bed941"},
+        {"kind": "db", "ref": "postgres:5432/research-engine-db-1", "state": "agent-sabotage-audit-v2 RUNNING/EXTRACT (9/10 verified, 1 CANCELLED)"},
+        {"kind": "service", "ref": "research-engine-daemon.service", "state": "2x CHEAP, 2x STANDARD, 1x STRONG"}
+      ]
+    },
+    "verified_state": [
+      "Phase A committed (rehud, hr_briefing.py, 5-engine search, pypdfium2 + Qwen4 vision, 4/4 visual benchmarks passed).",
+      "Run agent-sabotage-audit-v2 is RUNNING/EXTRACT but idle after 1 timed-out EXTRACT was set to CANCELLED in SQL."
+    ],
+    "known_blockers": [
+      "ResearchPlanner.reconcile() did not advance agent-sabotage-audit-v2 to CHECKPOINT when 1 paper job is CANCELLED."
+    ],
+    "next_safe_action": "Inspect ResearchPlanner.reconcile() in src/research_engine/orchestration.py to see why CANCELLED blocks CHECKPOINT.",
+    "required_capabilities": ["google-ai-mode", "qwen4-8081", "deepseek-8083", "searxng-8088"]
+  },
+  "layer2_intent": {
+    "primary_objective": "Make research-engine a reliable, autonomous SFS CyberCorps dissertation research machine (LLM security: covert sabotage, AI control, goal drift) that eliminates false-positive gaps and paper-access blindspots.",
+    "design_requirements": [
+      "Unblock agent-sabotage-audit-v2 so CANCELLED jobs don't stall CHECKPOINT -> SYNTHESIZE -> GAP_GENERATE.",
+      "Solve paper access locally: Unpaywall API + Semantic Scholar abstract-level gap refutation + non-blocking UMass Dartmouth ILL queue.",
+      "Anti-reward-hacking: synthesize recurring gaps into explicit Research Questions (RQs) scored on Novelty, Significance, Contribution.",
+      "Execute Dissertation Tracks A, B (AI Control), and C (Goal Drift) per docs/research-direction-framework.md."
+    ],
+    "out_of_scope": [
+      "Phase-based model swapping (park DeepSeek :8083 for 5-6 Qwen4 workers during EXTRACT/VERIFY) is deferred to Horizon."
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "task_capsule.v3",
+  "task_id": "local-llm-and-models",
+  "layer0_invariants": [
+    "invariants/UNIVERSAL_INVARIANTS.md",
+    "invariants/EXECUTOR_ROLES.md"
+  ],
+  "layer1_state": {
+    "status": "PRESENT",
+    "depends_on": [],
+    "blocks": [],
+    "restore_point": {
+      "id": "restore-point:latest",
+      "evidence": "Live dual-model stack running (:8083 DeepSeek NVMe, :8081 Qwen4 SATA, :8090 Open WebUI); ready for abliterated DeepSeek prep",
+      "updated_at": "2026-12-31T12:32:00-05:00",
+      "checkpoints": [
+        {"kind": "service", "ref": "http://localhost:8083", "state": "DeepSeek-V4.1-Flash-1214 (NVMe, 128k ctx)"},
+        {"kind": "service", "ref": "http://localhost:8081", "state": "Swift-Qwen4-35B-A3B Vision (SATA, 2 slots, 128k ctx, ~50 tok/s)"},
+        {"kind": "service", "ref": "http://localhost:8090", "state": "Open WebUI + isolated mcpo (:8092) + bin/run-swarm"},
+        {"kind": "kv_cache", "ref": "/home/atrott/adamArchives/Adam/workspace-control-tmp/Qwen4/local-swarm-task/contexts/", "state": "active KV save/restore dir"}
+      ]
+    },
+    "verified_state": [
+      "Working dir: /home/atrott/adamArchives/Adam/workspace-control-tmp/Qwen4/local-swarm-task/",
+      "NVMe / has ~77 GB free: keep DeepSeek on NVMe and Qwen4 on SATA (251 GiB RAM page-caches Qwen4)."
+    ],
+    "known_blockers": [],
+    "next_safe_action": "Check disk space (df -h / /data), GPU VRAM (nvidia-smi), and Open WebUI model connections before downloading or adding a switchable abliterated DeepSeek checkpoint.",
+    "required_capabilities": ["google-ai-mode", "lambda-terminal", "dual-gpu"]
+  },
+  "layer2_intent": {
+    "primary_objective": "Maintain, document, and optimize the local Lambda LLM inference stack and Open WebUI setup for SFS CyberCorps LLM security research.",
+    "design_requirements": [
+      "Source and configure an abliterated DeepSeek model as a switchable option in Open WebUI (NOT default daily driver) for legitimate security/LLM-attack research.",
+      "Ensure clean VRAM/port swapping so it does not OOM alongside :8081 and :8083."
+    ],
+    "out_of_scope": [
+      "Horizon: Machine-specific llama.cpp / open-source engine tuning for dual-GPU + 251 GiB RAM.",
+      "Far Horizon: Local fine-tuning / RL once the core stack is mastered."
+    ]
+  }
+}

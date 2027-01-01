@@ -1,0 +1,49 @@
+{
+  "schema_version": "task_capsule.v3",
+  "task_id": "research-engine-gui",
+  "layer0_invariants": [
+    "invariants/UNIVERSAL_INVARIANTS.md",
+    "invariants/EXECUTOR_ROLES.md"
+  ],
+  "layer1_state": {
+    "status": "HORIZON",
+    "depends_on": ["research-engine-core"],
+    "blocks": [],
+    "repo": {
+      "path": "/home/atrott/adamArchives/Adam/research-engine",
+      "branch": "local-llama-backend",
+      "allow_dirty": false
+    },
+    "restore_point": {
+      "id": "restore-point:latest",
+      "evidence": "HORIZON task; blocked until research-engine-core stabilizes paper access + RQ scoring",
+      "updated_at": "2026-12-31T13:34:00-05:00",
+      "checkpoints": [
+        {"kind": "git", "ref": "local-llama-backend", "state": "3bed941"},
+        {"kind": "file", "ref": "~/.local/bin/rehud", "state": "Terminal TUI baseline (rehud + hr_briefing.py)"}
+      ]
+    },
+    "verified_state": [
+      "Current baseline: Terminal TUI (rehud + hr_briefing.py in ~/.local/bin/rehud)."
+    ],
+    "known_blockers": [
+      "Sequential dependency: DO NOT start until research-engine-core stabilizes paper access + RQ scoring."
+    ],
+    "next_safe_action": "When unblocked, read Layer 0 invariants and latest research-engine-core capsule, then evaluate 2-3 lightweight open-source Python web UIs against the 4 core features before writing any UI code.",
+    "required_capabilities": ["google-ai-mode", "lambda-terminal", "qwen4-8081", "deepseek-8083"]
+  },
+  "layer2_intent": {
+    "primary_objective": "Build a thin, open-source-based web GUI for research-engine focused on long-running autonomous supervision and high-clarity Human Review (HR) decisions—without reinventing the wheel or scope-creeping (H01-H08).",
+    "design_requirements": [
+      "Open-Source Base First: Do NOT build a custom frontend from scratch if Streamlit, Gradio, NiceGUI, or similar fits cleanly.",
+      "Educational HR Reports: Plain-English briefings teaching topic, papers, and proposed RQ/gap without raw semantic operators.",
+      "LLM Decision Packs: One-click copyable markdown block or downloadable zip/file pack with paper excerpts, gap reasoning, and search evidence.",
+      "Interactive Follow-Up Q&A: Ask follow-up questions inside HR view routed to gap-finding agent or local explainer (Qwen4 :8081 / DeepSeek :8083).",
+      "UMass Dartmouth ILL Queue View: Surface flagged paywalled papers so user can request them without blocking autonomous runs."
+    ],
+    "out_of_scope": [
+      "Do NOT start until research-engine-core (Task #2) stabilizes paper access + RQ scoring.",
+      "Do NOT build a custom frontend from scratch."
+    ]
+  }
+}
