@@ -1,4 +1,4 @@
-<!-- DERIVED-FROM: workspace-control-v2.json | SHA256: 6b5be27bb0c21a24 | MODE: full | TARGET: human -->
+<!-- DERIVED-FROM: workspace-control-v2.json | SHA256: a53dd7634bbad47c | MODE: full | TARGET: human -->
 # Task Capsule: workspace-control-v2
 - **Status:** PRESENT | **Depends On:** None | **Blocks:** None
 - **Repo:** `/home/atrott/adamArchives/Adam/workspace-control` (branch `origin/local-wc-handoff-2026-12-30`, allow_dirty=True)
@@ -8,7 +8,7 @@
 ## Restore Point (`restore-point:latest`)
 - **Boundary:** Slice 1 (validate/render/handoff-check) passed Tasks #1-#4 with zero drift on Task #2 cold-start reinit; Slice 2 (state/events.jsonl + lwc record with generation fencing & idempotency) passed; Option D (lwc-prep via Qwen4 :8081) built (updated `2026-12-31T13:05:00-05:00`)
 - `[git]` `origin/local-wc-handoff-2026-12-30` -> `5bdaf22d`
-- `[file]` `/home/atrott/adamArchives/Adam/workspace-control-tmp/local-wc-v0/bin/local_wc.py` -> `slice1-v0`
+- `[file]` `/home/atrott/adamArchives/Adam/workspace-control-v2/bin/local_wc.py` -> `slice1-v0`
 
 ## Verified State & Blockers
 - Tiers 1 & 2 (13 docs) reviewed and synthesized; Oracle approved 3-slice plan.
